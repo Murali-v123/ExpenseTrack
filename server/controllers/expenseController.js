@@ -1,0 +1,394 @@
+const { Expense, EXPENSE_CATEGORIES, PAYMENT_METHODS } = require('../models/Expense');
+const { Budget } = require('../models/Budget');
+
+// @desc    Create new expense
+// @route   POST /api/expenses
+// @access  Private
+const createExpense = async (req, res, next) => {
+  try {
+    const { title, amount, category, date, paymentMethod, notes, recurringId } = req.body;
+
+    if (!title || !amount || !category || !paymentMethod) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide title, amount, category, and payment method',
+      });
+    }
+
+    const expense = await Expense.create({
+      userId: req.user._id,
+      title: title.trim(),
+      amount: Number(amount),
+      category: category.trim(),
+      date: date ? new Date(date) : new Date(),
+      paymentMethod: paymentMethod.trim(),
+      notes: notes ? notes.trim() : '',
+      recurringId: recurringId || null,
+      isDeleted: false,
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'Expense added successfully',
+      expense,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Get all active expenses with search, filter, sort & pagination
+// @route   GET /api/expenses
+// @access  Private
+const getExpenses = async (req, res, next) => {
+  try {
+    const {
+      search,
+      category,
+      paymentMethod,
+      startDate,
+      endDate,
+      month,
+      year,
+      sortBy = 'date',
+      order = 'desc',
+      page = 1,
+      limit = 50,
+      includeDeleted = false,
+    } = req.query;
+
+    const query = {
+      userId: req.user._id,
+    };
+
+    if (includeDeleted !== 'true') {
+      query.isDeleted = { $ne: true };
+    }
+
+    // Search filter
+    if (search && search.trim() !== '') {
+      query.$or = [
+        { title: { $regex: search.trim(), $options: 'i' } },
+        { notes: { $regex: search.trim(), $options: 'i' } },
+      ];
+    }
+
+    // Category filter
+    if (category && category !== 'All') {
+      query.category = category;
+    }
+
+    // Payment method filter
+    if (paymentMethod && paymentMethod !== 'All') {
+      query.paymentMethod = paymentMethod;
+    }
+
+    // Date range filter
+    if (startDate || endDate) {
+      query.date = {};
+      if (startDate) query.date.$gte = new Date(startDate);
+      if (endDate) {
+        const end = new Date(endDate);
+        end.setHours(23, 59, 59, 999);
+        query.date.$lte = end;
+      }
+    } else if (month && year) {
+      const m = parseInt(month, 10);
+      const y = parseInt(year, 10);
+      const startOfMonth = new Date(y, m - 1, 1);
+      const endOfMonth = new Date(y, m, 0, 23, 59, 59, 999);
+      query.date = { $gte: startOfMonth, $lte: endOfMonth };
+    }
+
+    // Sorting
+    const sortOrder = order === 'asc' ? 1 : -1;
+    const sortOptions = {};
+    if (sortBy === 'amount') {
+      sortOptions.amount = sortOrder;
+    } else if (sortBy === 'title') {
+      sortOptions.title = sortOrder;
+    } else {
+      sortOptions.date = sortOrder;
+    }
+    sortOptions._id = -1;
+
+    const pageNum = Math.max(1, parseInt(page, 10) || 1);
+    const limitNum = Math.min(200, Math.max(1, parseInt(limit, 10) || 50));
+    const skip = (pageNum - 1) * limitNum;
+
+    const [expenses, totalCount] = await Promise.all([
+      Expense.find(query).sort(sortOptions).skip(skip).limit(limitNum),
+      Expense.countDocuments(query),
+    ]);
+
+    res.status(200).json({
+      success: true,
+      count: expenses.length,
+      totalCount,
+      totalPages: Math.ceil(totalCount / limitNum),
+      currentPage: pageNum,
+      expenses,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Get single expense by ID
+// @route   GET /api/expenses/:id
+// @access  Private
+const getExpenseById = async (req, res, next) => {
+  try {
+    const expense = await Expense.findOne({
+      _id: req.params.id,
+      userId: req.user._id,
+      isDeleted: { $ne: true },
+    });
+
+    if (!expense) {
+      return res.status(404).json({
+        success: false,
+        message: 'Expense not found',
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      expense,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Update expense
+// @route   PUT /api/expenses/:id
+// @access  Private
+const updateExpense = async (req, res, next) => {
+  try {
+    const { title, amount, category, date, paymentMethod, notes } = req.body;
+
+    const expense = await Expense.findOne({
+      _id: req.params.id,
+      userId: req.user._id,
+      isDeleted: { $ne: true },
+    });
+
+    if (!expense) {
+      return res.status(404).json({
+        success: false,
+        message: 'Expense not found or unauthorized',
+      });
+    }
+
+    if (title) expense.title = title.trim();
+    if (amount !== undefined) expense.amount = Number(amount);
+    if (category) expense.category = category.trim();
+    if (date) expense.date = new Date(date);
+    if (paymentMethod) expense.paymentMethod = paymentMethod.trim();
+    if (notes !== undefined) expense.notes = notes.trim();
+
+    await expense.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Expense updated successfully',
+      expense,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Soft-delete expense (Provides Undo capability)
+// @route   DELETE /api/expenses/:id
+// @access  Private
+const deleteExpense = async (req, res, next) => {
+  try {
+    const expense = await Expense.findOne({
+      _id: req.params.id,
+      userId: req.user._id,
+    });
+
+    if (!expense) {
+      return res.status(404).json({
+        success: false,
+        message: 'Expense not found or unauthorized',
+      });
+    }
+
+    expense.isDeleted = true;
+    expense.deletedAt = new Date();
+    await expense.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Expense moved to trash. You can undo this action.',
+      id: req.params.id,
+      expense,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Restore / Undo soft-deleted expense
+// @route   POST /api/expenses/:id/restore
+// @access  Private
+const restoreExpense = async (req, res, next) => {
+  try {
+    const expense = await Expense.findOne({
+      _id: req.params.id,
+      userId: req.user._id,
+      isDeleted: true,
+    });
+
+    if (!expense) {
+      return res.status(404).json({
+        success: false,
+        message: 'Deleted expense not found to restore',
+      });
+    }
+
+    expense.isDeleted = false;
+    expense.deletedAt = null;
+    await expense.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Expense restored successfully',
+      expense,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Permanently delete expense from trash
+// @route   DELETE /api/expenses/:id/permanent
+// @access  Private
+const permanentDeleteExpense = async (req, res, next) => {
+  try {
+    const expense = await Expense.findOneAndDelete({
+      _id: req.params.id,
+      userId: req.user._id,
+    });
+
+    if (!expense) {
+      return res.status(404).json({
+        success: false,
+        message: 'Expense not found to permanently remove',
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Expense permanently removed',
+      id: req.params.id,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Get expense summary, budget tracking & category breakdown (excludes soft-deleted)
+// @route   GET /api/expenses/summary
+// @access  Private
+const getExpenseSummary = async (req, res, next) => {
+  try {
+    const now = new Date();
+    const month = parseInt(req.query.month, 10) || now.getMonth() + 1;
+    const year = parseInt(req.query.year, 10) || now.getFullYear();
+
+    const startOfMonth = new Date(year, month - 1, 1);
+    const endOfMonth = new Date(year, month, 0, 23, 59, 59, 999);
+
+    const matchUserMonth = {
+      userId: req.user._id,
+      isDeleted: { $ne: true }, // Exclude soft-deleted
+      date: { $gte: startOfMonth, $lte: endOfMonth },
+    };
+
+    // Aggregate monthly metrics
+    const stats = await Expense.aggregate([
+      { $match: matchUserMonth },
+      {
+        $group: {
+          _id: null,
+          totalSpent: { $sum: '$amount' },
+          count: { $sum: 1 },
+          avgExpense: { $avg: '$amount' },
+          maxExpense: { $max: '$amount' },
+        },
+      },
+    ]);
+
+    // Aggregate category-wise breakdown for month
+    const categoryStats = await Expense.aggregate([
+      { $match: matchUserMonth },
+      {
+        $group: {
+          _id: '$category',
+          total: { $sum: '$amount' },
+          count: { $sum: 1 },
+        },
+      },
+      { $sort: { total: -1 } },
+    ]);
+
+    // Fetch budget for this month
+    const budgetDoc = await Budget.findOne({
+      userId: req.user._id,
+      month,
+      year,
+    });
+
+    const totalSpent = stats.length > 0 ? stats[0].totalSpent : 0;
+    const count = stats.length > 0 ? stats[0].count : 0;
+    const avgExpense = stats.length > 0 ? stats[0].avgExpense : 0;
+    const maxExpense = stats.length > 0 ? stats[0].maxExpense : 0;
+    const budgetAmount = budgetDoc ? budgetDoc.amount : 0;
+    const remainingBudget = Math.max(0, budgetAmount - totalSpent);
+    const budgetUsagePercent = budgetAmount > 0 ? (totalSpent / budgetAmount) * 100 : 0;
+
+    res.status(200).json({
+      success: true,
+      month,
+      year,
+      summary: {
+        totalSpent,
+        count,
+        avgExpense: Math.round(avgExpense * 100) / 100,
+        maxExpense,
+        budget: budgetAmount,
+        remainingBudget,
+        budgetUsagePercent: Math.round(budgetUsagePercent * 10) / 10,
+        isNearBudget: budgetAmount > 0 && budgetUsagePercent >= 80 && budgetUsagePercent < 100,
+        isOverBudget: budgetAmount > 0 && totalSpent > budgetAmount,
+      },
+      categories: categoryStats.map((c) => ({
+        category: c._id,
+        amount: c.total,
+        count: c.count,
+        percentage: totalSpent > 0 ? Math.round((c.total / totalSpent) * 1000) / 10 : 0,
+      })),
+      constants: {
+        categories: EXPENSE_CATEGORIES,
+        paymentMethods: PAYMENT_METHODS,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = {
+  createExpense,
+  getExpenses,
+  getExpenseById,
+  updateExpense,
+  deleteExpense,
+  restoreExpense,
+  permanentDeleteExpense,
+  getExpenseSummary,
+};

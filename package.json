@@ -1,0 +1,24 @@
+{
+  "name": "expensetrack-workspace",
+  "version": "1.0.0",
+  "description": "ExpenseTrack - Personal Finance Tracker Full-Stack Application",
+  "private": true,
+  "scripts": {
+    "test": "node server/test-suite.js",
+    "dev:server": "cd server && npm run dev",
+    "dev:client": "cd client && npm run dev",
+    "build:client": "cd client && npm run build",
+    "build:server": "cd server && npm install"
+  },
+  "keywords": [
+    "personal-finance",
+    "expense-tracker",
+    "savings-tracker",
+    "budget",
+    "react",
+    "express",
+    "mongodb"
+  ],
+  "author": "Solo Developer",
+  "license": "MIT"
+}

@@ -1,0 +1,140 @@
+import React from 'react';
+import { NavLink } from 'react-router-dom';
+import {
+  LayoutDashboard,
+  CreditCard,
+  PiggyBank,
+  TrendingUp,
+  BarChart3,
+  Settings,
+  LogOut,
+  User,
+  CalendarDays,
+  Repeat2,
+  Search,
+  Download,
+  Tag,
+} from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+
+const navGroups = [
+  {
+    label: 'Overview',
+    items: [
+      { name: 'Dashboard', path: '/', icon: LayoutDashboard },
+      { name: 'Expenses', path: '/expenses', icon: CreditCard },
+      { name: 'Savings', path: '/savings', icon: PiggyBank },
+      { name: 'Income', path: '/income', icon: TrendingUp },
+      { name: 'Analytics', path: '/analytics', icon: BarChart3 },
+    ],
+  },
+  {
+    label: 'Tools & Records',
+    items: [
+      { name: 'Calendar', path: '/calendar', icon: CalendarDays },
+      { name: 'Recurring', path: '/recurring', icon: Repeat2 },
+      { name: 'Search', path: '/search', icon: Search },
+      { name: 'Categories', path: '/categories', icon: Tag },
+      { name: 'Export Data', path: '/export', icon: Download },
+    ],
+  },
+  {
+    label: 'Preferences',
+    items: [
+      { name: 'Settings', path: '/settings', icon: Settings },
+    ],
+  },
+];
+
+const Sidebar = () => {
+  const { user, logout } = useAuth();
+
+  return (
+    <aside className="hidden md:flex flex-col w-64 bg-[#111111] border-r border-[#262626] select-none h-screen sticky top-0 z-20">
+      {/* Brand Header */}
+      <div className="h-16 flex items-center px-5 border-b border-[#262626] flex-shrink-0">
+        <div className="flex items-center gap-3">
+          {/* Geometric Custom Brand Glyph */}
+          <div className="w-8 h-8 rounded-lg bg-[#1c1c1c] border border-[#333333] flex items-center justify-center p-1.5 shadow-sm">
+            <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5">
+              <path d="M4 17L11 6H15L8 17H4Z" fill="#A31C1B" />
+              <path d="M10 18L17 7H21L14 18H10Z" fill="#A31C1B" fillOpacity="0.7" />
+              <circle cx="19" cy="5" r="1.5" fill="#A31C1B" />
+            </svg>
+          </div>
+          <div>
+            <h1 className="font-bold text-sm tracking-wide text-white uppercase flex items-center gap-1">
+              Expense<span className="text-[#A31C1B]">Track</span>
+            </h1>
+            <p className="text-[10px] text-[#808080] font-medium tracking-wider">
+              Financial Management
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Navigation */}
+      <nav className="flex-1 px-3 py-4 overflow-y-auto space-y-5">
+        {navGroups.map((group) => (
+          <div key={group.label}>
+            <p className="px-3 pb-2 text-[10px] font-semibold text-[#666666] uppercase tracking-wider">
+              {group.label}
+            </p>
+            <div className="space-y-0.5">
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <NavLink
+                    key={item.path}
+                    to={item.path}
+                    end={item.path === '/'}
+                    className={({ isActive }) =>
+                      `flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
+                        isActive
+                          ? 'bg-[#1c1c1c] text-white border-l-2 border-[#A31C1B]'
+                          : 'text-[#9ca3af] hover:text-[#f5f5f5] hover:bg-[#181818]'
+                      }`
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        <Icon
+                          className={`w-4 h-4 flex-shrink-0 ${
+                            isActive ? 'text-[#A31C1B]' : 'text-[#6b7280]'
+                          }`}
+                        />
+                        <span>{item.name}</span>
+                      </>
+                    )}
+                  </NavLink>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      {/* User Info & Logout Footer */}
+      <div className="p-3 border-t border-[#262626] flex-shrink-0 bg-[#0d0d0d]">
+        <div className="flex items-center gap-2.5 p-2 rounded-lg bg-[#171717] border border-[#262626] mb-2">
+          <div className="w-7 h-7 rounded-md bg-[#A31C1B]/20 border border-[#A31C1B]/40 flex items-center justify-center text-white font-bold text-xs flex-shrink-0">
+            {user?.name ? user.name.charAt(0).toUpperCase() : <User className="w-3.5 h-3.5" />}
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-xs font-semibold text-[#f5f5f5] truncate">{user?.name || 'User'}</p>
+            <p className="text-[10px] text-[#808080] truncate">{user?.email}</p>
+          </div>
+        </div>
+        <button
+          onClick={logout}
+          className="w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium text-[#9ca3af] hover:text-[#ef4444] hover:bg-[#ef4444]/10 transition-colors border border-transparent"
+        >
+          <LogOut className="w-3.5 h-3.5" />
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </aside>
+  );
+};
+
+export default Sidebar;

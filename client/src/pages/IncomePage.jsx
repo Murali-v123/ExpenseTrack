@@ -1,0 +1,520 @@
+import React, { useState, useEffect } from 'react';
+import {
+  TrendingUp,
+  Plus,
+  Search,
+  Trash2,
+  Edit2,
+  Calendar,
+  Loader2,
+  ArrowUpDown,
+} from 'lucide-react';
+import api from '../services/api';
+import { useAuth } from '../context/AuthContext';
+import { formatDate, CATEGORY_STYLES } from '../utils/currency';
+import { usePrivacy } from '../context/PrivacyContext';
+import { useToast } from '../context/ToastContext';
+import MonthSelector from '../components/common/MonthSelector';
+import StatCard from '../components/common/StatCard';
+import Modal from '../components/common/Modal';
+import EmptyState from '../components/common/EmptyState';
+
+const INCOME_CATEGORIES = [
+  'Salary',
+  'Freelance',
+  'Business',
+  'Gift',
+  'Refund',
+  'Other',
+];
+
+const IncomePage = () => {
+  const { user } = useAuth();
+  const currency = user?.currency || 'INR';
+  const { formatMoney } = usePrivacy();
+  const { showSuccess, showError, showUndo } = useToast();
+
+  const now = new Date();
+  const [selectedDate, setSelectedDate] = useState({
+    month: now.getMonth() + 1,
+    year: now.getFullYear(),
+  });
+
+  const [loading, setLoading] = useState(true);
+  const [incomes, setIncomes] = useState([]);
+  const [summary, setSummary] = useState(null);
+
+  // Filters
+  const [search, setSearch] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [sortBy, setSortBy] = useState('date');
+  const [sortOrder, setSortOrder] = useState('desc');
+
+  // Modals
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingIncome, setEditingIncome] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(null);
+
+  // Form
+  const [formData, setFormData] = useState({
+    title: '',
+    amount: '',
+    category: 'Salary',
+    date: new Date().toISOString().split('T')[0],
+    notes: '',
+  });
+  const [formSubmitting, setFormSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
+
+  const fetchData = async () => {
+    try {
+      setLoading(true);
+      const [incRes, sumRes] = await Promise.all([
+        api.get('/income', {
+          params: {
+            month: selectedDate.month,
+            year: selectedDate.year,
+            search: search.trim() || undefined,
+            category: selectedCategory !== 'All' ? selectedCategory : undefined,
+            sortBy,
+            order: sortOrder,
+          },
+        }),
+        api.get('/income/summary', {
+          params: {
+            month: selectedDate.month,
+            year: selectedDate.year,
+          },
+        }),
+      ]);
+
+      setIncomes(incRes.data.incomes || []);
+      setSummary(sumRes.data.summary || null);
+    } catch (err) {
+      console.error('Failed to fetch income data:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, [selectedDate, selectedCategory, sortBy, sortOrder]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchData();
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const handleOpenAddModal = () => {
+    setEditingIncome(null);
+    setFormData({
+      title: '',
+      amount: '',
+      category: 'Salary',
+      date: new Date().toISOString().split('T')[0],
+      notes: '',
+    });
+    setFormError('');
+    setIsModalOpen(true);
+  };
+
+  const handleOpenEditModal = (inc) => {
+    setEditingIncome(inc);
+    setFormData({
+      title: inc.title,
+      amount: inc.amount,
+      category: inc.category,
+      date: inc.date ? inc.date.split('T')[0] : '',
+      notes: inc.notes || '',
+    });
+    setFormError('');
+    setIsModalOpen(true);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setFormError('');
+
+    if (!formData.title.trim() || !formData.amount) {
+      setFormError('Title and amount are required');
+      return;
+    }
+
+    try {
+      setFormSubmitting(true);
+      if (editingIncome) {
+        await api.put(`/income/${editingIncome._id}`, formData);
+        showSuccess('Income updated successfully');
+      } else {
+        await api.post('/income', formData);
+        showSuccess('Income recorded successfully');
+      }
+      setIsModalOpen(false);
+      fetchData();
+    } catch (err) {
+      setFormError(err.message || 'Failed to save income record');
+    } finally {
+      setFormSubmitting(false);
+    }
+  };
+
+  const handleDelete = async (id) => {
+    try {
+      setIsDeleting(id);
+      await api.delete(`/income/${id}`);
+      fetchData();
+      showUndo('Income moved to trash', async () => {
+        try {
+          await api.post(`/income/${id}/restore`);
+          fetchData();
+          showSuccess('Income restored');
+        } catch {
+          showError('Could not restore income');
+        }
+      });
+    } catch (err) {
+      showError(err.response?.data?.message || 'Failed to delete income');
+    } finally {
+      setIsDeleting(null);
+    }
+  };
+
+  return (
+    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+            Income
+          </h1>
+          <p className="text-xs text-[#9ca3af] mt-0.5">
+            Track salaries, freelance earnings, client payments and refunds
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          <MonthSelector
+            month={selectedDate.month}
+            year={selectedDate.year}
+            onChange={setSelectedDate}
+          />
+          <button
+            onClick={handleOpenAddModal}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#A31C1B] hover:bg-[#b92221] text-white font-semibold text-xs tracking-wide transition-colors active:scale-95 shadow-sm"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Income</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <StatCard
+          title="Total Monthly Income"
+          value={formatMoney(summary?.totalIncome || 0, currency)}
+          subtitle="Earned this month"
+          icon={TrendingUp}
+          variant="emerald"
+        />
+
+        <StatCard
+          title="Income Streams"
+          value={summary?.count || 0}
+          subtitle="Recorded inflow items"
+        />
+
+        <StatCard
+          title="Average Inflow"
+          value={formatMoney(summary?.avgIncome || 0, currency)}
+          subtitle="Per payment receipt"
+        />
+      </div>
+
+      {/* Filters */}
+      <div className="p-3.5 sm:p-4 rounded-xl bg-[#1a1a1a] border border-[#262626] space-y-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-[#6b7280] absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              placeholder="Search income receipts..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder-[#6b7280] focus:outline-none focus:border-[#A31C1B] transition-colors"
+            />
+          </div>
+
+          <div>
+            <select
+              value={selectedCategory}
+              onChange={(e) => setSelectedCategory(e.target.value)}
+              className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg px-2.5 py-1.5 text-xs text-[#f5f5f5] focus:outline-none focus:border-[#A31C1B] cursor-pointer"
+            >
+              <option value="All" className="bg-[#1a1a1a]">All Categories</option>
+              {INCOME_CATEGORIES.map((cat) => (
+                <option key={cat} value={cat} className="bg-[#1a1a1a]">
+                  {cat}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex gap-2">
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="flex-1 bg-[#141414] border border-[#2e2e2e] rounded-lg px-2.5 py-1.5 text-xs text-[#f5f5f5] focus:outline-none focus:border-[#A31C1B] cursor-pointer"
+            >
+              <option value="date" className="bg-[#1a1a1a]">Date</option>
+              <option value="amount" className="bg-[#1a1a1a]">Amount</option>
+              <option value="title" className="bg-[#1a1a1a]">Title</option>
+            </select>
+            <button
+              onClick={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}
+              className="px-2.5 py-1.5 rounded-lg bg-[#141414] border border-[#2e2e2e] text-[#9ca3af] hover:text-white transition-colors"
+              title="Toggle sort direction"
+            >
+              <ArrowUpDown className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Income Records List */}
+      <div className="rounded-xl bg-[#1a1a1a] border border-[#262626] shadow-sm overflow-hidden">
+        {loading && incomes.length === 0 ? (
+          <div className="p-10 flex justify-center text-[#808080]">
+            <Loader2 className="w-6 h-6 text-[#A31C1B] animate-spin" />
+          </div>
+        ) : incomes.length === 0 ? (
+          <EmptyState
+            icon={TrendingUp}
+            title="No income records found"
+            description={
+              search || selectedCategory !== 'All'
+                ? 'Try adjusting your search criteria or category filter.'
+                : 'No income items recorded for this month yet.'
+            }
+            actionText="Add Income Entry"
+            onAction={handleOpenAddModal}
+          />
+        ) : (
+          <>
+            {/* Desktop Table View */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[#141414] text-[#808080] font-semibold border-b border-[#262626]">
+                  <tr>
+                    <th className="py-3 px-5">Source / Title</th>
+                    <th className="py-3 px-4">Category</th>
+                    <th className="py-3 px-4">Date</th>
+                    <th className="py-3 px-5 text-right">Amount</th>
+                    <th className="py-3 px-5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#262626]">
+                  {incomes.map((inc) => (
+                    <tr key={inc._id} className="hover:bg-[#141414] transition-colors">
+                      <td className="py-3 px-5">
+                        <div className="font-semibold text-white text-xs sm:text-sm">{inc.title}</div>
+                        {inc.notes && (
+                          <div className="text-[#808080] text-[11px] truncate max-w-xs mt-0.5">
+                            {inc.notes}
+                          </div>
+                        )}
+                      </td>
+                      <td className="py-3 px-4">
+                        <span className="inline-block px-2 py-0.5 rounded text-[10px] font-medium bg-[#141414] text-[#9ca3af] border border-[#2e2e2e]">
+                          {inc.category}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-[#808080]">{formatDate(inc.date)}</td>
+                      <td className="py-3 px-5 text-right font-bold text-[#22c55e] text-xs sm:text-sm">
+                        +{formatMoney(inc.amount, currency)}
+                      </td>
+                      <td className="py-3 px-5 text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          <button
+                            onClick={() => handleOpenEditModal(inc)}
+                            className="p-1 rounded text-[#808080] hover:text-white hover:bg-[#222222] transition-colors"
+                            title="Edit"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => handleDelete(inc._id)}
+                            disabled={isDeleting === inc._id}
+                            className="p-1 rounded text-[#808080] hover:text-[#ef4444] hover:bg-[#ef4444]/10 transition-colors"
+                            title="Delete"
+                          >
+                            {isDeleting === inc._id ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Trash2 className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Card View */}
+            <div className="md:hidden divide-y divide-[#262626] p-2">
+              {incomes.map((inc) => (
+                <div key={inc._id} className="p-3 space-y-1.5">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <h4 className="text-xs sm:text-sm font-semibold text-white">{inc.title}</h4>
+                      <p className="text-[11px] text-[#808080]">{formatDate(inc.date)}</p>
+                    </div>
+                    <span className="text-xs sm:text-sm font-bold text-[#22c55e]">
+                      +{formatMoney(inc.amount, currency)}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-1">
+                    <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#141414] text-[#9ca3af] border border-[#2e2e2e]">
+                      {inc.category}
+                    </span>
+
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={() => handleOpenEditModal(inc)}
+                        className="p-1 rounded text-[#808080] hover:text-white bg-[#141414]"
+                      >
+                        <Edit2 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(inc._id)}
+                        className="p-1 rounded text-[#808080] hover:text-[#ef4444] bg-[#141414]"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Add / Edit Income Modal */}
+      <Modal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        title={editingIncome ? 'Edit Income' : 'Add Income Entry'}
+        subtitle="Log income into your account"
+      >
+        {formError && (
+          <div className="mb-4 p-2.5 rounded-lg bg-[#241414] border border-[#ef4444]/30 text-[#ef4444] text-xs">
+            {formError}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-3.5">
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+              Title / Source
+            </label>
+            <input
+              type="text"
+              value={formData.title}
+              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+              placeholder="e.g. Salary, Client Milestone, Refund"
+              required
+              className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#A31C1B]"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+                Amount ({currency})
+              </label>
+              <input
+                type="number"
+                step="any"
+                min="0.01"
+                value={formData.amount}
+                onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
+                placeholder="0.00"
+                required
+                className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#A31C1B]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+                Date
+              </label>
+              <input
+                type="date"
+                value={formData.date}
+                onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+                required
+                className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#A31C1B]"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+              Category
+            </label>
+            <select
+              value={formData.category}
+              onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+              className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#A31C1B] cursor-pointer"
+            >
+              {INCOME_CATEGORIES.map((cat) => (
+                <option key={cat} value={cat} className="bg-[#1a1a1a]">
+                  {cat}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+              Notes (Optional)
+            </label>
+            <textarea
+              rows={2}
+              value={formData.notes}
+              onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+              placeholder="Any details or transfer notes..."
+              className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#A31C1B] resize-none"
+            />
+          </div>
+
+          <div className="pt-2 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setIsModalOpen(false)}
+              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#9ca3af] bg-[#222222]"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={formSubmitting}
+              className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[#A31C1B] hover:bg-[#b92221] text-white transition-colors"
+            >
+              {formSubmitting ? 'Saving...' : editingIncome ? 'Update Income' : 'Add Income'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+};
+
+export default IncomePage;

@@ -1,0 +1,62 @@
+import React, { useEffect } from 'react';
+import { X } from 'lucide-react';
+
+const Modal = ({ isOpen, onClose, title, subtitle, children, maxWidth = 'max-w-md' }) => {
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+
+    if (isOpen) {
+      document.body.style.overflow = 'hidden';
+      window.addEventListener('keydown', handleKeyDown);
+    }
+
+    return () => {
+      document.body.style.overflow = 'unset';
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+      {/* Backdrop */}
+      <div
+        className="fixed inset-0 bg-black/75 transition-opacity"
+        onClick={onClose}
+        aria-hidden="true"
+      />
+
+      {/* Modal Dialog */}
+      <div
+        className={`relative w-full ${maxWidth} bg-[#1a1a1a] border border-[#2e2e2e] rounded-xl shadow-2xl overflow-hidden z-10 my-8`}
+        role="dialog"
+        aria-modal="true"
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#262626] bg-[#141414]">
+          <div>
+            <h3 className="text-sm sm:text-base font-bold text-white tracking-tight">{title}</h3>
+            {subtitle && <p className="text-xs text-[#9ca3af] mt-0.5">{subtitle}</p>}
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-[#9ca3af] hover:text-white hover:bg-[#262626] transition-colors"
+            aria-label="Close modal"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="px-5 py-4 max-h-[calc(85vh-7rem)] overflow-y-auto text-[#f5f5f5]">
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default Modal;
