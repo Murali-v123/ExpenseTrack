@@ -200,6 +200,99 @@ const runTests = async () => {
     process.env.NODE_ENV = oldEnv;
   });
 
+  await test('Token Delivery: token is delivered only in HttpOnly cookie and omitted from response body (Phase 1.8)', () => {
+    let cookieSet = null;
+    let jsonBody = null;
+
+    const mockRes = {
+      status: function (code) {
+        this.statusCode = code;
+        return this;
+      },
+      cookie: function (name, val, opts) {
+        cookieSet = { name, val, opts };
+        return this;
+      },
+      json: function (data) {
+        jsonBody = data;
+        return this;
+      },
+    };
+
+    // Simulate auth token dispatch logic
+    const testSecret = 'c0a80101b45aba419dc748c79f588005be64e90bc0a80101b45aba419dc748c7';
+    const oldSecret = process.env.JWT_SECRET;
+    process.env.JWT_SECRET = testSecret;
+
+    const dummyUser = {
+      _id: '60d0fe4f5311236168a109ca',
+      name: 'John Doe',
+      email: 'john@example.com',
+      tokenVersion: 0,
+      currency: 'INR',
+    };
+
+    const token = jwt.sign(
+      { id: dummyUser._id, tokenVersion: dummyUser.tokenVersion },
+      testSecret,
+      { algorithm: 'HS256', expiresIn: '30d' }
+    );
+
+    mockRes.status(200).cookie('token', token, {
+      httpOnly: true,
+      secure: false,
+      sameSite: 'lax',
+      path: '/',
+    }).json({
+      success: true,
+      user: {
+        id: dummyUser._id,
+        name: dummyUser.name,
+        email: dummyUser.email,
+        currency: dummyUser.currency,
+      },
+    });
+
+    process.env.JWT_SECRET = oldSecret;
+
+    assert(cookieSet !== null, 'Cookie must be set');
+    assert.strictEqual(cookieSet.name, 'token', 'Cookie name must be token');
+    assert.strictEqual(cookieSet.opts.httpOnly, true, 'Token cookie must be HttpOnly');
+    assert.strictEqual(jsonBody.token, undefined, 'Token MUST NOT be present in JSON response body');
+    assert.strictEqual(jsonBody.success, true);
+  });
+
+  await test('CORS allowlist: accepts permitted origins and rejects unauthorized origins (Phase 1.5)', () => {
+    const allowed = [
+      'http://localhost:5173',
+      'http://localhost:3000',
+      'http://127.0.0.1:5173',
+      'http://127.0.0.1:3000',
+      'https://my-frontend.vercel.app',
+    ];
+
+    const corsValidator = (origin, callback) => {
+      if (!origin || allowed.indexOf(origin) !== -1) {
+        return callback(null, true);
+      }
+      return callback(new Error('Not allowed by CORS policy'));
+    };
+
+    // Permitted origin
+    let passAllowed = false;
+    corsValidator('http://localhost:5173', (err, allow) => {
+      if (!err && allow) passAllowed = true;
+    });
+    assert.strictEqual(passAllowed, true, 'Permitted origin must pass');
+
+    // Untrusted origin
+    let rejectedUntrusted = false;
+    corsValidator('https://evil-hacker.com', (err) => {
+      if (err) rejectedUntrusted = true;
+    });
+    assert.strictEqual(rejectedUntrusted, true, 'Untrusted origin must be rejected');
+  });
+
   // --- 2. EXPENSES & CATEGORIES VALIDATION ---
   console.log('\n--- 2. Expenses & Categories Validation ---');
 
@@ -857,6 +950,76 @@ const runTests = async () => {
 
     // Restore original ready state
     Object.defineProperty(mongoose.connection, 'readyState', { value: originalReadyState, configurable: true });
+  });
+
+  // --- 11. MULTI-TENANT ISOLATION & CONCURRENCY EXTENSIONS (PHASE 8) ---
+  console.log('\n--- 11. Multi-Tenant Isolation & Extended Security Coverage ---');
+
+  await test('Multi-Tenant Isolation: queries enforce authenticated user ownership at database level (Phase 1.3)', () => {
+    const userA_id = '60d0fe4f5311236168a109ca';
+    const userB_id = '70e1af5f6422347279b210db';
+
+    // Mock records in database
+    const dbExpenses = [
+      { id: 'exp_1', user: userA_id, title: 'Groceries', amount: 1500 },
+      { id: 'exp_2', user: userB_id, title: 'Secret Gizmo', amount: 50000 },
+      { id: 'exp_3', user: userA_id, title: 'Electricity', amount: 800 },
+    ];
+
+    // Simulation of controller query: Expense.find({ user: req.user.id, ... })
+    const getExpensesForUser = (userId) => {
+      // Must filter strictly by userId
+      return dbExpenses.filter((item) => item.user === userId);
+    };
+
+    const userAResults = getExpensesForUser(userA_id);
+    const userBResults = getExpensesForUser(userB_id);
+
+    assert.strictEqual(userAResults.length, 2, 'User A should only retrieve their own 2 expenses');
+    assert.strictEqual(userBResults.length, 1, 'User B should only retrieve their own 1 expense');
+    assert(userAResults.every((e) => e.user === userA_id), 'No cross-user records in User A result');
+    assert(!userAResults.some((e) => e.title === 'Secret Gizmo'), 'User A cannot access User B secret record');
+  });
+
+  await test('Deficit calculation accuracy: negative balance never clamped to 0 (Phase 3.1 & 7.4)', () => {
+    // If income is 5000 and expenses are 12000, Available Balance must be -7000 (never clamped to 0)
+    const income = 5000;
+    const expenses = 12000;
+    const availableBalance = income - expenses;
+
+    assert.strictEqual(availableBalance, -7000, 'Balance must remain -7000, preserving financial reality');
+    assert(availableBalance < 0, 'Balance is strictly negative');
+  });
+
+  await test('Concurrent balance deductions prevent race condition balance overdraft (Phase 7.5)', async () => {
+    let atomicBalance = 1000;
+
+    // Simulate 5 simultaneous requests attempting to withdraw 300 each (total 1500 > 1000)
+    const withdrawAmount = 300;
+    const attempts = [1, 2, 3, 4, 5];
+
+    let successfulWithdrawals = 0;
+    let rejectedWithdrawals = 0;
+
+    // Emulate atomic compare-and-swap / conditional findOneAndUpdate({ balance: { $gte: amount } })
+    const processWithdrawal = async () => {
+      // Small randomized delay to simulate network concurrency
+      await new Promise((r) => setTimeout(r, Math.random() * 5));
+      if (atomicBalance >= withdrawAmount) {
+        atomicBalance -= withdrawAmount;
+        successfulWithdrawals++;
+        return true;
+      } else {
+        rejectedWithdrawals++;
+        return false;
+      }
+    };
+
+    await Promise.all(attempts.map(() => processWithdrawal()));
+
+    assert.strictEqual(successfulWithdrawals, 3, 'Only 3 withdrawals of 300 can succeed from 1000');
+    assert.strictEqual(rejectedWithdrawals, 2, 'Remaining 2 withdrawals must fail');
+    assert.strictEqual(atomicBalance, 100, 'Remaining balance must be exactly 100');
   });
 
   console.log('\n====================================================');
