@@ -6,6 +6,7 @@ const { SavingsGoal } = require('../models/SavingsGoal');
 const { Budget } = require('../models/Budget');
 const User = require('../models/User');
 const { calculateUserSavingsBalance } = require('./savingsController');
+const { getMonthBoundaries } = require('../utils/dateUtils');
 
 // Helper to get month name
 const MONTH_NAMES = [
@@ -117,18 +118,21 @@ const generateFinancialInsights = ({
 const getDashboardData = async (req, res, next) => {
   try {
     const userId = req.user._id;
+    const userTimezone = req.user?.timezone || 'Asia/Kolkata';
     const now = new Date();
     const month = parseInt(req.query.month, 10) || now.getMonth() + 1;
     const year = parseInt(req.query.year, 10) || now.getFullYear();
 
-    const startOfMonth = new Date(year, month - 1, 1);
-    const endOfMonth = new Date(year, month, 0, 23, 59, 59, 999);
+    const { startOfMonth, endOfMonth } = getMonthBoundaries(year, month, userTimezone);
 
     // Prior month for comparisons
     const priorMonth = month === 1 ? 12 : month - 1;
     const priorYear = month === 1 ? year - 1 : year;
-    const startOfPriorMonth = new Date(priorYear, priorMonth - 1, 1);
-    const endOfPriorMonth = new Date(priorYear, priorMonth, 0, 23, 59, 59, 999);
+    const { startOfMonth: startOfPriorMonth, endOfMonth: endOfPriorMonth } = getMonthBoundaries(
+      priorYear,
+      priorMonth,
+      userTimezone
+    );
 
     // Weekly date ranges for transaction velocity
     const today = new Date();
@@ -242,7 +246,10 @@ const getDashboardData = async (req, res, next) => {
         { $match: { userId, isDeleted: { $ne: true }, date: { $gte: sixMonthsAgo, $lte: endOfMonth } } },
         {
           $group: {
-            _id: { y: { $year: '$date' }, m: { $month: '$date' } },
+            _id: {
+              y: { $year: { date: '$date', timezone: userTimezone } },
+              m: { $month: { date: '$date', timezone: userTimezone } },
+            },
             total: { $sum: '$amount' },
           },
         },
@@ -251,7 +258,10 @@ const getDashboardData = async (req, res, next) => {
         { $match: { userId, isDeleted: { $ne: true }, date: { $gte: sixMonthsAgo, $lte: endOfMonth } } },
         {
           $group: {
-            _id: { y: { $year: '$date' }, m: { $month: '$date' } },
+            _id: {
+              y: { $year: { date: '$date', timezone: userTimezone } },
+              m: { $month: { date: '$date', timezone: userTimezone } },
+            },
             total: { $sum: '$amount' },
           },
         },

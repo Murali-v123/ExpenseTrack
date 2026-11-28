@@ -23,22 +23,21 @@
 
 ## Phase 4: Database, Migrations, Backup & Restore Safety
 - **Status**: Completed & Verified
-- **Schema Updates (Phase 4.1 & Addenda 2, 4)**:
-  - Updated `Recurring` schema with `anchorDay: Number`.
-  - Updated `Category` schema with `nameLower: String` and pre-save lowercase hook.
-- **Migration Tooling (Phase 4.2 & 4.3)**:
-  - Created `server/scripts/migrate-v2.js` with default `dry-run` and `--apply` mode.
-  - Supports idempotent backfilling of `tokenVersion`, `timezone`, `anchorDay`, and `nameLower`.
-  - Duplicate detection scans for colliding categories and reports them prior to unique index creation.
-  - Guarded against MongoDB Atlas production execution (`--i-know-this-is-production` required if URI has `mongodb.net`).
-- **Atomic Backup Restore Service (Phase 4.6 & Addendum 2)**:
-  - Created `server/services/restoreService.js`.
-  - Full payload validation before any deletion occurs.
-  - Single atomic transaction for delete + insert with complete rollback on failure.
-  - Generates fresh ObjectIds with relational remapping for `savings.goalId` and `expense.recurringId`.
-  - Strict field whitelist ignoring untrusted fields.
-  - Requires `confirmOverwrite === true`.
-  - Body parser configured for 10MB limit on restore route, 1MB elsewhere.
+- **Commit**: `f3d521d feat: add safe database migrations and recovery tools`
+- Schema updates, `migrate-v2.js`, atomic `restoreService.js`, relational remapping, field whitelist.
+
+## Phase 5: Timezone, Date Handling & Recurring Transactions
+- **Status**: Completed & Verified
+- **Standardized Timezone (Phase 5.1 & 5.2)**:
+  - Created `server/utils/dateUtils.js` with `Asia/Kolkata` as default timezone.
+  - Implemented `getMonthBoundaries(year, month, timezone)` ensuring exact UTC boundaries (00:00 IST = 18:30 UTC previous day; 23:59:59 IST = 18:29:59 UTC).
+  - Configured MongoDB aggregation operators (`$year`, `$month`) to use the user's timezone.
+- **Frontend Date Preservation (Phase 5.3)**:
+  - Updated `formatDate` in `client/src/utils/currency.js` to prevent off-by-one UTC day shift on date inputs and displays.
+- **Anchor-Day Recurring Automation (Phase 5.4 & Addendum 4)**:
+  - Monthly recurrence uses `anchorDay` to preserve intended billing days across months of different lengths (Jan 31 -> Feb 28 -> Mar 31).
+  - Added `recurringCycleDay` and compound unique sparse index `{ userId: 1, recurringId: 1, recurringCycleDay: 1 }` to `Expense` schema.
+  - Created `server/services/recurringJob.js` for idempotent background execution when `RECURRING_AUTORUN=true`.
 - **Tests**:
-  - Expanded test suite to 37 tests. All 37 tests passed.
-- **Next Phase**: Phase 5 — Timezone, Date Handling & Recurring Transactions.
+  - Expanded test suite to 40 tests. All 40 tests passed.
+- **Next Phase**: Phase 6 — Backend Performance, Reliability & API Quality.

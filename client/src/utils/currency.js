@@ -37,21 +37,29 @@ export const formatCurrency = (amount, currencyCode = 'INR', showDecimal = false
 
 /**
  * Format date nicely: "27 Nov 2026" or "Nov 27"
+ * Avoids UTC day-shift errors on date-only inputs (Phase 5.3)
  */
 export const formatDate = (dateString, format = 'medium') => {
   if (!dateString) return '';
+  if (typeof dateString === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateString) && format === 'input') {
+    return dateString;
+  }
   const date = new Date(dateString);
   if (isNaN(date.getTime())) return '';
 
-  if (format === 'short') {
-    return date.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' });
+  if (format === 'input') {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
   }
 
-  if (format === 'input') {
-    return date.toISOString().split('T')[0];
+  if (format === 'short') {
+    return date.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', month: 'short', day: 'numeric' });
   }
 
   return date.toLocaleDateString('en-IN', {
+    timeZone: 'Asia/Kolkata',
     year: 'numeric',
     month: 'short',
     day: 'numeric',

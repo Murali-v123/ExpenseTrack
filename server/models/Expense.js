@@ -79,6 +79,13 @@ const expenseSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Recurring',
       default: null,
+      index: true,
+    },
+    // Cycle day identifier (e.g. '2026-03-31') for idempotent recurring payments (Addendum 4)
+    recurringCycleDay: {
+      type: String,
+      default: null,
+      index: true,
     },
   },
   {
@@ -88,6 +95,11 @@ const expenseSchema = new mongoose.Schema(
 
 expenseSchema.index({ userId: 1, isDeleted: 1, date: -1 });
 expenseSchema.index({ userId: 1, isDeleted: 1, category: 1 });
+// Addendum 4: Unique index on (userId, recurringId, recurringCycleDay) prevents duplicate recurring charges
+expenseSchema.index(
+  { userId: 1, recurringId: 1, recurringCycleDay: 1 },
+  { unique: true, sparse: true }
+);
 
 module.exports = {
   Expense: mongoose.model('Expense', expenseSchema),

@@ -143,6 +143,12 @@ app.use((req, res, next) => {
 // Centralized Error Handler (Phase 2.8 & Addendum 3)
 app.use(errorHandler);
 
+// Automated recurring schedule worker (Addendum 4)
+if (process.env.RECURRING_AUTORUN === 'true') {
+  const { startRecurringCron } = require('./services/recurringJob');
+  startRecurringCron();
+}
+
 const PORT = process.env.PORT || 5000;
 
 let server;

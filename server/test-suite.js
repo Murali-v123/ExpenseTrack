@@ -767,6 +767,59 @@ const runTests = async () => {
     assert(remappedExpenseRecurringId !== oldRecurringId);
   });
 
+  // --- 9. TIMEZONE, DATE BOUNDARIES & RECURRING (PHASE 5 & ADDENDUM 4) ---
+  console.log('\n--- 9. Timezone, Date Handling & Recurring Calculations ---');
+
+  await test('Timezone month boundaries: Asia/Kolkata start and end exact UTC offsets (Phase 5.1 & 5.2)', () => {
+    const { getMonthBoundaries } = require('./utils/dateUtils');
+
+    // January 2026 in Asia/Kolkata (IST = UTC+05:30)
+    // 00:00:00 IST on 1 Jan 2026 is 18:30:00 UTC on 31 Dec 2025
+    const jan2026 = getMonthBoundaries(2026, 1, 'Asia/Kolkata');
+    assert.strictEqual(jan2026.daysInMonth, 31);
+    assert.strictEqual(jan2026.startOfMonth.toISOString(), '2025-12-31T18:30:00.000Z');
+    assert.strictEqual(jan2026.endOfMonth.toISOString(), '2026-01-31T18:29:59.999Z');
+
+    // February 2026 (non-leap year, 28 days)
+    const feb2026 = getMonthBoundaries(2026, 2, 'Asia/Kolkata');
+    assert.strictEqual(feb2026.daysInMonth, 28);
+    assert.strictEqual(feb2026.startOfMonth.toISOString(), '2026-01-31T18:30:00.000Z');
+    assert.strictEqual(feb2026.endOfMonth.toISOString(), '2026-02-28T18:29:59.999Z');
+
+    // February 2028 (leap year, 29 days)
+    const feb2028 = getMonthBoundaries(2028, 2, 'Asia/Kolkata');
+    assert.strictEqual(feb2028.daysInMonth, 29);
+    assert.strictEqual(feb2028.startOfMonth.toISOString(), '2028-01-31T18:30:00.000Z');
+    assert.strictEqual(feb2028.endOfMonth.toISOString(), '2028-02-29T18:29:59.999Z');
+  });
+
+  await test('Anchor-day recurring calculation: Jan 31 -> Feb 28 -> Mar 31 preserves anchor day (Phase 5.4)', () => {
+    const { calculateNextRecurringDate } = require('./utils/dateUtils');
+
+    const jan31 = new Date('2026-01-31T00:00:00Z');
+    const anchorDay = 31;
+
+    // Next due date for February
+    const febDue = calculateNextRecurringDate(jan31, 'monthly', anchorDay);
+    assert.strictEqual(febDue.getMonth(), 1, 'Month must be February (1)');
+    assert.strictEqual(febDue.getDate(), 28, 'Day must cap at 28 in 2026 non-leap year');
+
+    // Next due date for March (preserves anchorDay = 31!)
+    const marchDue = calculateNextRecurringDate(febDue, 'monthly', anchorDay);
+    assert.strictEqual(marchDue.getMonth(), 2, 'Month must be March (2)');
+    assert.strictEqual(marchDue.getDate(), 31, 'Anchor day 31 must be restored for March!');
+  });
+
+  await test('Zoned date formatting prevents off-by-one local date shift (Phase 5.3)', () => {
+    const { getZonedDateString } = require('./utils/dateUtils');
+
+    // 00:30 AM IST on May 2nd (which is May 1st 19:00 UTC)
+    const lateUtcDate = new Date('2026-05-01T19:00:00.000Z');
+    const localISTString = getZonedDateString(lateUtcDate, 'Asia/Kolkata');
+
+    assert.strictEqual(localISTString, '2026-05-02', 'Must evaluate to 2026-05-02 in Asia/Kolkata, NOT 2026-05-01');
+  });
+
   console.log('\n====================================================');
   console.log(`   Test Results: ${passed} Passed, ${failed} Failed`);
   console.log('====================================================\n');
