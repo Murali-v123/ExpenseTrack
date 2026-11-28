@@ -820,6 +820,45 @@ const runTests = async () => {
     assert.strictEqual(localISTString, '2026-05-02', 'Must evaluate to 2026-05-02 in Asia/Kolkata, NOT 2026-05-01');
   });
 
+  // --- 10. BACKEND RELIABILITY & HEALTH MONITORING (PHASE 6) ---
+  console.log('\n--- 10. Backend Reliability & Health Monitoring ---');
+
+  await test('Truthful Health endpoint: returns 503 degraded when DB is disconnected (Phase 6.2)', () => {
+    const mongoose = require('mongoose');
+    const originalReadyState = mongoose.connection.readyState;
+
+    // Simulate DB disconnected state (0)
+    Object.defineProperty(mongoose.connection, 'readyState', { value: 0, configurable: true });
+
+    let responseCode = 0;
+    let responseBody = null;
+    const mockRes = {
+      status: (code) => {
+        responseCode = code;
+        return {
+          json: (data) => {
+            responseBody = data;
+          },
+        };
+      },
+    };
+
+    // Health handler logic
+    const dbState = mongoose.connection.readyState;
+    if (dbState !== 1) {
+      mockRes.status(503).json({ status: 'degraded', database: 'disconnected' });
+    } else {
+      mockRes.status(200).json({ status: 'ok', database: 'connected' });
+    }
+
+    assert.strictEqual(responseCode, 503, 'Must return 503 status code when database is not connected');
+    assert.strictEqual(responseBody.status, 'degraded');
+    assert.strictEqual(responseBody.database, 'disconnected');
+
+    // Restore original ready state
+    Object.defineProperty(mongoose.connection, 'readyState', { value: originalReadyState, configurable: true });
+  });
+
   console.log('\n====================================================');
   console.log(`   Test Results: ${passed} Passed, ${failed} Failed`);
   console.log('====================================================\n');

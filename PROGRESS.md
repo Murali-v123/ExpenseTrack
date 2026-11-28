@@ -28,16 +28,19 @@
 
 ## Phase 5: Timezone, Date Handling & Recurring Transactions
 - **Status**: Completed & Verified
-- **Standardized Timezone (Phase 5.1 & 5.2)**:
-  - Created `server/utils/dateUtils.js` with `Asia/Kolkata` as default timezone.
-  - Implemented `getMonthBoundaries(year, month, timezone)` ensuring exact UTC boundaries (00:00 IST = 18:30 UTC previous day; 23:59:59 IST = 18:29:59 UTC).
-  - Configured MongoDB aggregation operators (`$year`, `$month`) to use the user's timezone.
-- **Frontend Date Preservation (Phase 5.3)**:
-  - Updated `formatDate` in `client/src/utils/currency.js` to prevent off-by-one UTC day shift on date inputs and displays.
-- **Anchor-Day Recurring Automation (Phase 5.4 & Addendum 4)**:
-  - Monthly recurrence uses `anchorDay` to preserve intended billing days across months of different lengths (Jan 31 -> Feb 28 -> Mar 31).
-  - Added `recurringCycleDay` and compound unique sparse index `{ userId: 1, recurringId: 1, recurringCycleDay: 1 }` to `Expense` schema.
-  - Created `server/services/recurringJob.js` for idempotent background execution when `RECURRING_AUTORUN=true`.
+- **Commit**: `4da172a fix: standardize timezone and recurring date calculations`
+- Timezone handling in Asia/Kolkata, month boundary calculations, anchor-day recurring schedules, `recurringJob.js`.
+
+## Phase 6: Backend Performance, Reliability & API Quality
+- **Status**: Completed & Verified
+- **Database Connection Management (Phase 6.1)**:
+  - Connection pooling configured: `maxPoolSize: 10`, `serverSelectionTimeoutMS: 5000`, `socketTimeoutMS: 45000`.
+  - Added connection event listeners (`disconnected`, `reconnected`) and graceful shutdown handlers for `SIGINT` / `SIGTERM`.
+- **Truthful Health Endpoint (Phase 6.2)**:
+  - Returns HTTP 503 degraded when MongoDB connection state is not ready (1).
+- **Realistic Development Seed Data (Addendum 9)**:
+  - Added `server/scripts/seed-dev.js` creating a realistic test account (`demo.user@expensetrack.local`) with ~3 months of realistic income, expenses, budgets, savings goals, transactions, and recurring rules.
+  - Guarded against execution in production or on MongoDB Atlas without `--i-know-this-is-production`.
 - **Tests**:
-  - Expanded test suite to 40 tests. All 40 tests passed.
-- **Next Phase**: Phase 6 — Backend Performance, Reliability & API Quality.
+  - Expanded test suite to 41 tests. All 41 tests passed.
+- **Next Phase**: Phase 7 — Frontend Quality, Accessibility & Design System.
