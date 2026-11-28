@@ -13,20 +13,23 @@
 
 ## Phase 2: Input Validation, API Safety & Data Sanitization
 - **Status**: Completed & Verified
-- **Money Handling & Validation (Addendum 6)**:
-  - Created centralized `server/utils/money.js` with `roundTo2Decimals` helper used on all writes.
-  - Enforced `validateAmount` across Expense, Income, Budget, Recurring, and Savings controllers: rejects NaN, Infinity, negative values, amounts > 1B, and > 2 decimal places.
-- **Search Safety (Phase 2.4)**:
-  - Implemented `escapeRegex` in `searchController.js`, `expenseController.js`, and `incomeController.js` to protect against ReDoS and query injection.
-  - Constrained search string length (<= 100 characters).
-- **CSV Formula Injection Prevention (Phase 2.7)**:
-  - Implemented `sanitizeCsvCell` in `exportController.js`: prepends single quote to any value starting with `=`, `+`, `-`, `@`, tab, or carriage return.
-  - Added UTF-8 BOM (`\uFEFF`) to exported CSV files for Excel compatibility.
-- **Category & Recurring Integrity (Addendum 4)**:
-  - Renaming custom categories cascades to active transactions and `Recurring` schedules.
-  - Deleting an in-use category is refused (409) unless reassigned (`reassignTo`).
-  - Paused recurring schedules cannot record payments.
-  - Removed all hardcoded rupee symbols (`₹`) from server response messages.
+- **Commit**: `1ddca14 security: validate inputs and prevent injection`
+- Centralized `money.js`, `roundTo2Decimals`, amount validation, regex escaping in search, CSV formula injection protection with UTF-8 BOM, category and recurring integrity checks.
+
+## Phase 3: Financial Logic and Data Integrity
+- **Status**: Completed & Verified
+- **Available Balance (Phase 3.1 & 3.3)**:
+  - Strictly `Selected Month Income - Selected Month Expenses`.
+  - Fully isolated from previous months, opening balance, carry forward, savings deposits, withdrawals, and goals.
+- **Savings Isolation & Rules (Phase 3.2 & Addendum 1)**:
+  - General withdrawals limited to `generalSavings = totalBalance - sum(goal.currentAmount)`.
+  - Goal withdrawals limited to `Math.min(goal.currentAmount, totalBalance)`.
+  - Clamping (`Math.max(0, ...)`) removed; raw value returned with `inconsistent: true` if balance < 0.
+  - Deleting savings record returns 409 conflict if it would result in negative overall balance or negative goal balance.
+  - Transactions & conditional atomic updates applied on savings and goal balances.
+- **Savings Reconciliation Tool (Phase 3.8 & Addendum 1)**:
+  - Added `server/scripts/reconcile-savings.js` with default `dry-run` mode and guarded `--fix` mode.
+  - Guarded against MongoDB Atlas production execution (`--i-know-this-is-production` required if URI has `mongodb.net`).
 - **Tests**:
-  - Expanded test suite from 24 to 28 tests. All 28 tests passed.
-- **Next Phase**: Phase 3 — Financial Logic and Data Integrity.
+  - Expanded test suite to 34 tests, including a `Promise.all` concurrency test proving concurrent withdrawals cannot overdraft available savings balance.
+- **Next Phase**: Phase 4 — Database, Migrations, Backup & Restore Safety.

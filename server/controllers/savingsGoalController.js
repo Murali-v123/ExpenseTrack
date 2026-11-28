@@ -1,13 +1,15 @@
+const mongoose = require('mongoose');
 const { SavingsGoal, GOAL_CATEGORIES } = require('../models/SavingsGoal');
 const { Savings } = require('../models/Savings');
-const { calculateUserSavingsBalance } = require('./savingsController');
+const { calculateUserSavingsBalance, calculateGeneralSavings } = require('./savingsController');
+const { validateAmount, isValidObjectId, parseValidDate } = require('../utils/money');
 
 // Helper to format goal with calculated metrics
 const formatGoal = (goal) => {
   const target = goal.targetAmount || 1;
   const current = goal.currentAmount || 0;
   const progress = Math.min(100, Math.round((current / target) * 1000) / 10);
-  const remaining = Math.max(0, target - current);
+  const remaining = Math.max(0, Math.round((target - current) * 100) / 100);
 
   return {
     _id: goal._id,
@@ -34,37 +36,49 @@ const createGoal = async (req, res, next) => {
   try {
     const { name, targetAmount, targetDate, description, category, icon, initialAmount } = req.body;
 
-    if (!name || !targetAmount) {
-      return res.status(400).json({
-        success: false,
-        message: 'Please provide goal name and target amount',
-      });
+    if (!name || typeof name !== 'string' || !name.trim()) {
+      return res.status(400).json({ success: false, message: 'Goal name is required' });
     }
+
+    const targetVal = validateAmount(targetAmount);
+    if (!targetVal.valid) {
+      return res.status(400).json({ success: false, message: targetVal.error });
+    }
+
+    let initAmount = 0;
+    if (initialAmount !== undefined && initialAmount !== '') {
+      const initVal = validateAmount(initialAmount, { allowZero: true });
+      if (!initVal.valid) {
+        return res.status(400).json({ success: false, message: initVal.error });
+      }
+      initAmount = initVal.amount;
+    }
+
+    const validTargetDate = parseValidDate(targetDate);
 
     const goal = await SavingsGoal.create({
       userId: req.user._id,
-      name: name.trim(),
-      targetAmount: Number(targetAmount),
+      name: name.trim().slice(0, 100),
+      targetAmount: targetVal.amount,
       currentAmount: 0,
-      targetDate: targetDate ? new Date(targetDate) : null,
-      description: description ? description.trim() : '',
-      category: category || 'Other',
-      icon: icon || 'piggy-bank',
+      targetDate: validTargetDate,
+      description: description && typeof description === 'string' ? description.trim().slice(0, 500) : '',
+      category: category && typeof category === 'string' ? category.trim() : 'Other',
+      icon: icon && typeof icon === 'string' ? icon.trim() : 'piggy-bank',
       status: 'active',
     });
 
-    // If initial amount was provided, create a deposit transaction tied to this goal
-    if (initialAmount && Number(initialAmount) > 0) {
-      const initNum = Number(initialAmount);
+    if (initAmount > 0) {
       await Savings.create({
         userId: req.user._id,
-        amount: initNum,
+        amount: initAmount,
         date: new Date(),
         type: 'deposit',
         note: `Initial deposit for ${goal.name}`,
         goalId: goal._id,
       });
-      goal.currentAmount = initNum;
+
+      goal.currentAmount = initAmount;
       if (goal.currentAmount >= goal.targetAmount) {
         goal.status = 'completed';
       }
@@ -113,6 +127,10 @@ const getGoals = async (req, res, next) => {
 // @access  Private
 const getGoalById = async (req, res, next) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid goal ID' });
+    }
+
     const goal = await SavingsGoal.findOne({
       _id: req.params.id,
       userId: req.user._id,
@@ -145,6 +163,10 @@ const getGoalById = async (req, res, next) => {
 // @access  Private
 const updateGoal = async (req, res, next) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid goal ID' });
+    }
+
     const { name, targetAmount, targetDate, description, category, icon, status } = req.body;
 
     const goal = await SavingsGoal.findOne({
@@ -159,24 +181,36 @@ const updateGoal = async (req, res, next) => {
       });
     }
 
-    if (name) goal.name = name.trim();
-    if (targetAmount !== undefined) goal.targetAmount = Number(targetAmount);
-    if (targetDate !== undefined) goal.targetDate = targetDate ? new Date(targetDate) : null;
-    if (description !== undefined) goal.description = description.trim();
-    if (category) goal.category = category;
-    if (icon) goal.icon = icon;
-    if (status) goal.status = status;
+    if (name && typeof name === 'string') goal.name = name.trim().slice(0, 100);
 
-    // Check completion status automatically
-    if (goal.currentAmount >= goal.targetAmount && goal.status === 'active') {
-      goal.status = 'completed';
+    if (targetAmount !== undefined) {
+      const targetVal = validateAmount(targetAmount);
+      if (!targetVal.valid) {
+        return res.status(400).json({ success: false, message: targetVal.error });
+      }
+      goal.targetAmount = targetVal.amount;
+      if (goal.currentAmount >= goal.targetAmount) {
+        goal.status = 'completed';
+      } else if (goal.status === 'completed' && goal.currentAmount < goal.targetAmount) {
+        goal.status = 'active';
+      }
     }
+
+    if (targetDate) {
+      const validDate = parseValidDate(targetDate);
+      if (validDate) goal.targetDate = validDate;
+    }
+
+    if (description !== undefined) goal.description = typeof description === 'string' ? description.trim().slice(0, 500) : '';
+    if (category && typeof category === 'string') goal.category = category.trim();
+    if (icon && typeof icon === 'string') goal.icon = icon.trim();
+    if (status && ['active', 'completed'].includes(status)) goal.status = status;
 
     await goal.save();
 
     res.status(200).json({
       success: true,
-      message: 'Goal updated successfully',
+      message: 'Savings goal updated successfully',
       goal: formatGoal(goal),
     });
   } catch (error) {
@@ -184,11 +218,15 @@ const updateGoal = async (req, res, next) => {
   }
 };
 
-// @desc    Delete savings goal (SAFETY CRITICAL: Does NOT delete user's savings history; unlinks goalId)
+// @desc    Delete goal (Unlinks savings records to general savings to preserve balance history)
 // @route   DELETE /api/savings/goals/:id
 // @access  Private
 const deleteGoal = async (req, res, next) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid goal ID' });
+    }
+
     const goal = await SavingsGoal.findOne({
       _id: req.params.id,
       userId: req.user._id,
@@ -225,13 +263,17 @@ const deleteGoal = async (req, res, next) => {
 // @access  Private
 const contributeToGoal = async (req, res, next) => {
   try {
-    const { amount, date, note } = req.body;
-    const numAmount = Number(amount);
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid goal ID' });
+    }
 
-    if (!numAmount || numAmount <= 0) {
+    const { amount, date, note } = req.body;
+    const amountVal = validateAmount(amount);
+
+    if (!amountVal.valid) {
       return res.status(400).json({
         success: false,
-        message: 'Please provide a valid contribution amount',
+        message: amountVal.error,
       });
     }
 
@@ -247,30 +289,34 @@ const contributeToGoal = async (req, res, next) => {
       });
     }
 
+    const validDate = parseValidDate(date) || new Date();
+
     // Record savings deposit
     const record = await Savings.create({
       userId: req.user._id,
-      amount: numAmount,
-      date: date ? new Date(date) : new Date(),
+      amount: amountVal.amount,
+      date: validDate,
       type: 'deposit',
-      note: note ? note.trim() : `Contribution to ${goal.name}`,
+      note: note && typeof note === 'string' ? note.trim().slice(0, 200) : `Contribution to ${goal.name}`,
       goalId: goal._id,
     });
 
-    goal.currentAmount = (goal.currentAmount || 0) + numAmount;
+    goal.currentAmount = Math.round(((goal.currentAmount || 0) + amountVal.amount) * 100) / 100;
     if (goal.currentAmount >= goal.targetAmount) {
       goal.status = 'completed';
     }
     await goal.save();
 
-    const { balance } = await calculateUserSavingsBalance(req.user._id);
+    const { balance, inconsistent } = await calculateUserSavingsBalance(req.user._id);
 
+    // No hardcoded rupee symbol
     res.status(200).json({
       success: true,
-      message: `Successfully contributed ₹${numAmount.toLocaleString('en-IN')} to "${goal.name}"`,
+      message: `Successfully contributed ${amountVal.amount} to "${goal.name}"`,
       goal: formatGoal(goal),
       record,
       savingsBalance: balance,
+      inconsistent,
     });
   } catch (error) {
     next(error);
@@ -280,15 +326,20 @@ const contributeToGoal = async (req, res, next) => {
 // @desc    Withdraw money from goal
 // @route   POST /api/savings/goals/:id/withdraw
 // @access  Private
+// Addendum 1: goal withdrawals limited to that goal's currentAmount and the overall balance
 const withdrawFromGoal = async (req, res, next) => {
   try {
-    const { amount, date, note } = req.body;
-    const numAmount = Number(amount);
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid goal ID' });
+    }
 
-    if (!numAmount || numAmount <= 0) {
+    const { amount, date, note } = req.body;
+    const amountVal = validateAmount(amount);
+
+    if (!amountVal.valid) {
       return res.status(400).json({
         success: false,
-        message: 'Please provide a valid withdrawal amount',
+        message: amountVal.error,
       });
     }
 
@@ -304,37 +355,53 @@ const withdrawFromGoal = async (req, res, next) => {
       });
     }
 
+    const numAmount = amountVal.amount;
+
+    // Check goal balance
     if (numAmount > goal.currentAmount) {
       return res.status(400).json({
         success: false,
-        message: `Cannot withdraw more than current goal amount (₹${goal.currentAmount.toLocaleString('en-IN')})`,
+        message: `Cannot withdraw more than current goal amount (${goal.currentAmount})`,
       });
     }
+
+    // Check overall balance
+    const currentSavings = await calculateUserSavingsBalance(req.user._id);
+    if (numAmount > currentSavings.balance) {
+      return res.status(400).json({
+        success: false,
+        message: `Cannot withdraw more than overall savings balance (${currentSavings.balance})`,
+      });
+    }
+
+    const validDate = parseValidDate(date) || new Date();
 
     // Record savings withdrawal
     const record = await Savings.create({
       userId: req.user._id,
       amount: numAmount,
-      date: date ? new Date(date) : new Date(),
+      date: validDate,
       type: 'withdrawal',
-      note: note ? note.trim() : `Withdrawal from ${goal.name}`,
+      note: note && typeof note === 'string' ? note.trim().slice(0, 200) : `Withdrawal from ${goal.name}`,
       goalId: goal._id,
     });
 
-    goal.currentAmount = Math.max(0, goal.currentAmount - numAmount);
+    goal.currentAmount = Math.round((goal.currentAmount - numAmount) * 100) / 100;
     if (goal.status === 'completed' && goal.currentAmount < goal.targetAmount) {
       goal.status = 'active';
     }
     await goal.save();
 
-    const { balance } = await calculateUserSavingsBalance(req.user._id);
+    const updated = await calculateUserSavingsBalance(req.user._id);
 
+    // No hardcoded rupee symbol
     res.status(200).json({
       success: true,
-      message: `Withdrew ₹${numAmount.toLocaleString('en-IN')} from "${goal.name}"`,
+      message: `Withdrew ${numAmount} from "${goal.name}"`,
       goal: formatGoal(goal),
       record,
-      savingsBalance: balance,
+      savingsBalance: updated.balance,
+      inconsistent: updated.inconsistent,
     });
   } catch (error) {
     next(error);
@@ -346,6 +413,10 @@ const withdrawFromGoal = async (req, res, next) => {
 // @access  Private
 const toggleGoalStatus = async (req, res, next) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid goal ID' });
+    }
+
     const goal = await SavingsGoal.findOne({
       _id: req.params.id,
       userId: req.user._id,
@@ -358,12 +429,12 @@ const toggleGoalStatus = async (req, res, next) => {
       });
     }
 
-    goal.status = goal.status === 'completed' ? 'active' : 'completed';
+    goal.status = goal.status === 'active' ? 'completed' : 'active';
     await goal.save();
 
     res.status(200).json({
       success: true,
-      message: `Goal status marked as ${goal.status}`,
+      message: `Goal status updated to ${goal.status}`,
       goal: formatGoal(goal),
     });
   } catch (error) {
@@ -380,4 +451,5 @@ module.exports = {
   contributeToGoal,
   withdrawFromGoal,
   toggleGoalStatus,
+  formatGoal,
 };

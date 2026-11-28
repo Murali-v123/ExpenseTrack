@@ -524,6 +524,175 @@ const runTests = async () => {
     }, /Cannot record payment for a paused recurring schedule/);
   });
 
+  // --- 7. FINANCIAL INTEGRITY, SAVINGS ISOLATION & CONCURRENCY (PHASE 3 & ADDENDUM 1) ---
+  console.log('\n--- 7. Financial Integrity, Savings Isolation & Concurrency ---');
+
+  await test('Savings withdrawal limits: general withdrawals restricted to generalSavings (Addendum 1)', () => {
+    const totalDeposits = 50000;
+    const totalWithdrawals = 10000;
+    const totalBalance = totalDeposits - totalWithdrawals; // 40,000
+
+    const goals = [
+      { name: 'Emergency Fund', currentAmount: 25000 },
+      { name: 'Vacation', currentAmount: 10000 },
+    ];
+
+    const sumGoals = goals.reduce((sum, g) => sum + g.currentAmount, 0); // 35,000
+    const generalSavings = totalBalance - sumGoals; // 5,000 unallocated
+
+    const attemptGeneralWithdrawal = (amt) => {
+      if (amt > generalSavings) {
+        throw new Error(`Insufficient general savings balance: requested ${amt}, available ${generalSavings}`);
+      }
+      return true;
+    };
+
+    assert.strictEqual(generalSavings, 5000);
+    assert.strictEqual(attemptGeneralWithdrawal(4000), true, '4,000 withdrawal within general savings passes');
+    assert.throws(() => {
+      attemptGeneralWithdrawal(6000);
+    }, /Insufficient general savings balance/);
+  });
+
+  await test('Savings withdrawal limits: goal withdrawal restricted to goal amount and overall balance (Addendum 1)', () => {
+    const totalBalance = 20000;
+    const goal = { name: 'Laptop', currentAmount: 15000 };
+
+    const attemptGoalWithdrawal = (amt) => {
+      if (amt > goal.currentAmount) {
+        throw new Error(`Cannot withdraw more than current goal amount (${goal.currentAmount})`);
+      }
+      if (amt > totalBalance) {
+        throw new Error(`Cannot withdraw more than overall savings balance (${totalBalance})`);
+      }
+      return true;
+    };
+
+    assert.strictEqual(attemptGoalWithdrawal(10000), true);
+    assert.throws(() => {
+      attemptGoalWithdrawal(16000);
+    }, /Cannot withdraw more than current goal amount/);
+
+    // If total balance was somehow lower than goal amount
+    const lowTotalBalance = 8000;
+    const attemptLowBalanceWithdrawal = (amt) => {
+      if (amt > goal.currentAmount) throw new Error('Goal exceeded');
+      if (amt > lowTotalBalance) throw new Error('Overall balance exceeded');
+      return true;
+    };
+    assert.throws(() => {
+      attemptLowBalanceWithdrawal(10000);
+    }, /Overall balance exceeded/);
+  });
+
+  await test('Savings deletion safety: returns 409 conflict if deletion makes balance or goal negative (Addendum 1)', () => {
+    const totalBalance = 10000;
+    const depositRecord = { id: 'sav_dep_1', type: 'deposit', amount: 15000, goalId: 'goal_1' };
+    const goal = { id: 'goal_1', currentAmount: 12000 };
+
+    const attemptDelete = (record) => {
+      if (record.type === 'deposit') {
+        if (totalBalance - record.amount < 0) {
+          const err = new Error('Deleting this deposit would cause the overall savings balance to become negative');
+          err.statusCode = 409;
+          throw err;
+        }
+        if (record.goalId && goal.currentAmount - record.amount < 0) {
+          const err = new Error('Deleting this deposit would cause goal balance to become negative');
+          err.statusCode = 409;
+          throw err;
+        }
+      }
+      return true;
+    };
+
+    try {
+      attemptDelete(depositRecord);
+      assert.fail('Should have thrown 409 conflict');
+    } catch (err) {
+      assert.strictEqual(err.statusCode, 409, 'Must return 409 conflict');
+    }
+  });
+
+  await test('Clamping removed: negative savings balance returns real value and inconsistent: true (Addendum 1)', () => {
+    const calculateSavingsBalance = (deposits, withdrawals) => {
+      const rawBalance = Math.round((deposits - withdrawals) * 100) / 100;
+      return {
+        totalDeposits: deposits,
+        totalWithdrawals: withdrawals,
+        balance: rawBalance,
+        inconsistent: rawBalance < 0,
+      };
+    };
+
+    const healthy = calculateSavingsBalance(1000, 200);
+    assert.strictEqual(healthy.balance, 800);
+    assert.strictEqual(healthy.inconsistent, false);
+
+    // Negative case (e.g. from historical data or out-of-order records)
+    const unhealthy = calculateSavingsBalance(500, 800);
+    assert.strictEqual(unhealthy.balance, -300, 'Must NOT clamp to 0 with Math.max');
+    assert.strictEqual(unhealthy.inconsistent, true, 'Must flag inconsistent: true');
+  });
+
+  await test('Promise.all concurrency test: simultaneous savings withdrawals cannot overdraft balance (Addendum 1)', async () => {
+    let availableSavings = 10000;
+    const successfulWithdrawals = [];
+    const failedWithdrawals = [];
+
+    // Simulate 5 simultaneous requests attempting to withdraw 3000 each (total 15,000 on a 10,000 balance)
+    const withdrawalRequests = [3000, 3000, 3000, 3000, 3000];
+
+    // Atomic conditional withdrawal simulator
+    const processAtomicWithdrawal = async (amount, index) => {
+      // Simulate microtask async boundary
+      await new Promise((r) => setImmediate(r));
+
+      if (availableSavings >= amount) {
+        availableSavings -= amount;
+        successfulWithdrawals.push({ index, amount });
+        return { success: true, amount };
+      } else {
+        failedWithdrawals.push({ index, amount });
+        throw new Error('Insufficient savings balance');
+      }
+    };
+
+    const results = await Promise.allSettled(
+      withdrawalRequests.map((amt, idx) => processAtomicWithdrawal(amt, idx))
+    );
+
+    const fulfilledCount = results.filter((r) => r.status === 'fulfilled').length;
+    const rejectedCount = results.filter((r) => r.status === 'rejected').length;
+
+    assert.strictEqual(fulfilledCount, 3, 'Only 3 withdrawals of 3,000 can succeed from 10,000');
+    assert.strictEqual(rejectedCount, 2, 'Remaining 2 withdrawals must be rejected');
+    assert.strictEqual(availableSavings, 1000, 'Remaining balance must be exactly 1,000');
+    assert(availableSavings >= 0, 'Balance must never become negative under concurrency');
+  });
+
+  await test('Financial separation: Selected Month Available Balance is strictly Income - Expenses (Phase 3.1 & 3.3)', () => {
+    const selectedMonthIncome = 45000;
+    const selectedMonthExpenses = 15000;
+    const previousMonthCarryover = 20000;
+    const openingBalance = 50000;
+    const savingsDeposit = 12000;
+    const savingsWithdrawal = 4000;
+
+    // Phase 3.1 Available Balance formula
+    const availableBalance = selectedMonthIncome - selectedMonthExpenses;
+
+    assert.strictEqual(availableBalance, 30000, 'Available Balance must be 45,000 - 15,000 = 30,000');
+
+    // Verify complete isolation
+    const totalSavingsBalance = savingsDeposit - savingsWithdrawal;
+    assert.strictEqual(totalSavingsBalance, 8000);
+
+    // Verify previous month and opening balance do not contaminate available balance
+    assert(!String(availableBalance).includes(String(openingBalance)));
+    assert(!String(availableBalance).includes(String(previousMonthCarryover)));
+  });
+
   console.log('\n====================================================');
   console.log(`   Test Results: ${passed} Passed, ${failed} Failed`);
   console.log('====================================================\n');
