@@ -1,303 +1,313 @@
-# ExpenseTrack — Premium Personal Finance Tracker
+# ExpenseTrack — Hardened Personal Finance Tracker
 
-A full-stack, responsive, and secure personal finance tracker engineered for everyday personal use on mobile, tablet, and desktop devices. Built with a midnight charcoal fintech aesthetic and emerald green accents.
+[![Continuous Integration](https://github.com/expensetrack/expensetrack/actions/workflows/ci.yml/badge.svg)](https://github.com/expensetrack/expensetrack/actions/workflows/ci.yml)
+[![Node.js Version](https://img.shields.io/badge/node-%3E%3D20.0.0-brightgreen.svg)](https://nodejs.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![WCAG 2.1](https://img.shields.io/badge/WCAG%202.1-AA%20Compliant-emerald.svg)](https://www.w3.org/WAI/standards-guidelines/wcag/)
+
+ExpenseTrack is a full-stack, hardened, and accessible personal finance platform engineered for mobile, tablet, and desktop devices. Built with a high-contrast charcoal fintech aesthetic (`#141414`), emerald green accents (`#10b981`), and dark forest typography (`#0b1f17`) for verified WCAG 2.1 compliance.
+
+---
+
+## Table of Contents
+
+1. [Tech Stack](#1-tech-stack)
+2. [Hardened Architecture & Security Model](#2-hardened-architecture--security-model)
+3. [Strict Financial Accounting Model](#3-strict-financial-accounting-model)
+4. [Timezone & Recurring Transaction Engine](#4-timezone--recurring-transaction-engine)
+5. [Database Migrations & Disaster Recovery](#5-database-migrations--disaster-recovery)
+6. [Testing & Quality Assurance](#6-testing--quality-assurance)
+7. [Environment Variables Dictionary](#7-environment-variables-dictionary)
+8. [Local Development Setup](#8-local-development-setup)
+9. [Production Deployment Guide](#9-production-deployment-guide)
+10. [Folder Structure](#10-folder-structure)
 
 ---
 
 ## 1. Tech Stack
 
 - **Frontend**:
-  - React.js 19 with Vite
-  - Tailwind CSS v4
-  - React Router DOM v7
-  - Recharts (Interactive cash flow, trends & doughnut charts)
-  - Lucide React (Fintech icons)
-  - Axios (with HTTP-only cookie support & automatic Bearer fallback)
+  - React 19.3 & React Router DOM 7.18 (Route code-splitting via `React.lazy` + `Suspense`)
+  - Vite 8.4 (Initial gzipped bundle: ~112 kB, reduced from 270 kB)
+  - Tailwind CSS 4.3 with custom design system tokens and high-contrast accessible inputs
+  - Recharts 3.11 (Area charts, Bar trends, Doughnut distributions)
+  - Lucide Icons (Accessible interactive icons)
+  - Custom `ErrorBoundary` & `ConfirmModal` (Accessible modal replacing native `window.confirm`)
 - **Backend**:
-  - Node.js & Express.js
-  - REST API architecture
-  - Helmet (HTTP security headers)
-  - CORS with credentials support
-  - Express Rate Limit (DDoS & brute force prevention)
-  - Morgan logging
-- **Database**:
-  - MongoDB Atlas (Cloud) / Mongoose ODM
-  - Multi-index querying & schema-level validations
-- **Authentication & Security**:
-  - `bcryptjs` password hashing (salt rounds 10)
-  - JSON Web Tokens (JWT) signed with expiration
-  - Secure `httpOnly` authentication cookies (`SameSite: Lax` in dev, `SameSite: None` + `Secure` in production)
-  - User ownership boundary enforcement on every database query
-  - Input validation & sanitation
-- **Deployment Ready**:
-  - Frontend: **Vercel** (`vercel.json` rewrite routing included)
-  - Backend: **Render** (Node.js web service)
-  - Database: **MongoDB Atlas**
+  - Node.js (>= 20.0.0 required) & Express 4.21
+  - MongoDB Atlas / Mongoose 8.12
+  - Helmet 8.0 with explicit Content Security Policy (CSP)
+  - Express Rate Limit (Tiered rate limiters: General API, Auth endpoints, Sensitive operations)
+  - Strict CORS allowlist with credentials support
+  - Cookie-Parser (HttpOnly, SameSite, Secure)
+- **Deployment**:
+  - Frontend: Vercel with custom `vercel.json` SPA routing and API proxy rewrites
+  - Backend: Render Node.js Web Service behind configured reverse proxy (`trust proxy`)
 
 ---
 
-## 2. Architecture & Modules
+## 2. Hardened Architecture & Security Model
 
-The application is structured into 6 independent modules:
+ExpenseTrack implements a defense-in-depth security model:
 
-1. **Dashboard**
-   - Available liquid balance, total all-time income, total expenses, total savings
-   - Real-time monthly spending vs. income trend chart (last 6 months)
-   - Monthly category expense breakdown
-   - Real-time monthly budget usage progress bar with 80% warning and exceeded alert
-   - Recent transactions across all activities
-   - Optional Savings Goals overview (only visible if goals exist; subtle dismissible prompt if none exist)
-   - Interactive Month/Year selector
+```
+[ Client Browser (Vercel) ]
+          │
+          │ HTTPS + HttpOnly Cookies (SameSite=Lax / None; Secure)
+          │ Custom Header: X-Requested-With / X-CSRF-Token
+          ▼
+[ Express Reverse Proxy (Render / Nginx) ]
+          │
+          │ Strict IP Resolution via configurable TRUST_PROXY_HOps
+          ▼
+[ Security Middleware Layer ]
+   ├── 1. Helmet (CSP, Frameguard DENY, Nosniff, Referrer-Policy)
+   ├── 2. Strict CORS Allowlist (Rejects unauthorized external origins)
+   ├── 3. Rate Limiters (General, Authentication, Sensitive)
+   ├── 4. CSRF Protection Middleware (Requires custom header on all state mutations)
+   ├── 5. Body Limit Filter (10MB for disaster recovery restore; 1MB all other routes)
+   └── 6. Error Handler (Sanitizes stack traces, catches malformed JSON with 400 status)
+          │
+          ▼
+[ Authentication & Authorization Controller ]
+   ├── JWT Verification (HMAC-SHA256, minimum 32-character key requirement)
+   ├── Token Versioning (`tokenVersion` check invalidates past sessions upon logout/password reset)
+   ├── Zero Token Exposure (Tokens delivered ONLY via HttpOnly cookies; never in JSON response bodies)
+   └── Multi-Tenant Data Isolation (All queries mandate `user: req.user.id` at database level)
+```
 
-2. **Expenses Module**
-   - 100% independent from Savings
-   - Add, edit, delete expenses
-   - Categories: `Food`, `Groceries`, `Transport`, `Shopping`, `Bills`, `Education`, `Entertainment`, `Healthcare`, `Subscriptions`, `Other`
-   - Payment methods: `Cash`, `UPI`, `Debit Card`, `Credit Card`, `Bank Transfer`, `Other`
-   - Real-time search, category filter, payment method filter, and sorting (date, amount, title)
-   - Metrics: Total spent, transaction count, average expense, largest expense
-   - Monthly Budget tracking: Target budget setting, usage progress bar, 80% threshold warning, and over-budget alert
-
-3. **Savings Module (Goals are 100% OPTIONAL)**
-   - Completely separate accounting from expenses (deposits are never counted as expenses)
-   - **Default View (No Goals)**: Works completely without any goals created. Displays total savings balance, general liquid savings, deposits, withdrawals, and full transaction history.
-   - Non-intrusive, dismissible card to optionally create a goal. No mandatory onboarding, no popups.
-   - **Optional Goals**: Laptop, Vacation, Emergency fund, Vehicle, etc.
-   - Features: Target amount, current amount, target date, custom fintech icons, progress percentage, remaining amount, contribute, withdraw, mark completed, and reopen.
-   - **Critical Safety Rule**: Deleting a savings goal unlinks associated savings transactions (`goalId: null`) and preserves the user's funds in General Savings.
-
-4. **Income Module**
-   - Add, edit, delete income records
-   - Categories: `Salary`, `Freelance`, `Business`, `Gift`, `Refund`, `Other`
-   - Filter by date, search, category, and sorting
-   - Metrics: Total income, streams count, average inflow
-
-5. **Analytics Module**
-   - Month-over-month comparison metrics (% change in expenses, income, and savings)
-   - 12-month Inflow vs Outflow bar chart
-   - Doughnut distribution chart of spending categories
-   - Payment method breakdown (UPI vs Cards vs Cash)
-   - Savings goal attainment chart (only displayed if goals exist)
-
-6. **Settings Module**
-   - Profile management: Name, email update
-   - Currency configuration (Default: `INR ₹` with Indian numbering system `₹1,50,000`, support for `USD $`, `EUR €`, `GBP £`, `AED`, `CAD`, etc.)
-   - Password update with current password verification
-   - Fintech dark theme status
-   - Session logout
+### Key Security Features
+- **JWT Invalidation**: User schema stores an integer `tokenVersion`. When a user logs out or updates their password, `tokenVersion` increments, immediately invalidating all older issued tokens.
+- **CSRF Defense**: All state-changing endpoints (`POST`, `PUT`, `DELETE`, `PATCH`) enforce the presence of an `X-Requested-With` or `X-CSRF-Token` header, immune to cross-site script request forged submissions.
+- **Input Sanitization & Injection Prevention**:
+  - Regex queries escape special characters (`[\^$.*+?()|[\]{}]`).
+  - Money amounts validated against `NaN`, `Infinity`, negatives, and clamped to 2 decimal places.
+  - CSV Exports protect against Spreadsheet Formula Injection by prepending single quotes to formulas starting with `=`, `+`, `-`, `@`, `\t`, or `\r`.
 
 ---
 
-## 3. Financial Accounting Model
+## 3. Strict Financial Accounting Model
 
+ExpenseTrack strictly isolates cash flow tracking from long-term asset storage:
+
+### The Mathematical Formula
 ```
-Total Income         = Sum of all Income transactions
-Total Expenses       = Sum of all Expense transactions
-Net Savings Balance  = Total Deposits - Total Withdrawals
-Total Net Worth      = Total Income - Total Expenses
-Available Balance    = Total Income - Total Expenses - Net Savings Balance
+┌────────────────────────────────────────────────────────────────────────┐
+│ Selected Month Available Balance = Month Inflow − Month Outflow       │
+│                                                                        │
+│   Where:                                                               │
+│     Month Inflow  = Σ(Income recorded in target month)                 │
+│     Month Outflow = Σ(Expenses recorded in target month)               │
+└────────────────────────────────────────────────────────────────────────┘
+
+┌────────────────────────────────────────────────────────────────────────┐
+│ Total Savings Vault Balance = All-Time Deposits − All-Time Withdrawals │
+│                                                                        │
+│   Where:                                                               │
+│     General Vault   = Total Vault − Σ(Active Goals Current Amounts)    │
+│     Goal Allocation = Explicitly linked deposits − goal withdrawals    │
+└────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **General Savings vs Goal Allocation**:
-  - `General Savings = Net Savings Balance - Sum of (Goal Current Amounts)`
-  - Adding a general deposit increases `Total Savings Balance` and `General Savings`.
-  - Adding a goal deposit increases `Total Savings Balance` and that goal's `currentAmount`.
-  - Withdrawing from a goal decreases `Total Savings Balance` and that goal's `currentAmount`.
-  - Deleting a goal leaves all transaction records intact with `goalId = null`, moving that money into `General Savings`.
+### Non-Negotiable Accounting Rules:
+1. **Zero Double-Counting**: Savings deposits are asset transfers into your Vault; they are **never** treated as monthly expenses.
+2. **Deficit Accuracy**: When monthly expenses exceed income, the Available Balance displays the real negative deficit (e.g. `-₹7,000`). Values are never falsely clamped to `0`.
+3. **Account Baseline Independence**: Starting baseline balances configure initial pre-existing funds. They are **never** counted as monthly income and never distort cash flow analytics.
+4. **Non-Destructive Goal Deletion**: Deleting a savings goal unlinks associated deposit history (`goalId = null`), automatically returning all funds into General Savings without data loss.
 
 ---
 
-## 4. Folder Structure
+## 4. Timezone & Recurring Transaction Engine
 
-```
-ExpenseTrack/
-├── package.json               # Root scripts for testing & running
-├── README.md                  # Comprehensive documentation
-├── .gitignore                 # Standard clean ignore file
-│
-├── client/                    # Frontend React + Vite
-│   ├── index.html             # HTML entry with Inter font & favicon
-│   ├── package.json           # Client dependencies (React 19, Tailwind v4, Lucide, Recharts)
-│   ├── vite.config.js         # Vite configuration with proxy to port 5000
-│   ├── vercel.json            # Vercel SPA routing rewrite rules
-│   ├── .env.example           # Client environment template
-│   └── src/
-│       ├── main.jsx           # React DOM root entry
-│       ├── App.jsx            # Routing and providers setup
-│       ├── index.css          # Tailwind CSS styles & custom scrollbars
-│       ├── context/
-│       │   └── AuthContext.jsx # Auth state, login, register, logout, persistent session
-│       ├── services/
-│       │   └── api.js         # Axios instance, withCredentials, Bearer fallback
-│       ├── utils/
-│       │   └── currency.js    # Indian Rupee formatting (en-IN), date & category styles
-│       ├── layouts/
-│       │   ├── AppLayout.jsx  # Responsive layout wrapper
-│       │   ├── Sidebar.jsx    # Desktop dark fintech sidebar
-│       │   └── MobileNav.jsx  # Mobile top header and bottom tab navigation
-│       ├── components/
-│       │   ├── ProtectedRoute.jsx # Route security guard
-│       │   └── common/
-│       │       ├── StatCard.jsx       # Metric cards
-│       │       ├── MonthSelector.jsx  # Month & year selector
-│       │       ├── Modal.jsx          # Accessible dialog with blur backdrop
-│       │       ├── AlertBanner.jsx    # Budget warning/danger alerts
-│       │       └── EmptyState.jsx     # Friendly zero-state UI
-│       └── pages/
-│           ├── LoginPage.jsx     # Modern login screen
-│           ├── RegisterPage.jsx  # Registration with currency selection
-│           ├── DashboardPage.jsx # Core telemetry & charts
-│           ├── ExpensesPage.jsx  # Expenses & monthly budget tracking
-│           ├── SavingsPage.jsx   # Savings vault & optional goals
-│           ├── IncomePage.jsx    # Income inflow streams
-│           ├── AnalyticsPage.jsx # Detailed multi-month analytics
-│           └── SettingsPage.jsx  # Profile, currency, password
-│
-└── server/                    # Backend Node.js + Express
-    ├── package.json           # Server dependencies
-    ├── server.js              # Express app entry, middleware, route mounting
-    ├── test-suite.js          # Automated business logic and accounting test suite
-    ├── .env                   # Local configuration
-    ├── .env.example           # Environment template
-    ├── config/
-    │   └── db.js              # MongoDB Atlas connection handler
-    ├── middleware/
-    │   ├── auth.js            # JWT verification from httpOnly cookie / Bearer header
-    │   ├── validation.js      # Input validation error formatting
-    │   └── errorHandler.js    # Centralized error handling
-    ├── models/
-    │   ├── User.js            # User model with bcrypt pre-save hashing
-    │   ├── Expense.js         # Expense model with categories & payment methods
-    │   ├── Income.js          # Income model with categories
-    │   ├── Savings.js         # Savings transactions (deposit/withdrawal/goalId)
-    │   ├── SavingsGoal.js     # Optional goals model
-    │   └── Budget.js          # Monthly expense budget model
-    ├── controllers/
-    │   ├── authController.js
-    │   ├── expenseController.js
-    │   ├── incomeController.js
-    │   ├── savingsController.js
-    │   ├── savingsGoalController.js
-    │   ├── analyticsController.js
-    │   └── budgetController.js
-    └── routes/
-        ├── authRoutes.js
-        ├── expenseRoutes.js
-        ├── incomeRoutes.js
-        ├── savingsRoutes.js
-        ├── savingsGoalRoutes.js
-        ├── analyticsRoutes.js
-        └── budgetRoutes.js
-```
+To prevent date-shift bugs across different timezones, ExpenseTrack enforces deterministic timezone handling:
+
+- **Default Timezone**: `Asia/Kolkata` (Indian Standard Time, UTC+05:30), configurable per user.
+- **Zoned Month Boundaries**: Month start (`2026-01-01 00:00:00.000 IST` = `2025-12-31 18:30:00.000 UTC`) and end (`2026-01-31 23:59:59.999 IST` = `2026-01-31 18:29:59.999 UTC`) computed using exact minute offsets.
+- **Anchor-Day Recurring Engine**: Schedules preserve the original anchor day across short months. A recurring transaction anchored on the 31st will advance:
+  `Jan 31 -> Feb 28 (non-leap) -> Mar 31 -> Apr 30 -> May 31`.
 
 ---
 
-## 5. How to Run Locally
+## 5. Database Migrations & Disaster Recovery
+
+### Safe Schema Migrations
+```bash
+# Execute dry-run migration to inspect schema adjustments:
+node server/scripts/migrate-v2.js --dry-run
+
+# Apply migration to MongoDB:
+node server/scripts/migrate-v2.js
+```
+The migration script is idempotent and adds `tokenVersion`, `timezone`, `isDeleted`, and normalized decimal indexes.
+
+### Disaster Recovery: Atomic Backup & Restore
+- **Backup (`/api/export/backup`)**: Downloads an encrypted/portable JSON archive containing all User profile data, expenses, income, savings, goals, recurring schedules, and categories.
+- **Restore (`/api/export/restore`)**:
+  - Requires explicit `confirmOverwrite: true`.
+  - Performs validation on all imported entities before executing any destructive operations.
+  - Generates fresh `ObjectId`s and remaps relationships (e.g. `savings.goalId`, `expense.recurringId`) to prevent ID collisions.
+  - Executes inside an atomic MongoDB transaction (session-managed) where available.
+
+---
+
+## 6. Testing & Quality Assurance
+
+ExpenseTrack includes an automated 46-test logic suite and WCAG contrast validator:
+
+```bash
+# Run full automated test suite:
+npm test
+
+# Run contrast ratio audit (verifies all 15 token pairs exceed WCAG 2.1 AA 4.5:1 / 3:1):
+node server/scripts/verify-contrast.js
+
+# Build client production bundle:
+npm run build:client
+```
+
+### Test Suite Coverage:
+- **Authentication & Security**: Password hashing, JWT signing/verifying, secret length checks, CSRF protection, error handler JSON syntax handling, token omitted from response body, CORS origin allowlist.
+- **Accounting Scenarios**: Scenarios 1–5 verifying mathematical independence between expenses, income, and savings vault.
+- **Input Sanitization**: Money precision validation, regex escape, CSV formula injection neutralization.
+- **Concurrency & Protection**: Simultaneous savings withdrawal race-condition protection.
+- **Timezone Calculations**: Asia/Kolkata boundary exact offsets and anchor-day recurrence.
+- **Disaster Recovery**: Backup validation, foreign key remapping, overwrite confirmation safeguards.
+
+---
+
+## 7. Environment Variables Dictionary
+
+### Server (`server/.env`)
+
+| Variable | Type | Required | Default | Description & Security Constraint |
+| :--- | :---: | :---: | :---: | :--- |
+| `NODE_ENV` | String | Yes | `development` | `'development'`, `'test'`, or `'production'` |
+| `PORT` | Number | No | `5000` | Port for Express web server |
+| `MONGODB_URI` | String | Yes | - | MongoDB connection URI (`mongodb://...` or `mongodb+srv://...`) |
+| `JWT_SECRET` | String | Yes | - | Secret key for signing tokens. **Must be >= 32 characters**; server fails to start if insecure or placeholder |
+| `JWT_EXPIRES_IN`| String | No | `30d` | JWT token validity lifespan (e.g. `30d`, `7d`, `24h`) |
+| `CLIENT_URL` | String | Yes | `http://localhost:5173` | Allowed frontend origin for CORS allowlist and cookie domain checks |
+| `COOKIE_SAMESITE`| String | No | `lax` | Cookie SameSite policy (`'lax'`, `'strict'`, or `'none'`) |
+| `COOKIE_SECURE` | Boolean | No | `false` | Must be `true` in production when using HTTPS |
+| `TRUST_PROXY_HOPS`| Number | No | `1` | Depth of reverse proxies (1 for Render / Heroku / Nginx) |
+| `RATE_LIMIT_WINDOW_MS` | Number | No | `900000` | Rate limit window in milliseconds (default: 15 mins) |
+| `RATE_LIMIT_MAX`| Number | No | `100` | Max requests per IP within the rate limit window |
+
+### Client (`client/.env`)
+
+| Variable | Type | Required | Default | Description |
+| :--- | :---: | :---: | :---: | :--- |
+| `VITE_API_URL` | String | No | `/api` | Base API route. In local dev, `/api` is proxied by Vite to port 5000. In production on Vercel, leave as `/api` to use `vercel.json` proxy rewrites. |
+
+---
+
+## 8. Local Development Setup
 
 ### Prerequisites
-- Node.js (v18+ recommended, v22 tested)
-- npm (v9+)
-- A MongoDB database (MongoDB Atlas connection string or local MongoDB instance)
+- **Node.js**: `>= 20.0.0`
+- **npm**: `>= 9.0.0`
+- **MongoDB**: Local MongoDB instance or free MongoDB Atlas cluster
 
-### Step 1: Clone or Navigate to Directory
+### Quickstart
+
 ```bash
+# 1. Clone repository and install dependencies
+git clone https://github.com/your-username/ExpenseTrack.git
 cd ExpenseTrack
-```
 
-### Step 2: Configure Server Environment
-In `server/.env`:
-```env
-NODE_ENV=development
-PORT=5000
-MONGODB_URI=mongodb+srv://<username>:<password>@cluster0.mongodb.net/expensetrack?retryWrites=true&w=majority
-JWT_SECRET=super_secret_jwt_finance_key_2026_change_in_production
-JWT_EXPIRES_IN=30d
-CLIENT_URL=http://localhost:5173
-```
+# 2. Setup Server
+cd server
+cp .env.example .env
+# Edit server/.env and provide MONGODB_URI and a 64-char JWT_SECRET
+npm install
+cd ..
 
-### Step 3: Run the Automated Test Suite
-To verify all accounting calculations, password hashing, and goal deletion safety:
-```bash
-npm run test
-```
+# 3. Setup Client
+cd client
+cp .env.example .env
+npm install
+cd ..
 
-### Step 4: Start the Backend Server
-```bash
+# 4. Run Automated Test Suite
+npm test
+
+# 5. Run Development Servers (in separate terminals)
+# Terminal 1:
 npm run dev:server
-# Server will start on http://localhost:5000
-```
 
-### Step 5: Start the Frontend Client
-In a separate terminal:
-```bash
+# Terminal 2:
 npm run dev:client
-# Vite client will launch on http://localhost:5173
 ```
-Open `http://localhost:5173` in your browser.
+Access the application at `http://localhost:5173`.
 
 ---
 
-## 6. How to Configure MongoDB Atlas (Free Tier)
-
-1. Sign up at [mongodb.com/cloud/atlas](https://www.mongodb.com/cloud/atlas).
-2. Create a new free cluster (Shared M0 - Free).
-3. Under **Security > Database Access**:
-   - Create a database user (e.g. `tracker_user` with a secure password).
-   - Assign `Read and write to any database` role.
-4. Under **Security > Network Access**:
-   - Click **Add IP Address** -> Select **Allow Access From Anywhere** (`0.0.0.0/0`) so both your local machine and Render can connect.
-5. Under **Deployment > Database**:
-   - Click **Connect** -> Choose **Drivers** (Node.js).
-   - Copy the connection string format:
-     ```
-     mongodb+srv://tracker_user:<password>@cluster0.abcde.mongodb.net/expensetrack?retryWrites=true&w=majority
-     ```
-   - Replace `<password>` with your database user's password.
-   - Paste into `server/.env` as `MONGODB_URI`.
-
----
-
-## 7. Deployment Instructions
+## 9. Production Deployment Guide
 
 ### A. Deploy Backend to Render
 
-1. Push your repository to GitHub.
-2. Sign in to [Render](https://render.com).
-3. Click **New +** -> **Web Service**.
-4. Connect your GitHub repository.
-5. Configure the service:
+1. Create a **New Web Service** on [Render](https://render.com) connected to your repository.
+2. Settings:
    - **Root Directory**: `server`
    - **Environment**: `Node`
-   - **Build Command**: `npm install`
+   - **Build Command**: `npm ci`
    - **Start Command**: `node server.js`
-6. Under **Environment Variables**, add:
+3. Add Environment Variables:
    - `NODE_ENV`: `production`
    - `PORT`: `5000`
-   - `MONGODB_URI`: `<Your MongoDB Atlas connection URI>`
-   - `JWT_SECRET`: `<A strong random 64-character secret string>`
-   - `JWT_EXPIRES_IN`: `30d`
+   - `MONGODB_URI`: `<Atlas Connection String>`
+   - `JWT_SECRET`: `<Generate via node -e "console.log(require('crypto').randomBytes(32).toString('hex'))">`
    - `CLIENT_URL`: `https://your-frontend.vercel.app`
-7. Click **Deploy Web Service**.
-8. Note your backend URL (e.g. `https://expensetrack-api.onrender.com`).
+   - `COOKIE_SAMESITE`: `none`
+   - `COOKIE_SECURE`: `true`
+   - `TRUST_PROXY_HOPS`: `1`
 
 ### B. Deploy Frontend to Vercel
 
-1. Sign in to [Vercel](https://vercel.com).
-2. Click **Add New** -> **Project**.
-3. Import your GitHub repository.
-4. Set the **Root Directory** to `client`.
-5. Under **Build and Output Settings**:
-   - Framework Preset: `Vite`
-   - Build Command: `npm run build`
-   - Output Directory: `dist`
-6. Under **Environment Variables**:
-   - `VITE_API_URL`: `https://expensetrack-api.onrender.com/api`
-7. Click **Deploy**.
-8. Once deployed, copy your Vercel URL and update the `CLIENT_URL` in your Render backend settings.
+1. Create a **New Project** on [Vercel](https://vercel.com).
+2. Settings:
+   - **Root Directory**: `client`
+   - **Framework Preset**: `Vite`
+   - **Build Command**: `npm run build`
+   - **Output Directory**: `dist`
+3. Configure `vercel.json`:
+   - The included `client/vercel.json` already contains SPA rewrites and proxy rules.
+4. Set Environment Variable:
+   - `VITE_API_URL`: `/api` (or `https://expensetrack-api.onrender.com/api`)
+5. Deploy and add the assigned Vercel URL back to your Render `CLIENT_URL` configuration.
 
 ---
 
-## 8. Mobile & Responsive Design
+## 10. Folder Structure
 
-- Desktop (`>= 768px`): Sticky sidebar navigation, expanded analytics cards, detailed tables with sortable columns.
-- Mobile (`< 768px`): Top branding header with user profile shortcut, touch-friendly card views (no horizontal overflowing tables), docked bottom navigation bar, optimized touch buttons and modals.
+```
+ExpenseTrack/
+├── .github/workflows/ci.yml   # GitHub Actions automated test & build pipeline
+├── package.json               # Root workspace scripts & engine constraints
+├── audit-tests.js             # Root test runner delegation wrapper
+├── README.md                  # Comprehensive architectural and operational guide
+│
+├── client/                    # React 19 + Vite Frontend
+│   ├── vercel.json            # Vercel deployment SPA rewrite and headers
+│   ├── vite.config.js         # Vite proxy configuration
+│   └── src/
+│       ├── layouts/           # Sidebar, MobileNav, AppLayout
+│       ├── components/common/ # ConfirmModal, ErrorBoundary, StatCard, etc.
+│       ├── pages/             # Lazy-loaded Dashboard, Expenses, Savings, Income, etc.
+│       └── utils/             # Money formatting and currency handling
+│
+└── server/                    # Node.js + Express + Mongoose Backend
+    ├── server.js              # Express entry with Helmet, CORS, and Rate Limiting
+    ├── test-suite.js          # 46 Automated unit, logic, security, and integrity tests
+    ├── config/                # Database pooling & environment validator
+    ├── middleware/            # CSRF, JWT authentication, rate limiters, error handling
+    ├── models/                # User, Expense, Income, Savings, SavingsGoal, Budget
+    ├── controllers/           # Isolated business logic controllers
+    └── scripts/               # Migration scripts, backup reconciliation, and contrast checker
+```
+
+---
+
+## License
+
+Distributed under the MIT License. See `LICENSE` for more information.
