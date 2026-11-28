@@ -1,0 +1,64 @@
+name: ExpenseTrack Continuous Integration
+
+on:
+  push:
+    branches: [ main, hardening ]
+  pull_request:
+    branches: [ main, hardening ]
+
+jobs:
+  backend-audit-and-tests:
+    name: Backend Security, Audit & Logic Tests
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [ 20.x, 22.x ]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install backend dependencies
+        working-directory: server
+        run: npm ci
+
+      - name: Run automated logic, security & financial integrity tests
+        run: node server/test-suite.js
+
+      - name: Verify WCAG contrast compliance
+        run: node server/scripts/verify-contrast.js
+
+  frontend-lint-and-build:
+    name: Frontend Lint, Typecheck & Production Bundle
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [ 20.x, 22.x ]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: client
+        run: npm ci
+
+      - name: Run frontend linter
+        working-directory: client
+        run: npm run lint
+
+      - name: Verify frontend production build & code-split bundle
+        working-directory: client
+        run: npm run build
