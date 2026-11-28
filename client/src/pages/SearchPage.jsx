@@ -119,7 +119,7 @@ const SearchPage = () => {
       {/* Header */}
       <div>
         <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-          <Search className="w-6 h-6 text-[#A31C1B]" />
+          <Search className="w-6 h-6 text-[#10b981]" />
           <span>Advanced Search & Query</span>
         </h1>
         <p className="text-xs text-[#9ca3af] mt-0.5">
@@ -138,12 +138,12 @@ const SearchPage = () => {
               placeholder="Search across titles, notes, and recipients..."
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg pl-8 pr-3 py-2 text-xs sm:text-sm text-white placeholder-[#6b7280] focus:outline-none focus:border-[#A31C1B]"
+              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg pl-8 pr-3 py-2 text-xs sm:text-sm text-white placeholder-[#6b7280] focus:outline-none focus:border-[#10b981]"
             />
           </div>
           <button
             type="submit"
-            className="px-4 py-2 rounded-lg bg-[#A31C1B] hover:bg-[#b92221] text-white font-semibold text-xs transition-colors active:scale-95 shadow-sm"
+            className="px-4 py-2 rounded-lg bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] font-semibold text-xs transition-colors active:scale-95 shadow-sm"
           >
             Search
           </button>
@@ -161,7 +161,7 @@ const SearchPage = () => {
               }}
               className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
                 type === t.id
-                  ? 'bg-[#A31C1B] text-white'
+                  ? 'bg-[#10b981] text-[#0b1f17]'
                   : 'bg-[#141414] text-[#9ca3af] hover:text-white border border-[#262626]'
               }`}
             >
@@ -181,7 +181,7 @@ const SearchPage = () => {
                 setCategory(e.target.value);
                 setPage(1);
               }}
-              className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg px-2.5 py-1.5 text-xs text-[#f5f5f5] focus:outline-none focus:border-[#A31C1B] cursor-pointer"
+              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-2.5 py-1.5 text-xs text-[#f5f5f5] focus:outline-none focus:border-[#10b981] cursor-pointer"
             >
               <option value="All" className="bg-[#1a1a1a]">All Categories</option>
               {categories.map((c) => (
@@ -204,7 +204,7 @@ const SearchPage = () => {
                 value={minAmount}
                 onChange={(e) => setMinAmount(e.target.value)}
                 onBlur={fetchResults}
-                className="w-1/2 bg-[#141414] border border-[#2e2e2e] rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#A31C1B]"
+                className="w-1/2 bg-[#141414] border border-[#7a7a7a] rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#10b981]"
               />
               <span className="text-[#6b7280] text-xs">-</span>
               <input
@@ -213,7 +213,7 @@ const SearchPage = () => {
                 value={maxAmount}
                 onChange={(e) => setMaxAmount(e.target.value)}
                 onBlur={fetchResults}
-                className="w-1/2 bg-[#141414] border border-[#2e2e2e] rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#A31C1B]"
+                className="w-1/2 bg-[#141414] border border-[#7a7a7a] rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#10b981]"
               />
             </div>
           </div>
@@ -229,7 +229,7 @@ const SearchPage = () => {
                   setStartDate(e.target.value);
                   setPage(1);
                 }}
-                className="w-1/2 bg-[#141414] border border-[#2e2e2e] rounded-lg px-2 py-1.5 text-[11px] text-white focus:outline-none focus:border-[#A31C1B]"
+                className="w-1/2 bg-[#141414] border border-[#7a7a7a] rounded-lg px-2 py-1.5 text-[11px] text-white focus:outline-none focus:border-[#10b981]"
               />
               <span className="text-[#6b7280] text-xs">to</span>
               <input
@@ -239,7 +239,7 @@ const SearchPage = () => {
                   setEndDate(e.target.value);
                   setPage(1);
                 }}
-                className="w-1/2 bg-[#141414] border border-[#2e2e2e] rounded-lg px-2 py-1.5 text-[11px] text-white focus:outline-none focus:border-[#A31C1B]"
+                className="w-1/2 bg-[#141414] border border-[#7a7a7a] rounded-lg px-2 py-1.5 text-[11px] text-white focus:outline-none focus:border-[#10b981]"
               />
             </div>
           </div>
@@ -251,7 +251,7 @@ const SearchPage = () => {
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="flex-1 bg-[#141414] border border-[#2e2e2e] rounded-lg px-2.5 py-1.5 text-xs text-[#f5f5f5] focus:outline-none focus:border-[#A31C1B] cursor-pointer"
+                className="flex-1 bg-[#141414] border border-[#7a7a7a] rounded-lg px-2.5 py-1.5 text-xs text-[#f5f5f5] focus:outline-none focus:border-[#10b981] cursor-pointer"
               >
                 <option value="date" className="bg-[#1a1a1a]">Date</option>
                 <option value="amount" className="bg-[#1a1a1a]">Amount</option>
@@ -296,7 +296,7 @@ const SearchPage = () => {
       <div className="p-4 sm:p-5 rounded-xl bg-[#1a1a1a] border border-[#262626] shadow-sm">
         {loading ? (
           <div className="p-12 flex justify-center text-[#808080]">
-            <Loader2 className="w-6 h-6 text-[#A31C1B] animate-spin" />
+            <Loader2 className="w-6 h-6 text-[#10b981] animate-spin" />
           </div>
         ) : transactions.length === 0 ? (
           <EmptyState

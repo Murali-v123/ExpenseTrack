@@ -203,7 +203,7 @@ const IncomePage = () => {
           />
           <button
             onClick={handleOpenAddModal}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#A31C1B] hover:bg-[#b92221] text-white font-semibold text-xs tracking-wide transition-colors active:scale-95 shadow-sm"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] font-semibold text-xs tracking-wide transition-colors active:scale-95 shadow-sm"
           >
             <Plus className="w-4 h-4" />
             <span>Add Income</span>
@@ -244,7 +244,7 @@ const IncomePage = () => {
               placeholder="Search income receipts..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder-[#6b7280] focus:outline-none focus:border-[#A31C1B] transition-colors"
+              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder-[#6b7280] focus:outline-none focus:border-[#10b981] transition-colors"
             />
           </div>
 
@@ -252,7 +252,7 @@ const IncomePage = () => {
             <select
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg px-2.5 py-1.5 text-xs text-[#f5f5f5] focus:outline-none focus:border-[#A31C1B] cursor-pointer"
+              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-2.5 py-1.5 text-xs text-[#f5f5f5] focus:outline-none focus:border-[#10b981] cursor-pointer"
             >
               <option value="All" className="bg-[#1a1a1a]">All Categories</option>
               {INCOME_CATEGORIES.map((cat) => (
@@ -267,7 +267,7 @@ const IncomePage = () => {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="flex-1 bg-[#141414] border border-[#2e2e2e] rounded-lg px-2.5 py-1.5 text-xs text-[#f5f5f5] focus:outline-none focus:border-[#A31C1B] cursor-pointer"
+              className="flex-1 bg-[#141414] border border-[#7a7a7a] rounded-lg px-2.5 py-1.5 text-xs text-[#f5f5f5] focus:outline-none focus:border-[#10b981] cursor-pointer"
             >
               <option value="date" className="bg-[#1a1a1a]">Date</option>
               <option value="amount" className="bg-[#1a1a1a]">Amount</option>
@@ -288,7 +288,7 @@ const IncomePage = () => {
       <div className="rounded-xl bg-[#1a1a1a] border border-[#262626] shadow-sm overflow-hidden">
         {loading && incomes.length === 0 ? (
           <div className="p-10 flex justify-center text-[#808080]">
-            <Loader2 className="w-6 h-6 text-[#A31C1B] animate-spin" />
+            <Loader2 className="w-6 h-6 text-[#10b981] animate-spin" />
           </div>
         ) : incomes.length === 0 ? (
           <EmptyState
@@ -430,7 +430,7 @@ const IncomePage = () => {
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
               placeholder="e.g. Salary, Client Milestone, Refund"
               required
-              className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#A31C1B]"
+              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
             />
           </div>
 
@@ -447,7 +447,7 @@ const IncomePage = () => {
                 onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
                 placeholder="0.00"
                 required
-                className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#A31C1B]"
+                className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
               />
             </div>
 
@@ -460,7 +460,7 @@ const IncomePage = () => {
                 value={formData.date}
                 onChange={(e) => setFormData({ ...formData, date: e.target.value })}
                 required
-                className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#A31C1B]"
+                className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
               />
             </div>
           </div>
@@ -472,7 +472,7 @@ const IncomePage = () => {
             <select
               value={formData.category}
               onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-              className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#A31C1B] cursor-pointer"
+              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981] cursor-pointer"
             >
               {INCOME_CATEGORIES.map((cat) => (
                 <option key={cat} value={cat} className="bg-[#1a1a1a]">
@@ -491,7 +491,7 @@ const IncomePage = () => {
               value={formData.notes}
               onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
               placeholder="Any details or transfer notes..."
-              className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#A31C1B] resize-none"
+              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981] resize-none"
             />
           </div>
 
@@ -506,7 +506,7 @@ const IncomePage = () => {
             <button
               type="submit"
               disabled={formSubmitting}
-              className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[#A31C1B] hover:bg-[#b92221] text-white transition-colors"
+              className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] transition-colors"
             >
               {formSubmitting ? 'Saving...' : editingIncome ? 'Update Income' : 'Add Income'}
             </button>

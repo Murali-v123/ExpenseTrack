@@ -57,14 +57,14 @@ const Sidebar = () => {
           {/* Geometric Custom Brand Glyph */}
           <div className="w-8 h-8 rounded-lg bg-[#1c1c1c] border border-[#333333] flex items-center justify-center p-1.5 shadow-sm">
             <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5">
-              <path d="M4 17L11 6H15L8 17H4Z" fill="#A31C1B" />
-              <path d="M10 18L17 7H21L14 18H10Z" fill="#A31C1B" fillOpacity="0.7" />
-              <circle cx="19" cy="5" r="1.5" fill="#A31C1B" />
+              <path d="M4 17L11 6H15L8 17H4Z" fill="#10b981" />
+              <path d="M10 18L17 7H21L14 18H10Z" fill="#10b981" fillOpacity="0.7" />
+              <circle cx="19" cy="5" r="1.5" fill="#10b981" />
             </svg>
           </div>
           <div>
             <h1 className="font-bold text-sm tracking-wide text-white uppercase flex items-center gap-1">
-              Expense<span className="text-[#A31C1B]">Track</span>
+              Expense<span className="text-[#10b981]">Track</span>
             </h1>
             <p className="text-[10px] text-[#808080] font-medium tracking-wider">
               Financial Management
@@ -91,7 +91,7 @@ const Sidebar = () => {
                     className={({ isActive }) =>
                       `flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
                         isActive
-                          ? 'bg-[#1c1c1c] text-white border-l-2 border-[#A31C1B]'
+                          ? 'bg-[#1c1c1c] text-white border-l-2 border-[#10b981]'
                           : 'text-[#9ca3af] hover:text-[#f5f5f5] hover:bg-[#181818]'
                       }`
                     }
@@ -100,7 +100,7 @@ const Sidebar = () => {
                       <>
                         <Icon
                           className={`w-4 h-4 flex-shrink-0 ${
-                            isActive ? 'text-[#A31C1B]' : 'text-[#6b7280]'
+                            isActive ? 'text-[#10b981]' : 'text-[#6b7280]'
                           }`}
                         />
                         <span>{item.name}</span>
@@ -117,7 +117,7 @@ const Sidebar = () => {
       {/* User Info & Logout Footer */}
       <div className="p-3 border-t border-[#262626] flex-shrink-0 bg-[#0d0d0d]">
         <div className="flex items-center gap-2.5 p-2 rounded-lg bg-[#171717] border border-[#262626] mb-2">
-          <div className="w-7 h-7 rounded-md bg-[#A31C1B]/20 border border-[#A31C1B]/40 flex items-center justify-center text-white font-bold text-xs flex-shrink-0">
+          <div className="w-7 h-7 rounded-md bg-[#10b981]/20 border border-[#10b981]/40 flex items-center justify-center text-[#10b981] font-bold text-xs flex-shrink-0">
             {user?.name ? user.name.charAt(0).toUpperCase() : <User className="w-3.5 h-3.5" />}
           </div>
           <div className="flex-1 min-w-0">
@@ -127,7 +127,7 @@ const Sidebar = () => {
         </div>
         <button
           onClick={logout}
-          className="w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium text-[#9ca3af] hover:text-[#ef4444] hover:bg-[#ef4444]/10 transition-colors border border-transparent"
+          className="w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium text-[#9ca3af] hover:text-[#ef4444] hover:bg-[#ef4444]/10 transition-colors border border-transparent cursor-pointer"
         >
           <LogOut className="w-3.5 h-3.5" />
           <span>Sign Out</span>

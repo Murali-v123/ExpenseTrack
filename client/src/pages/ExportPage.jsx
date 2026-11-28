@@ -125,7 +125,7 @@ const ExportPage = () => {
       {/* Header */}
       <div>
         <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-          <Download className="w-6 h-6 text-[#A31C1B]" />
+          <Download className="w-6 h-6 text-[#10b981]" />
           <span>Data Export & Portability</span>
         </h1>
         <p className="text-xs text-[#9ca3af] mt-0.5">
@@ -147,7 +147,7 @@ const ExportPage = () => {
               type="date"
               value={dateRange.startDate}
               onChange={(e) => setDateRange({ ...dateRange, startDate: e.target.value })}
-              className="bg-[#141414] border border-[#2e2e2e] rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#A31C1B]"
+              className="bg-[#141414] border border-[#7a7a7a] rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#10b981]"
             />
           </div>
 
@@ -157,7 +157,7 @@ const ExportPage = () => {
               type="date"
               value={dateRange.endDate}
               onChange={(e) => setDateRange({ ...dateRange, endDate: e.target.value })}
-              className="bg-[#141414] border border-[#2e2e2e] rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#A31C1B]"
+              className="bg-[#141414] border border-[#7a7a7a] rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#10b981]"
             />
           </div>
 
@@ -309,7 +309,7 @@ const ExportPage = () => {
       <div className="p-5 rounded-xl bg-[#1a1a1a] border border-[#262626] shadow-sm space-y-3.5">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-[#141414] border border-[#2e2e2e] flex items-center justify-center text-[#A31C1B]">
+            <div className="w-10 h-10 rounded-lg bg-[#141414] border border-[#2e2e2e] flex items-center justify-center text-[#10b981]">
               <Database className="w-5 h-5" />
             </div>
             <div>
@@ -327,7 +327,7 @@ const ExportPage = () => {
           <button
             onClick={handleDownloadFullBackup}
             disabled={isBackupLoading}
-            className="w-full sm:w-auto px-4 py-2 rounded-lg bg-[#A31C1B] hover:bg-[#b92221] text-white font-semibold text-xs tracking-wide transition-colors flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-50 shadow-sm"
+            className="w-full sm:w-auto px-4 py-2 rounded-lg bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] font-semibold text-xs tracking-wide transition-colors flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-50 shadow-sm"
           >
             {isBackupLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
             <span>Download Account Archive (.json)</span>

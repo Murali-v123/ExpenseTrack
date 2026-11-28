@@ -18,6 +18,7 @@ import { useToast } from '../context/ToastContext';
 import { formatDate } from '../utils/currency';
 import Modal from '../components/common/Modal';
 import EmptyState from '../components/common/EmptyState';
+import ConfirmModal from '../components/common/ConfirmModal';
 
 const FREQUENCIES = [
   { id: 'daily', label: 'Daily' },
@@ -49,6 +50,7 @@ const RecurringPage = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingSchedule, setEditingSchedule] = useState(null);
   const [processingId, setProcessingId] = useState(null);
+  const [deleteConfirm, setDeleteConfirm] = useState({ isOpen: false, id: null });
 
   const [formData, setFormData] = useState({
     title: '',
@@ -142,16 +144,20 @@ const RecurringPage = () => {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Delete this recurring schedule? This will not delete previously recorded expenses.')) {
-      return;
-    }
+  const handleDelete = (id) => {
+    setDeleteConfirm({ isOpen: true, id });
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteConfirm.id) return;
     try {
-      await api.delete(`/recurring/${id}`);
+      await api.delete(`/recurring/${deleteConfirm.id}`);
       showSuccess('Recurring schedule deleted');
       fetchSchedules();
     } catch (err) {
       showError(err.message || 'Failed to delete schedule');
+    } finally {
+      setDeleteConfirm({ isOpen: false, id: null });
     }
   };
 
@@ -176,7 +182,7 @@ const RecurringPage = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-            <Repeat className="w-6 h-6 text-[#A31C1B]" />
+            <Repeat className="w-6 h-6 text-[#10b981]" />
             <span>Recurring Payments</span>
           </h1>
           <p className="text-xs text-[#9ca3af] mt-0.5">
@@ -186,7 +192,7 @@ const RecurringPage = () => {
 
         <button
           onClick={handleOpenAdd}
-          className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#A31C1B] hover:bg-[#b92221] text-white font-semibold text-xs tracking-wide transition-colors active:scale-95 shadow-sm self-start sm:self-auto"
+          className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] font-semibold text-xs tracking-wide transition-colors active:scale-95 shadow-sm self-start sm:self-auto cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>New Schedule</span>
@@ -195,7 +201,7 @@ const RecurringPage = () => {
 
       {/* Explanatory Banner */}
       <div className="p-3.5 sm:p-4 rounded-xl bg-[#1a1a1a] border border-[#262626] text-xs text-[#9ca3af] flex items-start gap-3">
-        <Clock className="w-4 h-4 text-[#A31C1B] shrink-0 mt-0.5" />
+        <Clock className="w-4 h-4 text-[#10b981] shrink-0 mt-0.5" />
         <p className="leading-relaxed">
           Recurring schedules track your expected upcoming dues without generating unexpected duplicate entries. You can record a due payment directly with one click to log it as an active expense and advance the schedule.
         </p>
@@ -204,7 +210,7 @@ const RecurringPage = () => {
       {/* List of Recurring Schedules */}
       {loading ? (
         <div className="p-12 flex justify-center text-[#808080]">
-          <Loader2 className="w-6 h-6 text-[#A31C1B] animate-spin" />
+          <Loader2 className="w-6 h-6 text-[#10b981] animate-spin" />
         </div>
       ) : schedules.length === 0 ? (
         <EmptyState
@@ -281,7 +287,7 @@ const RecurringPage = () => {
                       {formatMoney(item.amount, currency)}
                     </p>
                     <div className="flex items-center gap-1.5 text-xs text-[#808080] mt-1">
-                      <Calendar className="w-3.5 h-3.5 text-[#A31C1B]" />
+                      <Calendar className="w-3.5 h-3.5 text-[#10b981]" />
                       <span>Next Due: {formatDate(item.nextDueDate)}</span>
                       {item.daysUntilDue > 0 && (
                         <span className="text-[#6b7280]">({item.daysUntilDue} days away)</span>
@@ -333,7 +339,7 @@ const RecurringPage = () => {
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
               placeholder="e.g. Rent, Netflix, Internet Bill"
               required
-              className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#A31C1B]"
+              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
             />
           </div>
 
@@ -350,7 +356,7 @@ const RecurringPage = () => {
                 onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
                 placeholder="0.00"
                 required
-                className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#A31C1B]"
+                className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
               />
             </div>
 
@@ -361,7 +367,7 @@ const RecurringPage = () => {
               <select
                 value={formData.frequency}
                 onChange={(e) => setFormData({ ...formData, frequency: e.target.value })}
-                className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#A31C1B] cursor-pointer"
+                className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981] cursor-pointer"
               >
                 {FREQUENCIES.map((f) => (
                   <option key={f.id} value={f.id} className="bg-[#1a1a1a]">
@@ -380,7 +386,7 @@ const RecurringPage = () => {
               <select
                 value={formData.category}
                 onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#A31C1B] cursor-pointer"
+                className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981] cursor-pointer"
               >
                 {PREDEFINED_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat} className="bg-[#1a1a1a]">
@@ -399,7 +405,7 @@ const RecurringPage = () => {
                 value={formData.startDate}
                 onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
                 required
-                className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#A31C1B]"
+                className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
               />
             </div>
           </div>
@@ -413,7 +419,7 @@ const RecurringPage = () => {
               value={formData.notes}
               onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
               placeholder="e.g. Account number, contract renewal..."
-              className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#A31C1B] resize-none"
+              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981] resize-none"
             />
           </div>
 
@@ -421,19 +427,29 @@ const RecurringPage = () => {
             <button
               type="button"
               onClick={() => setIsModalOpen(false)}
-              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#9ca3af] bg-[#222222]"
+              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#9ca3af] bg-[#222222] cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[#A31C1B] hover:bg-[#b92221] text-white transition-colors"
+              className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] transition-colors cursor-pointer"
             >
               {editingSchedule ? 'Update Schedule' : 'Create Schedule'}
             </button>
           </div>
         </form>
       </Modal>
+
+      <ConfirmModal
+        isOpen={deleteConfirm.isOpen}
+        onClose={() => setDeleteConfirm({ isOpen: false, id: null })}
+        onConfirm={handleConfirmDelete}
+        title="Delete Recurring Schedule"
+        message="Delete this recurring schedule? This will not delete previously recorded expenses."
+        confirmText="Delete Schedule"
+        isDanger={true}
+      />
     </div>
   );
 };

@@ -23,7 +23,7 @@ const StatCard = ({
     emerald: 'bg-[#1e2e21] text-[#22c55e] border border-[#22c55e]/20',
     amber: 'bg-[#2e2417] text-[#f59e0b] border border-[#f59e0b]/20',
     blue: 'bg-[#1a2538] text-[#3b82f6] border border-[#3b82f6]/20',
-    accent: 'bg-[#291414] text-[#A31C1B] border border-[#A31C1B]/30',
+    accent: 'bg-[#10b981]/10 text-[#10b981] border border-[#10b981]/30',
   };
 
   return (

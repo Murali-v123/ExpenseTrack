@@ -27,7 +27,7 @@ import MonthSelector from '../components/common/MonthSelector';
 import StatCard from '../components/common/StatCard';
 
 const PIE_COLORS = [
-  '#A31C1B', // crimson brand
+  '#10b981', // emerald brand
   '#22c55e', // green
   '#3b82f6', // blue
   '#f59e0b', // amber
@@ -76,7 +76,7 @@ const AnalyticsPage = () => {
   if (loading && !analyticsData) {
     return (
       <div className="flex items-center justify-center min-h-[60vh] text-[#808080]">
-        <Loader2 className="w-6 h-6 text-[#A31C1B] animate-spin mr-3" />
+        <Loader2 className="w-6 h-6 text-[#10b981] animate-spin mr-3" />
         <span className="text-xs font-medium">Computing financial analytics...</span>
       </div>
     );
@@ -305,7 +305,7 @@ const AnalyticsPage = () => {
                   </div>
                   <div className="w-full h-1.5 rounded-full bg-[#262626] overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-[#A31C1B]"
+                      className="h-full rounded-full bg-[#10b981]"
                       style={{ width: `${Math.min(100, pm.percentage)}%` }}
                     />
                   </div>

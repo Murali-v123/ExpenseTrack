@@ -90,7 +90,7 @@ export const ToastProvider = ({ children }) => {
                       toast.undoAction();
                       removeToast(toast.id);
                     }}
-                    className="flex items-center gap-1 px-2.5 py-1 rounded bg-[#A31C1B] hover:bg-[#b92221] text-white font-semibold text-xs transition-colors"
+                    className="flex items-center gap-1 px-2.5 py-1 rounded bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] font-semibold text-xs transition-colors cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>Undo</span>

@@ -20,7 +20,7 @@ const EMOJI_OPTIONS = [
 ];
 
 const COLOR_OPTIONS = [
-  '#A31C1B','#22c55e','#3b82f6','#f59e0b','#ec4899',
+  '#10b981','#22c55e','#3b82f6','#f59e0b','#ec4899',
   '#8b5cf6','#ef4444','#06b6d4','#84cc16','#f97316',
   '#14b8a6','#64748b','#eab308','#0ea5e9','#a855f7',
 ];
@@ -29,7 +29,7 @@ const DEFAULT_FORM = {
   name: '',
   type: 'expense',
   icon: '🏷️',
-  color: '#A31C1B',
+  color: '#10b981',
 };
 
 const CategoryPage = () => {
@@ -75,7 +75,7 @@ const CategoryPage = () => {
       name: cat.name,
       type: cat.type || 'expense',
       icon: cat.icon || '🏷️',
-      color: cat.color || '#A31C1B',
+      color: cat.color || '#10b981',
     });
     setIsModalOpen(true);
   };
@@ -155,7 +155,7 @@ const CategoryPage = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-            <Tag className="w-6 h-6 text-[#A31C1B]" />
+            <Tag className="w-6 h-6 text-[#10b981]" />
             <span>Category Taxonomy</span>
           </h1>
           <p className="text-xs text-[#9ca3af] mt-0.5">
@@ -165,7 +165,7 @@ const CategoryPage = () => {
 
         <button
           onClick={openCreate}
-          className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#A31C1B] hover:bg-[#b92221] text-white font-semibold text-xs tracking-wide transition-colors active:scale-95 shadow-sm self-start sm:self-auto"
+          className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] font-semibold text-xs tracking-wide transition-colors active:scale-95 shadow-sm self-start sm:self-auto cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>New Category</span>
@@ -182,9 +182,9 @@ const CategoryPage = () => {
           <button
             key={tab.id}
             onClick={() => setFilterType(tab.id)}
-            className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+            className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
               filterType === tab.id
-                ? 'bg-[#A31C1B] text-white'
+                ? 'bg-[#10b981] text-[#0b1f17]'
                 : 'text-[#9ca3af] hover:text-white bg-[#141414] border border-[#262626]'
             }`}
           >
@@ -196,7 +196,7 @@ const CategoryPage = () => {
       {/* Main Content */}
       {loading ? (
         <div className="p-12 flex justify-center text-[#808080]">
-          <Loader2 className="w-6 h-6 text-[#A31C1B] animate-spin" />
+          <Loader2 className="w-6 h-6 text-[#10b981] animate-spin" />
         </div>
       ) : (
         <div className="space-y-6">
@@ -211,13 +211,13 @@ const CategoryPage = () => {
             {customCategories.length === 0 ? (
               <div className="bg-[#1a1a1a] border border-[#262626] rounded-xl p-8 text-center">
                 <div className="w-10 h-10 rounded-lg bg-[#141414] border border-[#2e2e2e] flex items-center justify-center mx-auto mb-3">
-                  <Tag className="w-5 h-5 text-[#A31C1B]" />
+                  <Tag className="w-5 h-5 text-[#10b981]" />
                 </div>
                 <p className="text-[#f5f5f5] font-medium text-xs sm:text-sm">No custom categories yet</p>
                 <p className="text-[#808080] text-xs mt-1">Create categories with custom icons and colors</p>
                 <button
                   onClick={openCreate}
-                  className="mt-3 text-[#A31C1B] hover:text-[#c42827] text-xs font-semibold transition-colors"
+                  className="mt-3 text-[#10b981] hover:text-[#34d399] text-xs font-semibold transition-colors cursor-pointer"
                 >
                   Create your first category →
                 </button>
@@ -288,7 +288,7 @@ const CategoryPage = () => {
                   >
                     <div
                       className="w-7 h-7 rounded flex items-center justify-center text-sm flex-shrink-0"
-                      style={{ backgroundColor: `${cat.color || '#A31C1B'}15` }}
+                      style={{ backgroundColor: `${cat.color || '#10b981'}15` }}
                     >
                       {cat.icon || '🏷️'}
                     </div>
@@ -328,7 +328,7 @@ const CategoryPage = () => {
                   value={formData.name}
                   onChange={e => setFormData(p => ({ ...p, name: e.target.value }))}
                   placeholder="e.g. Pet Care, Gaming"
-                  className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-[#A31C1B]"
+                  className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-[#10b981]"
                   required
                   autoFocus
                 />
@@ -344,9 +344,9 @@ const CategoryPage = () => {
                       key={t}
                       type="button"
                       onClick={() => setFormData(p => ({ ...p, type: t }))}
-                      className={`flex-1 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors border ${
+                      className={`flex-1 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors border cursor-pointer ${
                         formData.type === t
-                          ? 'bg-[#A31C1B] text-white border-[#A31C1B]'
+                          ? 'bg-[#10b981] text-[#0b1f17] border-[#10b981]'
                           : 'bg-[#141414] text-[#808080] border-[#262626] hover:text-white'
                       }`}
                     >
@@ -372,7 +372,7 @@ const CategoryPage = () => {
                     value={formData.icon}
                     onChange={e => setFormData(p => ({ ...p, icon: e.target.value }))}
                     placeholder="Emoji or text"
-                    className="flex-1 bg-[#141414] border border-[#2e2e2e] rounded-lg px-3 py-1.5 text-white text-xs focus:outline-none focus:border-[#A31C1B]"
+                    className="flex-1 bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-1.5 text-white text-xs focus:outline-none focus:border-[#10b981]"
                     maxLength={4}
                   />
                 </div>
@@ -382,8 +382,8 @@ const CategoryPage = () => {
                       key={emoji}
                       type="button"
                       onClick={() => setFormData(p => ({ ...p, icon: emoji }))}
-                      className={`w-7 h-7 rounded flex items-center justify-center text-sm transition-colors hover:bg-[#222222] ${
-                        formData.icon === emoji ? 'bg-[#A31C1B]/30 ring-1 ring-[#A31C1B]' : ''
+                      className={`w-7 h-7 rounded flex items-center justify-center text-sm transition-colors hover:bg-[#222222] cursor-pointer ${
+                        formData.icon === emoji ? 'bg-[#10b981]/30 ring-1 ring-[#10b981]' : ''
                       }`}
                     >
                       {emoji}
@@ -402,7 +402,7 @@ const CategoryPage = () => {
                       key={color}
                       type="button"
                       onClick={() => setFormData(p => ({ ...p, color }))}
-                      className={`w-6 h-6 rounded-full transition-transform hover:scale-110 ${
+                      className={`w-6 h-6 rounded-full transition-transform hover:scale-110 cursor-pointer ${
                         formData.color === color ? 'ring-2 ring-white scale-110' : ''
                       }`}
                       style={{ backgroundColor: color }}
@@ -425,14 +425,14 @@ const CategoryPage = () => {
                 <button
                   type="button"
                   onClick={closeModal}
-                  className="flex-1 py-2 rounded-lg bg-[#222222] text-[#9ca3af] text-xs font-semibold hover:text-white transition-colors"
+                  className="flex-1 py-2 rounded-lg bg-[#222222] text-[#9ca3af] text-xs font-semibold hover:text-white transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="flex-1 py-2 rounded-lg bg-[#A31C1B] hover:bg-[#b92221] text-white text-xs font-semibold transition-colors disabled:opacity-60 flex items-center justify-center gap-1.5"
+                  className="flex-1 py-2 rounded-lg bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] text-xs font-semibold transition-colors disabled:opacity-60 flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   {editingCategory ? 'Save Changes' : 'Create Category'}

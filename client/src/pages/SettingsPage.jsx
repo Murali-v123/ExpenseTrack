@@ -193,7 +193,7 @@ const SettingsPage = () => {
       {/* Profile & Currency Settings Card */}
       <div className="p-5 rounded-xl bg-[#1a1a1a] border border-[#262626] shadow-sm">
         <div className="flex items-center gap-3 pb-4 border-b border-[#262626] mb-4">
-          <div className="w-8 h-8 rounded-lg bg-[#141414] border border-[#2e2e2e] flex items-center justify-center text-[#A31C1B]">
+          <div className="w-8 h-8 rounded-lg bg-[#141414] border border-[#2e2e2e] flex items-center justify-center text-[#10b981]">
             <User className="w-4 h-4" />
           </div>
           <div>
@@ -215,7 +215,7 @@ const SettingsPage = () => {
                   value={profileName}
                   onChange={(e) => setProfileName(e.target.value)}
                   required
-                  className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[#A31C1B]"
+                  className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
                 />
               </div>
             </div>
@@ -231,7 +231,7 @@ const SettingsPage = () => {
                   value={profileEmail}
                   onChange={(e) => setProfileEmail(e.target.value)}
                   required
-                  className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[#A31C1B]"
+                  className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
                 />
               </div>
             </div>
@@ -246,7 +246,7 @@ const SettingsPage = () => {
               <select
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value)}
-                className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[#A31C1B] cursor-pointer"
+                className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981] cursor-pointer"
               >
                 {CURRENCIES.map((c) => (
                   <option key={c.code} value={c.code} className="bg-[#1a1a1a]">
@@ -261,7 +261,7 @@ const SettingsPage = () => {
             <button
               type="submit"
               disabled={isUpdatingProfile}
-              className="px-4 py-2 rounded-lg bg-[#A31C1B] hover:bg-[#b92221] text-white font-semibold text-xs tracking-wide transition-colors disabled:opacity-50 shadow-sm"
+              className="px-4 py-2 rounded-lg bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] font-semibold text-xs tracking-wide transition-colors disabled:opacity-50 shadow-sm"
             >
               {isUpdatingProfile ? 'Saving...' : 'Save Profile Changes'}
             </button>
@@ -272,7 +272,7 @@ const SettingsPage = () => {
       {/* Starting Balance (Baseline) Card */}
       <div className="p-5 rounded-xl bg-[#1a1a1a] border border-[#262626] shadow-sm">
         <div className="flex items-center gap-3 pb-4 border-b border-[#262626] mb-4">
-          <div className="w-8 h-8 rounded-lg bg-[#141414] border border-[#2e2e2e] flex items-center justify-center text-[#A31C1B]">
+          <div className="w-8 h-8 rounded-lg bg-[#141414] border border-[#2e2e2e] flex items-center justify-center text-[#10b981]">
             <Wallet className="w-4 h-4" />
           </div>
           <div>
@@ -294,7 +294,7 @@ const SettingsPage = () => {
               onChange={(e) => setOpeningBalanceInput(e.target.value)}
               placeholder="0.00"
               required
-              className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#A31C1B]"
+              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
             />
             <p className="text-[11px] text-[#808080] mt-1.5 leading-relaxed">
               This records your starting liquid baseline for reference. It is never counted as monthly income and never inflates monthly cash flow analytics.
@@ -305,7 +305,7 @@ const SettingsPage = () => {
             <button
               type="submit"
               disabled={isUpdatingOpeningBalance}
-              className="px-4 py-2 rounded-lg bg-[#A31C1B] hover:bg-[#b92221] text-white font-semibold text-xs tracking-wide transition-colors disabled:opacity-50 shadow-sm"
+              className="px-4 py-2 rounded-lg bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] font-semibold text-xs tracking-wide transition-colors disabled:opacity-50 shadow-sm"
             >
               {isUpdatingOpeningBalance ? 'Saving...' : 'Update Baseline'}
             </button>
@@ -335,7 +335,7 @@ const SettingsPage = () => {
               type="button"
               onClick={() => handleReminderToggle('dailyExpense')}
               className={`w-10 h-5 flex items-center rounded-full p-0.5 transition-colors ${
-                reminders.dailyExpense ? 'bg-[#A31C1B]' : 'bg-[#2a2a2a]'
+                reminders.dailyExpense ? 'bg-[#10b981]' : 'bg-[#2a2a2a]'
               }`}
             >
               <div
@@ -355,7 +355,7 @@ const SettingsPage = () => {
               type="button"
               onClick={() => handleReminderToggle('weeklyReview')}
               className={`w-10 h-5 flex items-center rounded-full p-0.5 transition-colors ${
-                reminders.weeklyReview ? 'bg-[#A31C1B]' : 'bg-[#2a2a2a]'
+                reminders.weeklyReview ? 'bg-[#10b981]' : 'bg-[#2a2a2a]'
               }`}
             >
               <div
@@ -375,7 +375,7 @@ const SettingsPage = () => {
               type="button"
               onClick={() => handleReminderToggle('recurringPayments')}
               className={`w-10 h-5 flex items-center rounded-full p-0.5 transition-colors ${
-                reminders.recurringPayments ? 'bg-[#A31C1B]' : 'bg-[#2a2a2a]'
+                reminders.recurringPayments ? 'bg-[#10b981]' : 'bg-[#2a2a2a]'
               }`}
             >
               <div
@@ -395,7 +395,7 @@ const SettingsPage = () => {
               type="time"
               value={reminders.reminderTime || '20:00'}
               onChange={(e) => handleReminderTimeChange(e.target.value)}
-              className="bg-[#1a1a1a] border border-[#2e2e2e] rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none focus:border-[#A31C1B] cursor-pointer"
+              className="bg-[#1a1a1a] border border-[#2e2e2e] rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none focus:border-[#10b981] cursor-pointer"
             />
           </div>
         </div>
@@ -428,7 +428,7 @@ const SettingsPage = () => {
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 placeholder="••••••••"
                 required
-                className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[#A31C1B]"
+                className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
               />
             </div>
           </div>
@@ -446,7 +446,7 @@ const SettingsPage = () => {
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="Min 6 characters"
                   required
-                  className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[#A31C1B]"
+                  className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
                 />
               </div>
             </div>
@@ -463,7 +463,7 @@ const SettingsPage = () => {
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Repeat new password"
                   required
-                  className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[#A31C1B]"
+                  className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
                 />
               </div>
             </div>
@@ -488,12 +488,10 @@ const SettingsPage = () => {
           className="p-4 rounded-xl bg-[#1a1a1a] border border-[#262626] hover:border-[#383838] transition-colors flex items-center justify-between group"
         >
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-[#141414] border border-[#2e2e2e] flex items-center justify-center text-[#A31C1B]">
-              <Download className="w-4 h-4" />
+            <div className="w-8 h-8 rounded-lg bg-[#141414] border border-[#2e2e2e] flex items-center justify-center text-[#10b981]">`n              <Download className="w-4 h-4" />
             </div>
             <div>
-              <p className="text-xs sm:text-sm font-bold text-white group-hover:text-[#A31C1B] transition-colors">
-                Export & Full Backup
+              <p className="text-xs sm:text-sm font-bold text-white group-hover:text-[#10b981] transition-colors">`n                Export & Full Backup
               </p>
               <p className="text-[11px] text-[#808080]">Download CSVs or JSON backup file</p>
             </div>
@@ -506,11 +504,11 @@ const SettingsPage = () => {
           className="p-4 rounded-xl bg-[#1a1a1a] border border-[#262626] hover:border-[#383838] transition-colors flex items-center justify-between group"
         >
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-[#141414] border border-[#2e2e2e] flex items-center justify-center text-[#A31C1B]">
+            <div className="w-8 h-8 rounded-lg bg-[#141414] border border-[#2e2e2e] flex items-center justify-center text-[#10b981]">
               <Tag className="w-4 h-4" />
             </div>
             <div>
-              <p className="text-xs sm:text-sm font-bold text-white group-hover:text-[#A31C1B] transition-colors">
+              <p className="text-xs sm:text-sm font-bold text-white group-hover:text-[#10b981] transition-colors">
                 Category Taxonomy
               </p>
               <p className="text-[11px] text-[#808080]">Customize labels, colors and icons</p>

@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <rect width="32" height="32" rx="7" fill="#171717"/>
-  <rect x="0.5" y="0.5" width="31" height="31" rx="6.5" stroke="#2a2a2a"/>
+  <rect width="32" height="32" rx="7" fill="#141414"/>
+  <rect x="0.5" y="0.5" width="31" height="31" rx="6.5" stroke="#2f2f2f"/>
   <!-- Geometric intercepting financial track lines -->
-  <path d="M7 21L14.5 9H19L11.5 21H7Z" fill="#A31C1B"/>
-  <path d="M13.5 23L21 11H25.5L18 23H13.5Z" fill="#A31C1B" fill-opacity="0.75"/>
-  <circle cx="23" cy="8.5" r="2" fill="#A31C1B"/>
+  <path d="M7 21L14.5 9H19L11.5 21H7Z" fill="#10b981"/>
+  <path d="M13.5 23L21 11H25.5L18 23H13.5Z" fill="#10b981" fill-opacity="0.75"/>
+  <circle cx="23" cy="8.5" r="2" fill="#10b981"/>
 </svg>

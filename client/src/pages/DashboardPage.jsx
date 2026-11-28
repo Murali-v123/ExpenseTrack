@@ -162,7 +162,7 @@ const DashboardPage = () => {
   if (loading && !dashboardData) {
     return (
       <div className="flex items-center justify-center min-h-[60vh] text-[#9ca3af]">
-        <Loader2 className="w-6 h-6 text-[#A31C1B] animate-spin mr-3" />
+        <Loader2 className="w-6 h-6 text-[#10b981] animate-spin mr-3" />
         <span className="text-xs font-medium">Loading financial metrics...</span>
       </div>
     );
@@ -219,12 +219,12 @@ const DashboardPage = () => {
             onClick={togglePrivacyMode}
             className={`p-2 sm:px-3 sm:py-2 rounded-lg border text-xs font-semibold flex items-center gap-1.5 transition-colors ${
               privacyMode
-                ? 'bg-[#1c1c1c] border-[#A31C1B]/40 text-white'
+                ? 'bg-[#1c1c1c] border-[#10b981]/40 text-white'
                 : 'bg-[#1a1a1a] border-[#2a2a2a] text-[#9ca3af] hover:text-white'
             }`}
             title={privacyMode ? 'Disable Privacy Mode' : 'Enable Privacy Mode'}
           >
-            {privacyMode ? <EyeOff className="w-3.5 h-3.5 text-[#A31C1B]" /> : <Eye className="w-3.5 h-3.5" />}
+            {privacyMode ? <EyeOff className="w-3.5 h-3.5 text-[#10b981]" /> : <Eye className="w-3.5 h-3.5" />}
             <span className="hidden sm:inline">{privacyMode ? 'Masked' : 'Privacy'}</span>
           </button>
 
@@ -241,7 +241,7 @@ const DashboardPage = () => {
           {/* Quick Add Button */}
           <button
             onClick={() => setIsQuickAddOpen(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#A31C1B] hover:bg-[#b92221] text-white font-semibold text-xs tracking-wide transition-colors active:scale-95 shadow-sm"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] font-semibold text-xs tracking-wide transition-colors active:scale-95 shadow-sm"
           >
             <Plus className="w-4 h-4" />
             <span>Quick Add</span>
@@ -315,7 +315,7 @@ const DashboardPage = () => {
       {/* Deterministic Financial Insights */}
       {prefs.visibleSections.insights && insights.length > 0 && (
         <div className="p-4 sm:p-5 rounded-xl bg-[#1a1a1a] border border-[#262626] shadow-sm space-y-3">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#A31C1B]">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#10b981]">
             <Lightbulb className="w-4 h-4" />
             <span>Financial Telemetry</span>
           </div>
@@ -425,7 +425,7 @@ const DashboardPage = () => {
                 </div>
                 <Link
                   to="/expenses"
-                  className="text-xs font-semibold text-[#A31C1B] hover:text-[#c42827] flex items-center gap-1"
+                  className="text-xs font-semibold text-[#10b981] hover:text-[#34d399] flex items-center gap-1"
                 >
                   <span>View All</span>
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -449,7 +449,7 @@ const DashboardPage = () => {
                       </div>
                       <div className="w-full h-1.5 rounded-full bg-[#262626] overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-[#A31C1B]"
+                          className="h-full rounded-full bg-[#10b981]"
                           style={{ width: `${Math.min(100, cat.percentage)}%` }}
                         />
                       </div>
@@ -473,7 +473,7 @@ const DashboardPage = () => {
               </div>
               <Link
                 to="/savings"
-                className="text-xs font-semibold text-[#A31C1B] hover:text-[#c42827] flex items-center gap-1"
+                className="text-xs font-semibold text-[#10b981] hover:text-[#34d399] flex items-center gap-1"
               >
                 <span>Manage Vault</span>
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -525,7 +525,7 @@ const DashboardPage = () => {
           !goalPromptDismissed && (
             <div className="p-4 rounded-xl bg-[#141414] border border-[#2e2e2e] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-start gap-3">
-                <div className="p-2 rounded-lg bg-[#1c1c1c] text-[#A31C1B] border border-[#333333] shrink-0">
+                <div className="p-2 rounded-lg bg-[#1c1c1c] text-[#10b981] border border-[#333333] shrink-0">
                   <Sparkles className="w-4 h-4" />
                 </div>
                 <div>
@@ -541,7 +541,7 @@ const DashboardPage = () => {
               <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
                 <Link
                   to="/savings"
-                  className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#A31C1B] hover:bg-[#b92221] text-white transition-colors"
+                  className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] transition-colors"
                 >
                   Create Goal
                 </Link>
@@ -676,7 +676,7 @@ const DashboardPage = () => {
                     type="checkbox"
                     checked={prefs.visibleCards.includes(card.id)}
                     onChange={() => toggleCardPref(card.id)}
-                    className="w-4 h-4 accent-[#A31C1B] rounded cursor-pointer"
+                    className="w-4 h-4 accent-[#10b981] rounded cursor-pointer"
                   />
                 </label>
               ))}
@@ -704,7 +704,7 @@ const DashboardPage = () => {
                     type="checkbox"
                     checked={prefs.visibleSections[sec.id]}
                     onChange={() => toggleSectionPref(sec.id)}
-                    className="w-4 h-4 accent-[#A31C1B] rounded cursor-pointer"
+                    className="w-4 h-4 accent-[#10b981] rounded cursor-pointer"
                   />
                 </label>
               ))}
@@ -720,7 +720,7 @@ const DashboardPage = () => {
             </button>
             <button
               onClick={savePreferences}
-              className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[#A31C1B] hover:bg-[#b92221] text-white transition-colors"
+              className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] transition-colors"
             >
               Save Preferences
             </button>
@@ -748,7 +748,7 @@ const DashboardPage = () => {
               onChange={(e) => setOpeningBalanceInput(e.target.value)}
               placeholder="0.00"
               required
-              className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#A31C1B]"
+              className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
             />
             <p className="text-[11px] text-[#808080] mt-1.5 leading-relaxed">
               This records your starting liquid baseline for reference in settings. It is never treated as monthly income.
@@ -766,7 +766,7 @@ const DashboardPage = () => {
             <button
               type="submit"
               disabled={isSavingOpeningBalance}
-              className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[#A31C1B] hover:bg-[#b92221] text-white transition-colors disabled:opacity-50"
+              className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] transition-colors disabled:opacity-50"
             >
               {isSavingOpeningBalance ? 'Saving...' : 'Save Baseline'}
             </button>

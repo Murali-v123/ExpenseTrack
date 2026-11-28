@@ -46,7 +46,7 @@ const MonthSelector = ({ month, year, onChange }) => {
       </button>
 
       <div className="flex items-center gap-1.5 px-2">
-        <Calendar className="w-3.5 h-3.5 text-[#A31C1B] hidden sm:block" />
+        <Calendar className="w-3.5 h-3.5 text-[#10b981] hidden sm:block" />
         <select
           value={month}
           onChange={handleMonthChange}

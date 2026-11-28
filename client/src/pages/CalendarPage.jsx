@@ -99,7 +99,7 @@ const CalendarPage = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-            <CalendarIcon className="w-6 h-6 text-[#A31C1B]" />
+            <CalendarIcon className="w-6 h-6 text-[#10b981]" />
             <span>Financial Calendar</span>
           </h1>
           <p className="text-xs text-[#9ca3af] mt-0.5">
@@ -128,7 +128,7 @@ const CalendarPage = () => {
 
           <button
             onClick={() => setIsQuickAddOpen(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#A31C1B] hover:bg-[#b92221] text-white font-semibold text-xs transition-colors active:scale-95 shadow-sm"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] font-semibold text-xs transition-colors active:scale-95 shadow-sm cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span className="hidden sm:inline">Quick Add</span>
@@ -186,7 +186,7 @@ const CalendarPage = () => {
 
           {loading ? (
             <div className="h-64 flex items-center justify-center text-[#808080]">
-              <Loader2 className="w-6 h-6 text-[#A31C1B] animate-spin" />
+              <Loader2 className="w-6 h-6 text-[#10b981] animate-spin" />
             </div>
           ) : (
             <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
@@ -203,9 +203,9 @@ const CalendarPage = () => {
                   <button
                     key={day.date}
                     onClick={() => setSelectedDay(day)}
-                    className={`h-14 sm:h-18 rounded-lg p-1.5 text-left flex flex-col justify-between transition-colors relative ${
+                    className={`h-14 sm:h-18 rounded-lg p-1.5 text-left flex flex-col justify-between transition-colors relative cursor-pointer ${
                       isSelected
-                        ? 'bg-[#1c1c1c] border-2 border-[#A31C1B]'
+                        ? 'bg-[#1c1c1c] border-2 border-[#10b981]'
                         : hasExpense
                         ? 'bg-[#141414] border border-[#2e2e2e] hover:border-[#3d3d3d]'
                         : 'bg-[#141414] border border-[#222222] hover:border-[#333333]'
@@ -214,13 +214,13 @@ const CalendarPage = () => {
                     <div className="flex items-center justify-between w-full">
                       <span
                         className={`text-xs font-bold ${
-                          isSelected ? 'text-[#A31C1B]' : 'text-[#f5f5f5]'
+                          isSelected ? 'text-[#10b981]' : 'text-[#f5f5f5]'
                         }`}
                       >
                         {day.day}
                       </span>
                       {day.transactionsCount > 0 && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#A31C1B]" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#10b981]" />
                       )}
                     </div>
 
@@ -258,7 +258,7 @@ const CalendarPage = () => {
 
               <button
                 onClick={() => setIsQuickAddOpen(true)}
-                className="p-1 rounded bg-[#141414] text-[#A31C1B] hover:text-white hover:bg-[#222222] border border-[#2e2e2e] transition-colors"
+                className="p-1 rounded bg-[#141414] text-[#10b981] hover:text-white hover:bg-[#222222] border border-[#2e2e2e] transition-colors cursor-pointer"
                 title="Add for this day"
               >
                 <Plus className="w-4 h-4" />

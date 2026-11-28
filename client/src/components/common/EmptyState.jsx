@@ -14,7 +14,7 @@ const EmptyState = ({
     >
       {Icon && (
         <div className="w-12 h-12 rounded-xl bg-[#1c1c1c] border border-[#2a2a2a] flex items-center justify-center text-[#9ca3af] mb-3">
-          <Icon className="w-6 h-6 text-[#A31C1B]" />
+          <Icon className="w-6 h-6 text-[#10b981]" />
         </div>
       )}
       <h4 className="text-sm sm:text-base font-semibold text-white tracking-tight">{title}</h4>
@@ -26,7 +26,7 @@ const EmptyState = ({
       {actionText && onAction && (
         <button
           onClick={onAction}
-          className="mt-4 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#A31C1B] hover:bg-[#b92221] text-white transition-colors active:scale-95 shadow-sm"
+          className="mt-4 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] transition-colors active:scale-95 shadow-sm cursor-pointer"
         >
           {actionText}
         </button>

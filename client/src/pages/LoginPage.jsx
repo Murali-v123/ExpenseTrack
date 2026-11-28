@@ -34,19 +34,19 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#171717] flex flex-col justify-center items-center px-4 py-12 select-none relative">
+    <div className="min-h-screen bg-[#141414] flex flex-col justify-center items-center px-4 py-12 select-none relative">
       <div className="w-full max-w-sm relative z-10">
         {/* Brand Geometric Glyph & Headline */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-[#1c1c1c] border border-[#333333] mb-3 shadow-md">
             <svg viewBox="0 0 24 24" fill="none" className="w-7 h-7">
-              <path d="M4 17L11 6H15L8 17H4Z" fill="#A31C1B" />
-              <path d="M10 18L17 7H21L14 18H10Z" fill="#A31C1B" fillOpacity="0.75" />
-              <circle cx="19" cy="5" r="1.5" fill="#A31C1B" />
+              <path d="M4 17L11 6H15L8 17H4Z" fill="#10b981" />
+              <path d="M10 18L17 7H21L14 18H10Z" fill="#10b981" fillOpacity="0.75" />
+              <circle cx="19" cy="5" r="1.5" fill="#10b981" />
             </svg>
           </div>
           <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
-            Expense<span className="text-[#A31C1B]">Track</span>
+            Expense<span className="text-[#10b981]">Track</span>
           </h2>
           <p className="text-xs text-[#9ca3af] mt-1">
             Sign in to access your personal finance account
@@ -75,7 +75,7 @@ const LoginPage = () => {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@example.com"
                   required
-                  className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg pl-10 pr-3.5 py-2.5 text-sm text-white placeholder-[#6b7280] focus:outline-none focus:border-[#A31C1B] transition-colors"
+                  className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg pl-10 pr-3.5 py-2.5 text-sm text-white placeholder-[#6b7280] focus:outline-none focus:border-[#10b981] transition-colors"
                 />
               </div>
             </div>
@@ -92,12 +92,12 @@ const LoginPage = () => {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
                   required
-                  className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg pl-10 pr-11 py-2.5 text-sm text-white placeholder-[#6b7280] focus:outline-none focus:border-[#A31C1B] transition-colors"
+                  className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg pl-10 pr-11 py-2.5 text-sm text-white placeholder-[#6b7280] focus:outline-none focus:border-[#10b981] transition-colors"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6b7280] hover:text-[#9ca3af] focus:outline-none transition-colors"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6b7280] hover:text-[#9ca3af] focus:outline-none transition-colors cursor-pointer"
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -108,7 +108,7 @@ const LoginPage = () => {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full mt-2 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#A31C1B] hover:bg-[#b92221] text-white font-semibold text-xs tracking-wide transition-colors disabled:opacity-50 active:scale-[0.99] shadow-sm"
+              className="w-full mt-2 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] font-semibold text-xs tracking-wide transition-colors disabled:opacity-50 active:scale-[0.99] shadow-sm cursor-pointer"
             >
               {isSubmitting ? (
                 <>
@@ -127,7 +127,7 @@ const LoginPage = () => {
           <div className="mt-5 pt-4 border-t border-[#262626] text-center">
             <p className="text-xs text-[#808080]">
               Don't have an account?{' '}
-              <Link to="/register" className="text-[#A31C1B] hover:text-[#c42827] font-semibold transition-colors">
+              <Link to="/register" className="text-[#10b981] hover:text-[#34d399] font-semibold transition-colors">
                 Register
               </Link>
             </p>
