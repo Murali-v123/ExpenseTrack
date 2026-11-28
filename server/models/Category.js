@@ -14,6 +14,12 @@ const categorySchema = new mongoose.Schema(
       trim: true,
       maxlength: [50, 'Category name cannot exceed 50 characters'],
     },
+    nameLower: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      index: true,
+    },
     type: {
       type: String,
       required: true,
@@ -36,7 +42,15 @@ const categorySchema = new mongoose.Schema(
   }
 );
 
-categorySchema.index({ userId: 1, type: 1, name: 1 }, { unique: true });
+// Populate lowercase name before save
+categorySchema.pre('save', function (next) {
+  if (this.name) {
+    this.nameLower = this.name.toLowerCase().trim();
+  }
+  next();
+});
+
+categorySchema.index({ userId: 1, type: 1, nameLower: 1 }, { unique: true });
 
 module.exports = {
   Category: mongoose.model('Category', categorySchema),

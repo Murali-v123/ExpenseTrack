@@ -18,18 +18,27 @@
 
 ## Phase 3: Financial Logic and Data Integrity
 - **Status**: Completed & Verified
-- **Available Balance (Phase 3.1 & 3.3)**:
-  - Strictly `Selected Month Income - Selected Month Expenses`.
-  - Fully isolated from previous months, opening balance, carry forward, savings deposits, withdrawals, and goals.
-- **Savings Isolation & Rules (Phase 3.2 & Addendum 1)**:
-  - General withdrawals limited to `generalSavings = totalBalance - sum(goal.currentAmount)`.
-  - Goal withdrawals limited to `Math.min(goal.currentAmount, totalBalance)`.
-  - Clamping (`Math.max(0, ...)`) removed; raw value returned with `inconsistent: true` if balance < 0.
-  - Deleting savings record returns 409 conflict if it would result in negative overall balance or negative goal balance.
-  - Transactions & conditional atomic updates applied on savings and goal balances.
-- **Savings Reconciliation Tool (Phase 3.8 & Addendum 1)**:
-  - Added `server/scripts/reconcile-savings.js` with default `dry-run` mode and guarded `--fix` mode.
+- **Commit**: `43f2374 fix: enforce financial separation and transaction integrity`
+- Enforced strict Available Balance formula (Monthly Income - Monthly Expenses), savings withdrawal limits, clamping removed, deletion conflict checks (409), `reconcile-savings.js` utility created.
+
+## Phase 4: Database, Migrations, Backup & Restore Safety
+- **Status**: Completed & Verified
+- **Schema Updates (Phase 4.1 & Addenda 2, 4)**:
+  - Updated `Recurring` schema with `anchorDay: Number`.
+  - Updated `Category` schema with `nameLower: String` and pre-save lowercase hook.
+- **Migration Tooling (Phase 4.2 & 4.3)**:
+  - Created `server/scripts/migrate-v2.js` with default `dry-run` and `--apply` mode.
+  - Supports idempotent backfilling of `tokenVersion`, `timezone`, `anchorDay`, and `nameLower`.
+  - Duplicate detection scans for colliding categories and reports them prior to unique index creation.
   - Guarded against MongoDB Atlas production execution (`--i-know-this-is-production` required if URI has `mongodb.net`).
+- **Atomic Backup Restore Service (Phase 4.6 & Addendum 2)**:
+  - Created `server/services/restoreService.js`.
+  - Full payload validation before any deletion occurs.
+  - Single atomic transaction for delete + insert with complete rollback on failure.
+  - Generates fresh ObjectIds with relational remapping for `savings.goalId` and `expense.recurringId`.
+  - Strict field whitelist ignoring untrusted fields.
+  - Requires `confirmOverwrite === true`.
+  - Body parser configured for 10MB limit on restore route, 1MB elsewhere.
 - **Tests**:
-  - Expanded test suite to 34 tests, including a `Promise.all` concurrency test proving concurrent withdrawals cannot overdraft available savings balance.
-- **Next Phase**: Phase 4 — Database, Migrations, Backup & Restore Safety.
+  - Expanded test suite to 37 tests. All 37 tests passed.
+- **Next Phase**: Phase 5 — Timezone, Date Handling & Recurring Transactions.

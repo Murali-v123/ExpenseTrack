@@ -39,6 +39,14 @@ const recurringSchema = new mongoose.Schema(
       type: Date,
       default: Date.now,
     },
+    anchorDay: {
+      type: Number,
+      min: 1,
+      max: 31,
+      default: function () {
+        return this.startDate ? new Date(this.startDate).getDate() : 1;
+      },
+    },
     nextDueDate: {
       type: Date,
       required: true,
@@ -59,6 +67,10 @@ const recurringSchema = new mongoose.Schema(
       trim: true,
       maxlength: [500, 'Notes cannot exceed 500 characters'],
       default: '',
+    },
+    isAutoPaid: {
+      type: Boolean,
+      default: false,
     },
   },
   {

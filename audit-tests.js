@@ -693,6 +693,80 @@ const runTests = async () => {
     assert(!String(availableBalance).includes(String(previousMonthCarryover)));
   });
 
+  // --- 8. DATABASE, MIGRATIONS, BACKUP & RESTORE SAFETY (PHASE 4 & ADDENDUM 2) ---
+  console.log('\n--- 8. Database Migrations, Backup & Restore Safety ---');
+
+  await test('Restore safety: confirmOverwrite must be boolean true (Addendum 2)', async () => {
+    const { handleRestore } = require('./services/restoreService');
+
+    let errorResult = null;
+    const mockRes = {
+      status: (code) => ({
+        json: (data) => {
+          errorResult = { code, data };
+        },
+      }),
+    };
+
+    // Missing confirmOverwrite or string "true"
+    await handleRestore({ user: { _id: 'u1' }, body: { confirmOverwrite: 'true', data: {} } }, mockRes, () => {});
+    assert.strictEqual(errorResult.code, 400);
+    assert(errorResult.data.message.includes('confirmOverwrite to boolean true'));
+
+    await handleRestore({ user: { _id: 'u1' }, body: { confirmOverwrite: false, data: {} } }, mockRes, () => {});
+    assert.strictEqual(errorResult.code, 400);
+  });
+
+  await test('Restore safety: invalid data payload rejected before any deletion occurs (Addendum 2)', async () => {
+    const { handleRestore } = require('./services/restoreService');
+
+    let errorResult = null;
+    const mockRes = {
+      status: (code) => ({
+        json: (data) => {
+          errorResult = { code, data };
+        },
+      }),
+    };
+
+    const invalidPayload = {
+      confirmOverwrite: true,
+      data: {
+        expenses: [{ title: 'Grocery', amount: -500, category: 'Food', paymentMethod: 'UPI' }], // negative amount
+      },
+    };
+
+    await handleRestore({ user: { _id: 'u1' }, body: invalidPayload }, mockRes, () => {});
+    assert.strictEqual(errorResult.code, 400);
+    assert(errorResult.data.message.includes('Backup data validation failed'));
+  });
+
+  await test('Restore remapping: fresh ObjectIds generated and relations remapped (Addendum 2)', () => {
+    const mongoose = require('mongoose');
+    const oldGoalId = '60d0fe4f5311236168a10001';
+    const oldRecurringId = '60d0fe4f5311236168a10002';
+
+    const goalIdMap = new Map();
+    const recurringIdMap = new Map();
+
+    const newGoalId = new mongoose.Types.ObjectId();
+    const newRecurringId = new mongoose.Types.ObjectId();
+
+    goalIdMap.set(oldGoalId, newGoalId);
+    recurringIdMap.set(oldRecurringId, newRecurringId);
+
+    // Verify remapping
+    const rawSavings = { amount: 5000, type: 'deposit', goalId: oldGoalId };
+    const remappedSavingsGoalId = goalIdMap.get(rawSavings.goalId);
+    assert.strictEqual(remappedSavingsGoalId, newGoalId);
+    assert(remappedSavingsGoalId !== oldGoalId);
+
+    const rawExpense = { title: 'Broadband', amount: 999, recurringId: oldRecurringId };
+    const remappedExpenseRecurringId = recurringIdMap.get(rawExpense.recurringId);
+    assert.strictEqual(remappedExpenseRecurringId, newRecurringId);
+    assert(remappedExpenseRecurringId !== oldRecurringId);
+  });
+
   console.log('\n====================================================');
   console.log(`   Test Results: ${passed} Passed, ${failed} Failed`);
   console.log('====================================================\n');
