@@ -1,9 +1,10 @@
 const { Recurring } = require('../models/Recurring');
 const { Expense } = require('../models/Expense');
+const { validateAmount, isValidObjectId, parseValidDate } = require('../utils/money');
 
-// Helper to compute next due date based on frequency
-const calculateNextDueDate = (currentDueDate, frequency) => {
-  const next = new Date(currentDueDate);
+// Helper to compute next due date based on frequency and anchorDay (standardized in Phase 5)
+const calculateNextDueDate = (fromDate, frequency, anchorDay = null) => {
+  const next = new Date(fromDate);
   switch (frequency) {
     case 'daily':
       next.setDate(next.getDate() + 1);
@@ -11,9 +12,19 @@ const calculateNextDueDate = (currentDueDate, frequency) => {
     case 'weekly':
       next.setDate(next.getDate() + 7);
       break;
-    case 'monthly':
-      next.setMonth(next.getMonth() + 1);
+    case 'monthly': {
+      const currentMonth = next.getMonth();
+      const currentYear = next.getFullYear();
+      const targetMonth = currentMonth + 1;
+      const intendedDay = anchorDay || next.getDate();
+
+      // Days in target month
+      const daysInTarget = new Date(currentYear, targetMonth + 1, 0).getDate();
+      const actualDay = Math.min(intendedDay, daysInTarget);
+
+      next.setFullYear(currentYear, targetMonth, actualDay);
       break;
+    }
     case 'yearly':
       next.setFullYear(next.getFullYear() + 1);
       break;
@@ -28,33 +39,46 @@ const calculateNextDueDate = (currentDueDate, frequency) => {
 // @access  Private
 const createRecurring = async (req, res, next) => {
   try {
-    const { title, amount, category, paymentMethod, frequency, startDate, notes } = req.body;
+    const { title, amount, category, frequency, startDate, paymentMethod, notes, isAutoPaid } = req.body;
 
-    if (!title || !amount || !category) {
-      return res.status(400).json({
-        success: false,
-        message: 'Please provide title, amount, and category',
-      });
+    if (!title || typeof title !== 'string' || !title.trim()) {
+      return res.status(400).json({ success: false, message: 'Schedule title is required' });
     }
 
-    const start = startDate ? new Date(startDate) : new Date();
+    const amountVal = validateAmount(amount);
+    if (!amountVal.valid) {
+      return res.status(400).json({ success: false, message: amountVal.error });
+    }
+
+    if (!category || typeof category !== 'string' || !category.trim()) {
+      return res.status(400).json({ success: false, message: 'Category is required' });
+    }
+
+    const validFreqs = ['daily', 'weekly', 'monthly', 'yearly'];
+    const cleanFreq = frequency && validFreqs.includes(frequency.toLowerCase()) ? frequency.toLowerCase() : 'monthly';
+
+    const validStartDate = parseValidDate(startDate) || new Date();
+    const anchorDay = validStartDate.getDate();
+    const nextDue = calculateNextDueDate(validStartDate, cleanFreq, anchorDay);
 
     const recurring = await Recurring.create({
       userId: req.user._id,
       title: title.trim(),
-      amount: Number(amount),
+      amount: amountVal.amount,
       category: category.trim(),
-      paymentMethod: paymentMethod || 'UPI',
-      frequency: frequency || 'monthly',
-      startDate: start,
-      nextDueDate: start,
-      status: 'active',
+      frequency: cleanFreq,
+      startDate: validStartDate,
+      nextDueDate: nextDue,
+      anchorDay,
+      paymentMethod: paymentMethod ? paymentMethod.trim() : 'UPI',
       notes: notes ? notes.trim() : '',
+      status: 'active',
+      isAutoPaid: Boolean(isAutoPaid),
     });
 
     res.status(201).json({
       success: true,
-      message: 'Recurring payment schedule created',
+      message: 'Recurring schedule created successfully',
       recurring,
     });
   } catch (error) {
@@ -62,28 +86,30 @@ const createRecurring = async (req, res, next) => {
   }
 };
 
-// @desc    Get all recurring schedules with upcoming payment indicators
+// @desc    Get all recurring schedules for user
 // @route   GET /api/recurring
 // @access  Private
 const getRecurring = async (req, res, next) => {
   try {
     const schedules = await Recurring.find({ userId: req.user._id }).sort({ nextDueDate: 1 });
 
-    const now = new Date();
-    // Enhance with flags: isDueSoon (within 7 days), isOverdue
-    const enhanced = schedules.map((s) => {
-      const obj = s.toObject();
-      const diffDays = Math.ceil((new Date(s.nextDueDate) - now) / (1000 * 60 * 60 * 24));
-      obj.daysUntilDue = diffDays;
-      obj.isDue = diffDays <= 0;
-      obj.isDueSoon = diffDays > 0 && diffDays <= 7;
-      return obj;
-    });
+    const activeCount = schedules.filter((s) => s.status === 'active').length;
+    const monthlyCommitment = schedules
+      .filter((s) => s.status === 'active')
+      .reduce((sum, s) => {
+        if (s.frequency === 'daily') return sum + s.amount * 30;
+        if (s.frequency === 'weekly') return sum + s.amount * 4;
+        if (s.frequency === 'monthly') return sum + s.amount;
+        if (s.frequency === 'yearly') return sum + Math.round((s.amount / 12) * 100) / 100;
+        return sum + s.amount;
+      }, 0);
 
     res.status(200).json({
       success: true,
-      count: enhanced.length,
-      recurring: enhanced,
+      count: schedules.length,
+      activeCount,
+      monthlyCommitment: Math.round(monthlyCommitment * 100) / 100,
+      schedules,
     });
   } catch (error) {
     next(error);
@@ -95,7 +121,11 @@ const getRecurring = async (req, res, next) => {
 // @access  Private
 const updateRecurring = async (req, res, next) => {
   try {
-    const { title, amount, category, paymentMethod, frequency, nextDueDate, status, notes } = req.body;
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid recurring schedule ID' });
+    }
+
+    const { title, amount, category, frequency, nextDueDate, paymentMethod, notes, status, isAutoPaid } = req.body;
 
     const recurring = await Recurring.findOne({
       _id: req.params.id,
@@ -103,26 +133,44 @@ const updateRecurring = async (req, res, next) => {
     });
 
     if (!recurring) {
-      return res.status(404).json({
-        success: false,
-        message: 'Recurring schedule not found',
-      });
+      return res.status(404).json({ success: false, message: 'Recurring schedule not found' });
     }
 
-    if (title) recurring.title = title.trim();
-    if (amount !== undefined) recurring.amount = Number(amount);
-    if (category) recurring.category = category.trim();
-    if (paymentMethod) recurring.paymentMethod = paymentMethod.trim();
-    if (frequency) recurring.frequency = frequency;
-    if (nextDueDate) recurring.nextDueDate = new Date(nextDueDate);
-    if (status) recurring.status = status;
-    if (notes !== undefined) recurring.notes = notes.trim();
+    if (title && typeof title === 'string') recurring.title = title.trim();
+
+    if (amount !== undefined) {
+      const amountVal = validateAmount(amount);
+      if (!amountVal.valid) {
+        return res.status(400).json({ success: false, message: amountVal.error });
+      }
+      recurring.amount = amountVal.amount;
+    }
+
+    if (category && typeof category === 'string') recurring.category = category.trim();
+
+    const validFreqs = ['daily', 'weekly', 'monthly', 'yearly'];
+    if (frequency && validFreqs.includes(frequency.toLowerCase())) {
+      recurring.frequency = frequency.toLowerCase();
+    }
+
+    if (nextDueDate) {
+      const validNextDue = parseValidDate(nextDueDate);
+      if (validNextDue) {
+        recurring.nextDueDate = validNextDue;
+        recurring.anchorDay = validNextDue.getDate();
+      }
+    }
+
+    if (paymentMethod && typeof paymentMethod === 'string') recurring.paymentMethod = paymentMethod.trim();
+    if (notes !== undefined) recurring.notes = typeof notes === 'string' ? notes.trim() : '';
+    if (status && ['active', 'paused'].includes(status)) recurring.status = status;
+    if (isAutoPaid !== undefined) recurring.isAutoPaid = Boolean(isAutoPaid);
 
     await recurring.save();
 
     res.status(200).json({
       success: true,
-      message: 'Recurring schedule updated',
+      message: 'Recurring schedule updated successfully',
       recurring,
     });
   } catch (error) {
@@ -130,21 +178,22 @@ const updateRecurring = async (req, res, next) => {
   }
 };
 
-// @desc    Toggle pause / resume recurring schedule
+// @desc    Toggle recurring schedule status (active <-> paused)
 // @route   PATCH /api/recurring/:id/toggle
 // @access  Private
 const toggleRecurringStatus = async (req, res, next) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid recurring schedule ID' });
+    }
+
     const recurring = await Recurring.findOne({
       _id: req.params.id,
       userId: req.user._id,
     });
 
     if (!recurring) {
-      return res.status(404).json({
-        success: false,
-        message: 'Recurring schedule not found',
-      });
+      return res.status(404).json({ success: false, message: 'Recurring schedule not found' });
     }
 
     recurring.status = recurring.status === 'active' ? 'paused' : 'active';
@@ -152,7 +201,8 @@ const toggleRecurringStatus = async (req, res, next) => {
 
     res.status(200).json({
       success: true,
-      message: `Recurring schedule marked as ${recurring.status}`,
+      message: `Schedule status changed to ${recurring.status}`,
+      status: recurring.status,
       recurring,
     });
   } catch (error) {
@@ -165,21 +215,22 @@ const toggleRecurringStatus = async (req, res, next) => {
 // @access  Private
 const deleteRecurring = async (req, res, next) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid recurring schedule ID' });
+    }
+
     const recurring = await Recurring.findOneAndDelete({
       _id: req.params.id,
       userId: req.user._id,
     });
 
     if (!recurring) {
-      return res.status(404).json({
-        success: false,
-        message: 'Recurring schedule not found',
-      });
+      return res.status(404).json({ success: false, message: 'Recurring schedule not found' });
     }
 
     res.status(200).json({
       success: true,
-      message: 'Recurring schedule deleted',
+      message: `Recurring schedule "${recurring.title}" deleted`,
       id: req.params.id,
     });
   } catch (error) {
@@ -187,31 +238,39 @@ const deleteRecurring = async (req, res, next) => {
   }
 };
 
-// @desc    Record transaction from recurring schedule (WITH DUPLICATE PREVENTION)
+// @desc    Record recurring schedule payment manually
 // @route   POST /api/recurring/:id/record
 // @access  Private
+// Addendum 4: Paused recurring schedules cannot record payments. No hard-coded rupee symbol.
 const recordRecurringPayment = async (req, res, next) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid recurring schedule ID' });
+    }
+
     const recurring = await Recurring.findOne({
       _id: req.params.id,
       userId: req.user._id,
     });
 
     if (!recurring) {
-      return res.status(404).json({
+      return res.status(404).json({ success: false, message: 'Recurring schedule not found' });
+    }
+
+    // Addendum 4 check: paused recurring schedules cannot record payments
+    if (recurring.status === 'paused' || recurring.isActive === false) {
+      return res.status(400).json({
         success: false,
-        message: 'Recurring schedule not found',
+        message: 'Cannot record payment for a paused recurring schedule. Please activate it first.',
       });
     }
 
-    const { date = new Date() } = req.body;
-    const paymentDate = new Date(date);
+    const validPaymentDate = parseValidDate(req.body && req.body.date) || new Date();
 
-    // Duplicate prevention check:
-    // Check if an expense with this recurringId was already recorded on the same date (within 24 hours)
-    const startOfDay = new Date(paymentDate);
+    // Duplicate check: within same calendar day
+    const startOfDay = new Date(validPaymentDate);
     startOfDay.setHours(0, 0, 0, 0);
-    const endOfDay = new Date(paymentDate);
+    const endOfDay = new Date(validPaymentDate);
     endOfDay.setHours(23, 59, 59, 999);
 
     const existingExpense = await Expense.findOne({
@@ -224,31 +283,31 @@ const recordRecurringPayment = async (req, res, next) => {
     if (existingExpense) {
       return res.status(400).json({
         success: false,
-        message: `A payment for "${recurring.title}" was already recorded for this date (${paymentDate.toDateString()}). Duplicate prevented.`,
+        message: `A payment for "${recurring.title}" was already recorded for this date (${validPaymentDate.toDateString()}). Duplicate prevented.`,
         existingExpense,
       });
     }
 
-    // Create the actual expense record
     const expense = await Expense.create({
       userId: req.user._id,
       title: recurring.title,
       amount: recurring.amount,
       category: recurring.category,
       paymentMethod: recurring.paymentMethod,
-      date: paymentDate,
+      date: validPaymentDate,
       notes: `Recurring payment (${recurring.frequency})` + (recurring.notes ? ` - ${recurring.notes}` : ''),
       recurringId: recurring._id,
     });
 
-    // Advance next due date safely
-    recurring.lastProcessedDate = paymentDate;
-    recurring.nextDueDate = calculateNextDueDate(recurring.nextDueDate, recurring.frequency);
+    // Advance next due date safely with anchor day preservation
+    recurring.lastProcessedDate = validPaymentDate;
+    recurring.nextDueDate = calculateNextDueDate(recurring.nextDueDate, recurring.frequency, recurring.anchorDay);
     await recurring.save();
 
+    // Server messages must not hard-code the rupee symbol (Addendum 4)
     res.status(201).json({
       success: true,
-      message: `Payment of ₹${recurring.amount} for "${recurring.title}" recorded successfully. Next due: ${recurring.nextDueDate.toDateString()}`,
+      message: `Payment of ${recurring.amount} for "${recurring.title}" recorded successfully. Next due: ${recurring.nextDueDate.toDateString()}`,
       expense,
       recurring,
     });
@@ -264,4 +323,5 @@ module.exports = {
   toggleRecurringStatus,
   deleteRecurring,
   recordRecurringPayment,
+  calculateNextDueDate,
 };

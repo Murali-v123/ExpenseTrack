@@ -1,4 +1,5 @@
 const { Budget } = require('../models/Budget');
+const { validateAmount } = require('../utils/money');
 
 // @desc    Get user budget for a month
 // @route   GET /api/budget
@@ -6,8 +7,11 @@ const { Budget } = require('../models/Budget');
 const getBudget = async (req, res, next) => {
   try {
     const now = new Date();
-    const month = parseInt(req.query.month, 10) || now.getMonth() + 1;
-    const year = parseInt(req.query.year, 10) || now.getFullYear();
+    const rawMonth = parseInt(req.query.month, 10);
+    const rawYear = parseInt(req.query.year, 10);
+
+    const month = !isNaN(rawMonth) && rawMonth >= 1 && rawMonth <= 12 ? rawMonth : now.getMonth() + 1;
+    const year = !isNaN(rawYear) && rawYear >= 1900 && rawYear <= 2100 ? rawYear : now.getFullYear();
 
     const budget = await Budget.findOne({
       userId: req.user._id,
@@ -35,21 +39,39 @@ const setBudget = async (req, res, next) => {
     const now = new Date();
     const { month = now.getMonth() + 1, year = now.getFullYear(), amount } = req.body;
 
-    if (amount === undefined || Number(amount) < 0) {
+    const parsedMonth = parseInt(month, 10);
+    const parsedYear = parseInt(year, 10);
+
+    if (isNaN(parsedMonth) || parsedMonth < 1 || parsedMonth > 12) {
       return res.status(400).json({
         success: false,
-        message: 'Please provide a valid non-negative budget amount',
+        message: 'Invalid month (must be between 1 and 12)',
+      });
+    }
+
+    if (isNaN(parsedYear) || parsedYear < 1900 || parsedYear > 2100) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid year (must be between 1900 and 2100)',
+      });
+    }
+
+    const amountVal = validateAmount(amount, { allowZero: true });
+    if (!amountVal.valid) {
+      return res.status(400).json({
+        success: false,
+        message: amountVal.error,
       });
     }
 
     const budget = await Budget.findOneAndUpdate(
       {
         userId: req.user._id,
-        month: parseInt(month, 10),
-        year: parseInt(year, 10),
+        month: parsedMonth,
+        year: parsedYear,
       },
       {
-        amount: Number(amount),
+        amount: amountVal.amount,
       },
       {
         new: true,

@@ -5,37 +5,28 @@
 - **Git Branch**: `hardening`
 - **Baseline Test Suite**: 18 tests passed, 0 failed (`audit-tests.js` / `server/test-suite.js`)
 - **Baseline Client Build**: Success (Vite 8.4.0, JS bundle: 982.65 kB, gzip: 270.42 kB)
-- **Baseline Client Lint**: 65 warnings, 0 errors (oxlint)
 
 ## Phase 1: Critical Security Hardening
 - **Status**: Completed & Verified
-- **JWT Hardening**:
-  - Validates `JWT_SECRET` at startup; fails fast if missing, < 32 characters, or contains placeholders (`validateEnv`).
-  - Startup message provides safe generation command: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
-  - Removed all hardcoded fallback secrets. Explicit `HS256` algorithm enforced.
-  - Excluded token from JSON response bodies; tokens sent via `HttpOnly`, `SameSite=Lax`, `Secure` in production cookies.
-- **Token Invalidation & Session Management**:
-  - Added `tokenVersion` to `User` schema.
-  - JWT embeds `tokenVersion` and `protect` middleware compares it against DB.
-  - `POST /api/auth/logout`: Clears session cookie only.
-  - `POST /api/auth/logout-all`: Increments `tokenVersion` and clears cookie.
-  - Password change and account deletion increment `tokenVersion`.
-- **Authentication & Authorization**:
-  - Registration password length enforced: 8 to 128 characters.
-  - Login accommodates legacy accounts without locking out valid users.
-  - All protected routes verified: ownership enforced via `req.user._id`.
-- **CORS & Trust Proxy**:
-  - Strict allowlist configured (`CLIENT_URL`, localhost); wildcards rejected.
-  - `TRUST_PROXY_HOPS` configurable via environment variable (default: 1).
-- **Rate Limiting & CSRF**:
-  - Auth rate limiter: 10 attempts / 15 min keyed on IP + normalized email.
-  - General rate limiter: 300 requests / 15 min.
-  - CSRF protection: state-changing methods (`POST`, `PUT`, `DELETE`, `PATCH`) require `X-Requested-With: XMLHttpRequest` or `X-CSRF-Token`.
-  - Client Axios instance configured with `X-Requested-With` and Render cold-start retry detection.
-- **Error Handling**:
-  - Malformed JSON -> 400.
-  - Payload too large -> 413.
-  - Stack traces hidden when `NODE_ENV` is unset or production.
+- **Commit**: `9ff362e security: harden authentication and API protections`
+- Validated JWT secret >= 32 chars, token versioning, HttpOnly cookies, strict CORS, rate limiters, CSRF protection, error handler.
+
+## Phase 2: Input Validation, API Safety & Data Sanitization
+- **Status**: Completed & Verified
+- **Money Handling & Validation (Addendum 6)**:
+  - Created centralized `server/utils/money.js` with `roundTo2Decimals` helper used on all writes.
+  - Enforced `validateAmount` across Expense, Income, Budget, Recurring, and Savings controllers: rejects NaN, Infinity, negative values, amounts > 1B, and > 2 decimal places.
+- **Search Safety (Phase 2.4)**:
+  - Implemented `escapeRegex` in `searchController.js`, `expenseController.js`, and `incomeController.js` to protect against ReDoS and query injection.
+  - Constrained search string length (<= 100 characters).
+- **CSV Formula Injection Prevention (Phase 2.7)**:
+  - Implemented `sanitizeCsvCell` in `exportController.js`: prepends single quote to any value starting with `=`, `+`, `-`, `@`, tab, or carriage return.
+  - Added UTF-8 BOM (`\uFEFF`) to exported CSV files for Excel compatibility.
+- **Category & Recurring Integrity (Addendum 4)**:
+  - Renaming custom categories cascades to active transactions and `Recurring` schedules.
+  - Deleting an in-use category is refused (409) unless reassigned (`reassignTo`).
+  - Paused recurring schedules cannot record payments.
+  - Removed all hardcoded rupee symbols (`₹`) from server response messages.
 - **Tests**:
-  - Expanded test suite from 18 to 24 tests. All 24 tests passed.
-- **Next Phase**: Phase 2 — Input Validation, API Safety & Data Sanitization.
+  - Expanded test suite from 24 to 28 tests. All 28 tests passed.
+- **Next Phase**: Phase 3 — Financial Logic and Data Integrity.

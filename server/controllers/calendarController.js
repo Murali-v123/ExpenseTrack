@@ -8,8 +8,11 @@ const { Savings } = require('../models/Savings');
 const getCalendarData = async (req, res, next) => {
   try {
     const now = new Date();
-    const month = parseInt(req.query.month, 10) || now.getMonth() + 1;
-    const year = parseInt(req.query.year, 10) || now.getFullYear();
+    const rawMonth = parseInt(req.query.month, 10);
+    const rawYear = parseInt(req.query.year, 10);
+
+    const month = !isNaN(rawMonth) && rawMonth >= 1 && rawMonth <= 12 ? rawMonth : now.getMonth() + 1;
+    const year = !isNaN(rawYear) && rawYear >= 1900 && rawYear <= 2100 ? rawYear : now.getFullYear();
 
     const startOfMonth = new Date(year, month - 1, 1);
     const endOfMonth = new Date(year, month, 0, 23, 59, 59, 999);
@@ -110,23 +113,25 @@ const getCalendarData = async (req, res, next) => {
       }
     });
 
-    const totalMonthExpenses = expenses.reduce((sum, e) => sum + e.amount, 0);
-    const totalMonthIncome = incomes.reduce((sum, i) => sum + i.amount, 0);
-    const daysWithExpenses = Object.values(daysMap).filter((d) => d.totalExpenses > 0).length;
-    const avgDailyExpense = daysWithExpenses > 0 ? Math.round(totalMonthExpenses / daysWithExpenses) : 0;
+    const days = Object.values(daysMap);
+    const monthTotalExpenses = expenses.reduce((s, e) => s + e.amount, 0);
+    const monthTotalIncome = incomes.reduce((s, i) => s + i.amount, 0);
+    const monthTotalSavingsDeposits = savings
+      .filter((s) => s.type === 'deposit')
+      .reduce((s, d) => s + d.amount, 0);
 
     res.status(200).json({
       success: true,
       month,
       year,
       summary: {
-        totalMonthExpenses,
-        totalMonthIncome,
-        daysWithExpenses,
-        avgDailyExpense,
-        totalTransactions: expenses.length + incomes.length + savings.length,
+        totalExpenses: Math.round(monthTotalExpenses * 100) / 100,
+        totalIncome: Math.round(monthTotalIncome * 100) / 100,
+        totalSavingsDeposits: Math.round(monthTotalSavingsDeposits * 100) / 100,
+        netCashFlow: Math.round((monthTotalIncome - monthTotalExpenses) * 100) / 100,
+        daysWithActivity: days.filter((d) => d.transactionsCount > 0).length,
       },
-      days: Object.values(daysMap),
+      days,
     });
   } catch (error) {
     next(error);

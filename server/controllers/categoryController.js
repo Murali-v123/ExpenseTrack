@@ -1,6 +1,8 @@
 const { Category } = require('../models/Category');
 const { Expense, EXPENSE_CATEGORIES } = require('../models/Expense');
 const { Income, INCOME_CATEGORIES } = require('../models/Income');
+const { Recurring } = require('../models/Recurring');
+const { isValidObjectId } = require('../utils/money');
 
 // @desc    Get all categories (predefined + user custom)
 // @route   GET /api/categories
@@ -43,35 +45,43 @@ const createCategory = async (req, res, next) => {
   try {
     const { name, type = 'expense', icon = 'tag', color = '#10b981' } = req.body;
 
-    if (!name || name.trim() === '') {
+    if (!name || typeof name !== 'string' || name.trim() === '') {
       return res.status(400).json({
         success: false,
         message: 'Category name is required',
       });
     }
 
-    const cleanName = name.trim();
+    if (name.trim().length > 50) {
+      return res.status(400).json({
+        success: false,
+        message: 'Category name cannot exceed 50 characters',
+      });
+    }
 
-    // Check if category already exists for user
+    const cleanName = name.trim();
+    const cleanType = type === 'income' ? 'income' : 'expense';
+
+    // Check if category already exists for user (case-insensitive)
     const existing = await Category.findOne({
       userId: req.user._id,
-      type,
-      name: { $regex: new RegExp(`^${cleanName}$`, 'i') },
+      type: cleanType,
+      name: { $regex: new RegExp(`^${cleanName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') },
     });
 
     if (existing) {
       return res.status(400).json({
         success: false,
-        message: `Category "${cleanName}" already exists for ${type}`,
+        message: `Category "${cleanName}" already exists for ${cleanType}`,
       });
     }
 
     const category = await Category.create({
       userId: req.user._id,
       name: cleanName,
-      type,
-      icon,
-      color,
+      type: cleanType,
+      icon: typeof icon === 'string' ? icon.trim() : 'tag',
+      color: typeof color === 'string' ? color.trim() : '#10b981',
     });
 
     res.status(201).json({
@@ -84,11 +94,15 @@ const createCategory = async (req, res, next) => {
   }
 };
 
-// @desc    Update custom category
+// @desc    Update custom category (renaming updates Recurring records as well - Addendum 4)
 // @route   PUT /api/categories/:id
 // @access  Private
 const updateCategory = async (req, res, next) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid category ID' });
+    }
+
     const { name, icon, color } = req.body;
 
     const category = await Category.findOne({
@@ -104,23 +118,38 @@ const updateCategory = async (req, res, next) => {
     }
 
     const oldName = category.name;
-    if (name) category.name = name.trim();
-    if (icon) category.icon = icon;
-    if (color) category.color = color;
+    const newName = name ? name.trim() : null;
+
+    if (newName && newName.length > 50) {
+      return res.status(400).json({
+        success: false,
+        message: 'Category name cannot exceed 50 characters',
+      });
+    }
+
+    if (newName) category.name = newName;
+    if (icon) category.icon = typeof icon === 'string' ? icon.trim() : category.icon;
+    if (color) category.color = typeof color === 'string' ? color.trim() : category.color;
 
     await category.save();
 
-    // If name changed, optionally update existing transactions
-    if (name && name.trim() !== oldName) {
+    // If name changed, update existing transactions AND recurring schedules (Addendum 4)
+    if (newName && newName !== oldName) {
       if (category.type === 'expense') {
-        await Expense.updateMany(
-          { userId: req.user._id, category: oldName },
-          { $set: { category: name.trim() } }
-        );
+        await Promise.all([
+          Expense.updateMany(
+            { userId: req.user._id, category: oldName },
+            { $set: { category: newName } }
+          ),
+          Recurring.updateMany(
+            { userId: req.user._id, category: oldName },
+            { $set: { category: newName } }
+          ),
+        ]);
       } else {
         await Income.updateMany(
           { userId: req.user._id, category: oldName },
-          { $set: { category: name.trim() } }
+          { $set: { category: newName } }
         );
       }
     }
@@ -135,12 +164,16 @@ const updateCategory = async (req, res, next) => {
   }
 };
 
-// @desc    Delete custom category (With active usage warning)
+// @desc    Delete custom category (Addendum 4: deleting a category in use is refused 409 unless reassigned)
 // @route   DELETE /api/categories/:id
 // @access  Private
 const deleteCategory = async (req, res, next) => {
   try {
-    const { force = false } = req.query;
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid category ID' });
+    }
+
+    const { reassignTo } = req.body || req.query;
 
     const category = await Category.findOne({
       _id: req.params.id,
@@ -154,21 +187,46 @@ const deleteCategory = async (req, res, next) => {
       });
     }
 
-    // Check usage in actual records
+    // Check usage in active records and recurring rules
     const Model = category.type === 'expense' ? Expense : Income;
-    const usageCount = await Model.countDocuments({
-      userId: req.user._id,
-      category: category.name,
-      isDeleted: { $ne: true },
-    });
+    const [usageCount, recurringCount] = await Promise.all([
+      Model.countDocuments({
+        userId: req.user._id,
+        category: category.name,
+        isDeleted: { $ne: true },
+      }),
+      category.type === 'expense'
+        ? Recurring.countDocuments({ userId: req.user._id, category: category.name })
+        : 0,
+    ]);
 
-    if (usageCount > 0 && force !== 'true') {
-      return res.status(409).json({
-        success: false,
-        requiresConfirmation: true,
-        usageCount,
-        message: `Category "${category.name}" is actively used by ${usageCount} ${category.type} record(s). Please confirm deletion.`,
-      });
+    const totalUsage = usageCount + recurringCount;
+
+    if (totalUsage > 0) {
+      // If reassignment target category provided, migrate them
+      if (reassignTo && typeof reassignTo === 'string' && reassignTo.trim()) {
+        const cleanReassign = reassignTo.trim();
+        await Promise.all([
+          Model.updateMany(
+            { userId: req.user._id, category: category.name },
+            { $set: { category: cleanReassign } }
+          ),
+          category.type === 'expense'
+            ? Recurring.updateMany(
+                { userId: req.user._id, category: category.name },
+                { $set: { category: cleanReassign } }
+              )
+            : Promise.resolve(),
+        ]);
+      } else {
+        // Refused with 409 per Addendum 4
+        return res.status(409).json({
+          success: false,
+          inUse: true,
+          usageCount: totalUsage,
+          message: `Category "${category.name}" is actively used by ${totalUsage} record(s). Deletion refused unless reassigned to another category.`,
+        });
+      }
     }
 
     await Category.deleteOne({ _id: category._id });

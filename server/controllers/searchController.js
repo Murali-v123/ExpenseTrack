@@ -1,6 +1,7 @@
 const { Expense } = require('../models/Expense');
 const { Income } = require('../models/Income');
 const { Savings } = require('../models/Savings');
+const { escapeRegex, parseValidDate, validateAmount } = require('../utils/money');
 
 // @desc    Unified advanced search and filter across all transactions
 // @route   GET /api/search
@@ -24,6 +25,25 @@ const searchTransactions = async (req, res, next) => {
 
     const userId = req.user._id;
 
+    // Sanitize search string (Phase 2.4: prevent regex injection & ReDoS)
+    const sanitizedQ = typeof q === 'string' && q.trim().length > 0 ? escapeRegex(q.trim().slice(0, 100)) : null;
+
+    // Validate date filters (Phase 2.6)
+    const validStartDate = parseValidDate(startDate);
+    const validEndDate = parseValidDate(endDate);
+
+    // Validate amount boundaries (Phase 2.2)
+    let minAmtVal = null;
+    let maxAmtVal = null;
+    if (minAmount !== undefined && minAmount !== '') {
+      const v = validateAmount(minAmount, { allowZero: true });
+      if (v.valid) minAmtVal = v.amount;
+    }
+    if (maxAmount !== undefined && maxAmount !== '') {
+      const v = validateAmount(maxAmount, { allowZero: true });
+      if (v.valid) maxAmtVal = v.amount;
+    }
+
     // Common query builder helper
     const buildQuery = (isExpenseOrIncome = true) => {
       const query = { userId };
@@ -31,28 +51,28 @@ const searchTransactions = async (req, res, next) => {
         query.isDeleted = { $ne: true };
       }
 
-      if (q && q.trim()) {
+      if (sanitizedQ) {
         query.$or = [
-          { title: { $regex: q.trim(), $options: 'i' } },
-          { notes: { $regex: q.trim(), $options: 'i' } },
+          { title: { $regex: sanitizedQ, $options: 'i' } },
+          { notes: { $regex: sanitizedQ, $options: 'i' } },
         ];
       }
 
-      if (category && category !== 'All') {
-        query.category = category;
+      if (category && category !== 'All' && typeof category === 'string') {
+        query.category = category.trim();
       }
 
-      if (minAmount || maxAmount) {
+      if (minAmtVal !== null || maxAmtVal !== null) {
         query.amount = {};
-        if (minAmount) query.amount.$gte = Number(minAmount);
-        if (maxAmount) query.amount.$lte = Number(maxAmount);
+        if (minAmtVal !== null) query.amount.$gte = minAmtVal;
+        if (maxAmtVal !== null) query.amount.$lte = maxAmtVal;
       }
 
-      if (startDate || endDate) {
+      if (validStartDate || validEndDate) {
         query.date = {};
-        if (startDate) query.date.$gte = new Date(startDate);
-        if (endDate) {
-          const end = new Date(endDate);
+        if (validStartDate) query.date.$gte = validStartDate;
+        if (validEndDate) {
+          const end = new Date(validEndDate);
           end.setHours(23, 59, 59, 999);
           query.date.$lte = end;
         }
@@ -68,8 +88,8 @@ const searchTransactions = async (req, res, next) => {
     // Query expenses if type is 'all' or 'expense'
     if (type === 'all' || type === 'expense') {
       const expQuery = buildQuery(true);
-      if (paymentMethod && paymentMethod !== 'All') {
-        expQuery.paymentMethod = paymentMethod;
+      if (paymentMethod && paymentMethod !== 'All' && typeof paymentMethod === 'string') {
+        expQuery.paymentMethod = paymentMethod.trim();
       }
       expenseResults = await Expense.find(expQuery).lean();
       expenseResults = expenseResults.map((e) => ({
@@ -92,19 +112,19 @@ const searchTransactions = async (req, res, next) => {
     // Query savings if type is 'all' or 'savings'
     if ((type === 'all' || type === 'savings') && (!paymentMethod || paymentMethod === 'All')) {
       const savQuery = { userId };
-      if (q && q.trim()) {
-        savQuery.note = { $regex: q.trim(), $options: 'i' };
+      if (sanitizedQ) {
+        savQuery.note = { $regex: sanitizedQ, $options: 'i' };
       }
-      if (minAmount || maxAmount) {
+      if (minAmtVal !== null || maxAmtVal !== null) {
         savQuery.amount = {};
-        if (minAmount) savQuery.amount.$gte = Number(minAmount);
-        if (maxAmount) savQuery.amount.$lte = Number(maxAmount);
+        if (minAmtVal !== null) savQuery.amount.$gte = minAmtVal;
+        if (maxAmtVal !== null) savQuery.amount.$lte = maxAmtVal;
       }
-      if (startDate || endDate) {
+      if (validStartDate || validEndDate) {
         savQuery.date = {};
-        if (startDate) savQuery.date.$gte = new Date(startDate);
-        if (endDate) {
-          const end = new Date(endDate);
+        if (validStartDate) savQuery.date.$gte = validStartDate;
+        if (validEndDate) {
+          const end = new Date(validEndDate);
           end.setHours(23, 59, 59, 999);
           savQuery.date.$lte = end;
         }
@@ -135,17 +155,15 @@ const searchTransactions = async (req, res, next) => {
       if (sortBy === 'title') {
         return (a.title || '').localeCompare(b.title || '') * dir;
       }
-      // default: date
       return (new Date(a.date) - new Date(b.date)) * dir;
     });
 
     const totalCount = allTransactions.length;
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
-    const limitNum = Math.min(200, Math.max(1, parseInt(limit, 10) || 30));
+    const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 30));
     const skip = (pageNum - 1) * limitNum;
     const paginated = allTransactions.slice(skip, skip + limitNum);
 
-    // Compute totals for current filtered set
     const totalFilteredAmount = allTransactions.reduce((sum, item) => {
       if (item.type === 'income') return sum + item.amount;
       if (item.type === 'expense') return sum - item.amount;
@@ -157,7 +175,7 @@ const searchTransactions = async (req, res, next) => {
       totalCount,
       totalPages: Math.ceil(totalCount / limitNum),
       currentPage: pageNum,
-      netCashFlow: totalFilteredAmount,
+      netCashFlow: Math.round(totalFilteredAmount * 100) / 100,
       transactions: paginated,
     });
   } catch (error) {

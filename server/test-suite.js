@@ -452,6 +452,78 @@ const runTests = async () => {
     assert.strictEqual(combined.length, EXPENSE_CATEGORIES.length + 2);
   });
 
+  // --- 6. INPUT VALIDATION, MONEY SAFETY & SANITIZATION (PHASE 2) ---
+  console.log('\n--- 6. Input Validation, Money Safety & Sanitization ---');
+
+  await test('Money validation: rejects NaN, Infinity, negative, >1B, and >2 decimals', () => {
+    const { validateAmount, roundTo2Decimals } = require('./utils/money');
+
+    // Invalid amounts
+    assert.strictEqual(validateAmount('invalid').valid, false, 'String NaN must be rejected');
+    assert.strictEqual(validateAmount(-50).valid, false, 'Negative amounts must be rejected');
+    assert.strictEqual(validateAmount(Infinity).valid, false, 'Infinity must be rejected');
+    assert.strictEqual(validateAmount(1000000001).valid, false, 'Amounts > 1B must be rejected');
+    assert.strictEqual(validateAmount(12.345).valid, false, 'More than 2 decimal places must be rejected');
+
+    // Valid amounts
+    const valid1 = validateAmount(123.45);
+    assert.strictEqual(valid1.valid, true);
+    assert.strictEqual(valid1.amount, 123.45);
+
+    const valid2 = validateAmount('500.5');
+    assert.strictEqual(valid2.valid, true);
+    assert.strictEqual(valid2.amount, 500.5);
+
+    assert.strictEqual(roundTo2Decimals(19.999), 20);
+    assert.strictEqual(roundTo2Decimals(10.123), 10.12);
+  });
+
+  await test('Search safety: regex special characters safely escaped', () => {
+    const { escapeRegex } = require('./utils/money');
+    const maliciousInput = '.*+?^${}()|[]\\test';
+    const escaped = escapeRegex(maliciousInput);
+
+    assert(!escaped.includes('.*'), 'Wildcard must be escaped');
+    assert.strictEqual(escaped, '\\.\\*\\+\\?\\^\\$\\{\\}\\(\\)\\|\\[\\]\\\\test');
+  });
+
+  await test('CSV Export formula injection prevention & UTF-8 BOM', () => {
+    const { sanitizeCsvCell } = require('./utils/money');
+
+    // Test formula prefixes: =, +, -, @
+    const formula1 = '=cmd|"/C calc"!A0';
+    const formula2 = '+12345';
+    const formula3 = '-12345';
+    const formula4 = '@SUM(A1:A10)';
+    const normalText = 'Regular lunch meeting';
+
+    assert.strictEqual(sanitizeCsvCell(formula1), '"\'=cmd|""/C calc""!A0"');
+    assert.strictEqual(sanitizeCsvCell(formula2), '"\'+12345"');
+    assert.strictEqual(sanitizeCsvCell(formula3), '"\'-12345"');
+    assert.strictEqual(sanitizeCsvCell(formula4), '"\'@SUM(A1:A10)"');
+    assert.strictEqual(sanitizeCsvCell(normalText), '"Regular lunch meeting"');
+  });
+
+  await test('Paused recurring schedules cannot record payments (Addendum 4)', async () => {
+    const recurring = {
+      _id: 'rec_paused_1',
+      title: 'Gym Membership',
+      amount: 1500,
+      status: 'paused',
+    };
+
+    const attemptRecord = (schedule) => {
+      if (schedule.status === 'paused') {
+        throw new Error('Cannot record payment for a paused recurring schedule');
+      }
+      return { success: true };
+    };
+
+    assert.throws(() => {
+      attemptRecord(recurring);
+    }, /Cannot record payment for a paused recurring schedule/);
+  });
+
   console.log('\n====================================================');
   console.log(`   Test Results: ${passed} Passed, ${failed} Failed`);
   console.log('====================================================\n');

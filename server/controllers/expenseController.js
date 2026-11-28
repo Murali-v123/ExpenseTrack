@@ -1,5 +1,6 @@
 const { Expense, EXPENSE_CATEGORIES, PAYMENT_METHODS } = require('../models/Expense');
 const { Budget } = require('../models/Budget');
+const { validateAmount, escapeRegex, isValidObjectId, parseValidDate } = require('../utils/money');
 
 // @desc    Create new expense
 // @route   POST /api/expenses
@@ -8,21 +9,37 @@ const createExpense = async (req, res, next) => {
   try {
     const { title, amount, category, date, paymentMethod, notes, recurringId } = req.body;
 
-    if (!title || !amount || !category || !paymentMethod) {
-      return res.status(400).json({
-        success: false,
-        message: 'Please provide title, amount, category, and payment method',
-      });
+    if (!title || typeof title !== 'string' || !title.trim()) {
+      return res.status(400).json({ success: false, message: 'Expense title is required' });
     }
+
+    const amountVal = validateAmount(amount);
+    if (!amountVal.valid) {
+      return res.status(400).json({ success: false, message: amountVal.error });
+    }
+
+    if (!category || typeof category !== 'string' || !category.trim()) {
+      return res.status(400).json({ success: false, message: 'Category is required' });
+    }
+
+    if (!paymentMethod || typeof paymentMethod !== 'string' || !paymentMethod.trim()) {
+      return res.status(400).json({ success: false, message: 'Payment method is required' });
+    }
+
+    if (recurringId && !isValidObjectId(recurringId)) {
+      return res.status(400).json({ success: false, message: 'Invalid recurring ID format' });
+    }
+
+    const validDate = parseValidDate(date) || new Date();
 
     const expense = await Expense.create({
       userId: req.user._id,
-      title: title.trim(),
-      amount: Number(amount),
+      title: title.trim().slice(0, 100),
+      amount: amountVal.amount,
       category: category.trim(),
-      date: date ? new Date(date) : new Date(),
+      date: validDate,
       paymentMethod: paymentMethod.trim(),
-      notes: notes ? notes.trim() : '',
+      notes: notes && typeof notes === 'string' ? notes.trim().slice(0, 500) : '',
       recurringId: recurringId || null,
       isDeleted: false,
     });
@@ -65,39 +82,45 @@ const getExpenses = async (req, res, next) => {
       query.isDeleted = { $ne: true };
     }
 
-    // Search filter
-    if (search && search.trim() !== '') {
+    // Search filter with regex escaping (Phase 2.4)
+    if (search && typeof search === 'string' && search.trim() !== '') {
+      const sanitized = escapeRegex(search.trim().slice(0, 100));
       query.$or = [
-        { title: { $regex: search.trim(), $options: 'i' } },
-        { notes: { $regex: search.trim(), $options: 'i' } },
+        { title: { $regex: sanitized, $options: 'i' } },
+        { notes: { $regex: sanitized, $options: 'i' } },
       ];
     }
 
     // Category filter
-    if (category && category !== 'All') {
-      query.category = category;
+    if (category && category !== 'All' && typeof category === 'string') {
+      query.category = category.trim();
     }
 
     // Payment method filter
-    if (paymentMethod && paymentMethod !== 'All') {
-      query.paymentMethod = paymentMethod;
+    if (paymentMethod && paymentMethod !== 'All' && typeof paymentMethod === 'string') {
+      query.paymentMethod = paymentMethod.trim();
     }
 
     // Date range filter
-    if (startDate || endDate) {
+    const validStartDate = parseValidDate(startDate);
+    const validEndDate = parseValidDate(endDate);
+
+    if (validStartDate || validEndDate) {
       query.date = {};
-      if (startDate) query.date.$gte = new Date(startDate);
-      if (endDate) {
-        const end = new Date(endDate);
+      if (validStartDate) query.date.$gte = validStartDate;
+      if (validEndDate) {
+        const end = new Date(validEndDate);
         end.setHours(23, 59, 59, 999);
         query.date.$lte = end;
       }
     } else if (month && year) {
       const m = parseInt(month, 10);
       const y = parseInt(year, 10);
-      const startOfMonth = new Date(y, m - 1, 1);
-      const endOfMonth = new Date(y, m, 0, 23, 59, 59, 999);
-      query.date = { $gte: startOfMonth, $lte: endOfMonth };
+      if (m >= 1 && m <= 12 && y >= 1900 && y <= 2100) {
+        const startOfMonth = new Date(y, m - 1, 1);
+        const endOfMonth = new Date(y, m, 0, 23, 59, 59, 999);
+        query.date = { $gte: startOfMonth, $lte: endOfMonth };
+      }
     }
 
     // Sorting
@@ -139,6 +162,10 @@ const getExpenses = async (req, res, next) => {
 // @access  Private
 const getExpenseById = async (req, res, next) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid expense ID' });
+    }
+
     const expense = await Expense.findOne({
       _id: req.params.id,
       userId: req.user._id,
@@ -166,6 +193,10 @@ const getExpenseById = async (req, res, next) => {
 // @access  Private
 const updateExpense = async (req, res, next) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid expense ID' });
+    }
+
     const { title, amount, category, date, paymentMethod, notes } = req.body;
 
     const expense = await Expense.findOne({
@@ -181,12 +212,25 @@ const updateExpense = async (req, res, next) => {
       });
     }
 
-    if (title) expense.title = title.trim();
-    if (amount !== undefined) expense.amount = Number(amount);
-    if (category) expense.category = category.trim();
-    if (date) expense.date = new Date(date);
-    if (paymentMethod) expense.paymentMethod = paymentMethod.trim();
-    if (notes !== undefined) expense.notes = notes.trim();
+    if (title && typeof title === 'string') expense.title = title.trim().slice(0, 100);
+
+    if (amount !== undefined) {
+      const amountVal = validateAmount(amount);
+      if (!amountVal.valid) {
+        return res.status(400).json({ success: false, message: amountVal.error });
+      }
+      expense.amount = amountVal.amount;
+    }
+
+    if (category && typeof category === 'string') expense.category = category.trim();
+
+    if (date) {
+      const validDate = parseValidDate(date);
+      if (validDate) expense.date = validDate;
+    }
+
+    if (paymentMethod && typeof paymentMethod === 'string') expense.paymentMethod = paymentMethod.trim();
+    if (notes !== undefined) expense.notes = typeof notes === 'string' ? notes.trim().slice(0, 500) : '';
 
     await expense.save();
 
@@ -205,6 +249,10 @@ const updateExpense = async (req, res, next) => {
 // @access  Private
 const deleteExpense = async (req, res, next) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid expense ID' });
+    }
+
     const expense = await Expense.findOne({
       _id: req.params.id,
       userId: req.user._id,
@@ -237,6 +285,10 @@ const deleteExpense = async (req, res, next) => {
 // @access  Private
 const restoreExpense = async (req, res, next) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid expense ID' });
+    }
+
     const expense = await Expense.findOne({
       _id: req.params.id,
       userId: req.user._id,
@@ -269,6 +321,10 @@ const restoreExpense = async (req, res, next) => {
 // @access  Private
 const permanentDeleteExpense = async (req, res, next) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid expense ID' });
+    }
+
     const expense = await Expense.findOneAndDelete({
       _id: req.params.id,
       userId: req.user._id,
@@ -297,8 +353,11 @@ const permanentDeleteExpense = async (req, res, next) => {
 const getExpenseSummary = async (req, res, next) => {
   try {
     const now = new Date();
-    const month = parseInt(req.query.month, 10) || now.getMonth() + 1;
-    const year = parseInt(req.query.year, 10) || now.getFullYear();
+    const rawMonth = parseInt(req.query.month, 10);
+    const rawYear = parseInt(req.query.year, 10);
+
+    const month = !isNaN(rawMonth) && rawMonth >= 1 && rawMonth <= 12 ? rawMonth : now.getMonth() + 1;
+    const year = !isNaN(rawYear) && rawYear >= 1900 && rawYear <= 2100 ? rawYear : now.getFullYear();
 
     const startOfMonth = new Date(year, month - 1, 1);
     const endOfMonth = new Date(year, month, 0, 23, 59, 59, 999);
@@ -356,19 +415,19 @@ const getExpenseSummary = async (req, res, next) => {
       month,
       year,
       summary: {
-        totalSpent,
+        totalSpent: Math.round(totalSpent * 100) / 100,
         count,
         avgExpense: Math.round(avgExpense * 100) / 100,
-        maxExpense,
+        maxExpense: Math.round(maxExpense * 100) / 100,
         budget: budgetAmount,
-        remainingBudget,
+        remainingBudget: Math.round(remainingBudget * 100) / 100,
         budgetUsagePercent: Math.round(budgetUsagePercent * 10) / 10,
         isNearBudget: budgetAmount > 0 && budgetUsagePercent >= 80 && budgetUsagePercent < 100,
         isOverBudget: budgetAmount > 0 && totalSpent > budgetAmount,
       },
       categories: categoryStats.map((c) => ({
         category: c._id,
-        amount: c.total,
+        amount: Math.round(c.total * 100) / 100,
         count: c.count,
         percentage: totalSpent > 0 ? Math.round((c.total / totalSpent) * 1000) / 10 : 0,
       })),

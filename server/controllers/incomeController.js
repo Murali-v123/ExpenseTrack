@@ -1,4 +1,5 @@
 const { Income, INCOME_CATEGORIES } = require('../models/Income');
+const { validateAmount, escapeRegex, isValidObjectId, parseValidDate } = require('../utils/money');
 
 // @desc    Create new income
 // @route   POST /api/income
@@ -7,20 +8,28 @@ const createIncome = async (req, res, next) => {
   try {
     const { title, amount, category, date, notes } = req.body;
 
-    if (!title || !amount || !category) {
-      return res.status(400).json({
-        success: false,
-        message: 'Please provide title, amount, and category',
-      });
+    if (!title || typeof title !== 'string' || !title.trim()) {
+      return res.status(400).json({ success: false, message: 'Income title is required' });
     }
+
+    const amountVal = validateAmount(amount);
+    if (!amountVal.valid) {
+      return res.status(400).json({ success: false, message: amountVal.error });
+    }
+
+    if (!category || typeof category !== 'string' || !category.trim()) {
+      return res.status(400).json({ success: false, message: 'Category is required' });
+    }
+
+    const validDate = parseValidDate(date) || new Date();
 
     const income = await Income.create({
       userId: req.user._id,
-      title: title.trim(),
-      amount: Number(amount),
+      title: title.trim().slice(0, 100),
+      amount: amountVal.amount,
       category: category.trim(),
-      date: date ? new Date(date) : new Date(),
-      notes: notes ? notes.trim() : '',
+      date: validDate,
+      notes: notes && typeof notes === 'string' ? notes.trim().slice(0, 500) : '',
       isDeleted: false,
     });
 
@@ -61,31 +70,38 @@ const getIncomes = async (req, res, next) => {
       query.isDeleted = { $ne: true };
     }
 
-    if (search && search.trim() !== '') {
+    // Search filter with regex escaping (Phase 2.4)
+    if (search && typeof search === 'string' && search.trim() !== '') {
+      const sanitized = escapeRegex(search.trim().slice(0, 100));
       query.$or = [
-        { title: { $regex: search.trim(), $options: 'i' } },
-        { notes: { $regex: search.trim(), $options: 'i' } },
+        { title: { $regex: sanitized, $options: 'i' } },
+        { notes: { $regex: sanitized, $options: 'i' } },
       ];
     }
 
-    if (category && category !== 'All') {
-      query.category = category;
+    if (category && category !== 'All' && typeof category === 'string') {
+      query.category = category.trim();
     }
 
-    if (startDate || endDate) {
+    const validStartDate = parseValidDate(startDate);
+    const validEndDate = parseValidDate(endDate);
+
+    if (validStartDate || validEndDate) {
       query.date = {};
-      if (startDate) query.date.$gte = new Date(startDate);
-      if (endDate) {
-        const end = new Date(endDate);
+      if (validStartDate) query.date.$gte = validStartDate;
+      if (validEndDate) {
+        const end = new Date(validEndDate);
         end.setHours(23, 59, 59, 999);
         query.date.$lte = end;
       }
     } else if (month && year) {
       const m = parseInt(month, 10);
       const y = parseInt(year, 10);
-      const startOfMonth = new Date(y, m - 1, 1);
-      const endOfMonth = new Date(y, m, 0, 23, 59, 59, 999);
-      query.date = { $gte: startOfMonth, $lte: endOfMonth };
+      if (m >= 1 && m <= 12 && y >= 1900 && y <= 2100) {
+        const startOfMonth = new Date(y, m - 1, 1);
+        const endOfMonth = new Date(y, m, 0, 23, 59, 59, 999);
+        query.date = { $gte: startOfMonth, $lte: endOfMonth };
+      }
     }
 
     const sortOrder = order === 'asc' ? 1 : -1;
@@ -121,11 +137,46 @@ const getIncomes = async (req, res, next) => {
   }
 };
 
+// @desc    Get single income by ID
+// @route   GET /api/income/:id
+// @access  Private
+const getIncomeById = async (req, res, next) => {
+  try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid income ID' });
+    }
+
+    const income = await Income.findOne({
+      _id: req.params.id,
+      userId: req.user._id,
+      isDeleted: { $ne: true },
+    });
+
+    if (!income) {
+      return res.status(404).json({
+        success: false,
+        message: 'Income not found',
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      income,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // @desc    Update income
 // @route   PUT /api/income/:id
 // @access  Private
 const updateIncome = async (req, res, next) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid income ID' });
+    }
+
     const { title, amount, category, date, notes } = req.body;
 
     const income = await Income.findOne({
@@ -137,15 +188,28 @@ const updateIncome = async (req, res, next) => {
     if (!income) {
       return res.status(404).json({
         success: false,
-        message: 'Income record not found or unauthorized',
+        message: 'Income not found or unauthorized',
       });
     }
 
-    if (title) income.title = title.trim();
-    if (amount !== undefined) income.amount = Number(amount);
-    if (category) income.category = category.trim();
-    if (date) income.date = new Date(date);
-    if (notes !== undefined) income.notes = notes.trim();
+    if (title && typeof title === 'string') income.title = title.trim().slice(0, 100);
+
+    if (amount !== undefined) {
+      const amountVal = validateAmount(amount);
+      if (!amountVal.valid) {
+        return res.status(400).json({ success: false, message: amountVal.error });
+      }
+      income.amount = amountVal.amount;
+    }
+
+    if (category && typeof category === 'string') income.category = category.trim();
+
+    if (date) {
+      const validDate = parseValidDate(date);
+      if (validDate) income.date = validDate;
+    }
+
+    if (notes !== undefined) income.notes = typeof notes === 'string' ? notes.trim().slice(0, 500) : '';
 
     await income.save();
 
@@ -159,11 +223,15 @@ const updateIncome = async (req, res, next) => {
   }
 };
 
-// @desc    Soft-delete income (provides undo)
+// @desc    Soft-delete income (Provides Undo capability)
 // @route   DELETE /api/income/:id
 // @access  Private
 const deleteIncome = async (req, res, next) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid income ID' });
+    }
+
     const income = await Income.findOne({
       _id: req.params.id,
       userId: req.user._id,
@@ -172,7 +240,7 @@ const deleteIncome = async (req, res, next) => {
     if (!income) {
       return res.status(404).json({
         success: false,
-        message: 'Income record not found or unauthorized',
+        message: 'Income not found or unauthorized',
       });
     }
 
@@ -182,7 +250,7 @@ const deleteIncome = async (req, res, next) => {
 
     res.status(200).json({
       success: true,
-      message: 'Income record moved to trash. You can undo this action.',
+      message: 'Income moved to trash. You can undo this action.',
       id: req.params.id,
       income,
     });
@@ -191,11 +259,15 @@ const deleteIncome = async (req, res, next) => {
   }
 };
 
-// @desc    Restore soft-deleted income
+// @desc    Restore / Undo soft-deleted income
 // @route   POST /api/income/:id/restore
 // @access  Private
 const restoreIncome = async (req, res, next) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid income ID' });
+    }
+
     const income = await Income.findOne({
       _id: req.params.id,
       userId: req.user._id,
@@ -205,7 +277,7 @@ const restoreIncome = async (req, res, next) => {
     if (!income) {
       return res.status(404).json({
         success: false,
-        message: 'Deleted income record not found to restore',
+        message: 'Deleted income not found to restore',
       });
     }
 
@@ -215,7 +287,7 @@ const restoreIncome = async (req, res, next) => {
 
     res.status(200).json({
       success: true,
-      message: 'Income record restored successfully',
+      message: 'Income restored successfully',
       income,
     });
   } catch (error) {
@@ -223,11 +295,15 @@ const restoreIncome = async (req, res, next) => {
   }
 };
 
-// @desc    Permanently delete income
+// @desc    Permanently delete income from trash
 // @route   DELETE /api/income/:id/permanent
 // @access  Private
 const permanentDeleteIncome = async (req, res, next) => {
   try {
+    if (!isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid income ID' });
+    }
+
     const income = await Income.findOneAndDelete({
       _id: req.params.id,
       userId: req.user._id,
@@ -236,13 +312,13 @@ const permanentDeleteIncome = async (req, res, next) => {
     if (!income) {
       return res.status(404).json({
         success: false,
-        message: 'Income record not found to delete',
+        message: 'Income not found to permanently remove',
       });
     }
 
     res.status(200).json({
       success: true,
-      message: 'Income record permanently removed',
+      message: 'Income permanently removed',
       id: req.params.id,
     });
   } catch (error) {
@@ -250,14 +326,17 @@ const permanentDeleteIncome = async (req, res, next) => {
   }
 };
 
-// @desc    Get income summary
+// @desc    Get monthly income summary & breakdown
 // @route   GET /api/income/summary
 // @access  Private
 const getIncomeSummary = async (req, res, next) => {
   try {
     const now = new Date();
-    const month = parseInt(req.query.month, 10) || now.getMonth() + 1;
-    const year = parseInt(req.query.year, 10) || now.getFullYear();
+    const rawMonth = parseInt(req.query.month, 10);
+    const rawYear = parseInt(req.query.year, 10);
+
+    const month = !isNaN(rawMonth) && rawMonth >= 1 && rawMonth <= 12 ? rawMonth : now.getMonth() + 1;
+    const year = !isNaN(rawYear) && rawYear >= 1900 && rawYear <= 2100 ? rawYear : now.getFullYear();
 
     const startOfMonth = new Date(year, month - 1, 1);
     const endOfMonth = new Date(year, month, 0, 23, 59, 59, 999);
@@ -276,6 +355,7 @@ const getIncomeSummary = async (req, res, next) => {
           totalIncome: { $sum: '$amount' },
           count: { $sum: 1 },
           avgIncome: { $avg: '$amount' },
+          maxIncome: { $max: '$amount' },
         },
       },
     ]);
@@ -294,19 +374,22 @@ const getIncomeSummary = async (req, res, next) => {
 
     const totalIncome = stats.length > 0 ? stats[0].totalIncome : 0;
     const count = stats.length > 0 ? stats[0].count : 0;
+    const avgIncome = stats.length > 0 ? stats[0].avgIncome : 0;
+    const maxIncome = stats.length > 0 ? stats[0].maxIncome : 0;
 
     res.status(200).json({
       success: true,
       month,
       year,
       summary: {
-        totalIncome,
+        totalIncome: Math.round(totalIncome * 100) / 100,
         count,
-        avgIncome: stats.length > 0 ? Math.round(stats[0].avgIncome * 100) / 100 : 0,
+        avgIncome: Math.round(avgIncome * 100) / 100,
+        maxIncome: Math.round(maxIncome * 100) / 100,
       },
       categories: categoryStats.map((c) => ({
         category: c._id,
-        amount: c.total,
+        amount: Math.round(c.total * 100) / 100,
         count: c.count,
         percentage: totalIncome > 0 ? Math.round((c.total / totalIncome) * 1000) / 10 : 0,
       })),
@@ -322,6 +405,7 @@ const getIncomeSummary = async (req, res, next) => {
 module.exports = {
   createIncome,
   getIncomes,
+  getIncomeById,
   updateIncome,
   deleteIncome,
   restoreIncome,
