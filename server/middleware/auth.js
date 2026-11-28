@@ -23,11 +23,19 @@ const protect = async (req, res, next) => {
     });
   }
 
+  // Ensure JWT_SECRET is configured with no insecure fallback
+  const jwtSecret = process.env.JWT_SECRET;
+  if (!jwtSecret || jwtSecret.length < 32) {
+    return res.status(500).json({
+      success: false,
+      message: 'Authentication service configuration error.',
+    });
+  }
+
   try {
-    const decoded = jwt.verify(
-      token,
-      process.env.JWT_SECRET || 'dev_jwt_secret_expensetrack_secure_key_12345'
-    );
+    const decoded = jwt.verify(token, jwtSecret, {
+      algorithms: ['HS256'],
+    });
 
     const user = await User.findById(decoded.id).select('-passwordHash');
 
@@ -35,6 +43,17 @@ const protect = async (req, res, next) => {
       return res.status(401).json({
         success: false,
         message: 'The user belonging to this token no longer exists.',
+      });
+    }
+
+    // Token Version Invalidation Check (Phase 1.2 & Addendum 5)
+    const tokenVersion = decoded.tokenVersion !== undefined ? decoded.tokenVersion : 0;
+    const userVersion = user.tokenVersion !== undefined ? user.tokenVersion : 0;
+
+    if (tokenVersion !== userVersion) {
+      return res.status(401).json({
+        success: false,
+        message: 'Token has been revoked. Please log in again.',
       });
     }
 

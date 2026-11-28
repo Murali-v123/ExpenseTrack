@@ -10,31 +10,46 @@ const { Recurring } = require('../models/Recurring');
 const { Category } = require('../models/Category');
 
 // Helper to generate JWT and set secure HTTP-only cookie
+// Phase 1.8 & Addendum 13: Tokens are never sent in response body
 const sendTokenResponse = (user, statusCode, res, message = 'Success') => {
+  const jwtSecret = process.env.JWT_SECRET;
+  if (!jwtSecret || jwtSecret.length < 32) {
+    throw new Error('JWT_SECRET must be at least 32 characters');
+  }
+
   const token = jwt.sign(
-    { id: user._id },
-    process.env.JWT_SECRET || 'dev_jwt_secret_expensetrack_secure_key_12345',
     {
+      id: user._id,
+      tokenVersion: user.tokenVersion !== undefined ? user.tokenVersion : 0,
+    },
+    jwtSecret,
+    {
+      algorithm: 'HS256',
       expiresIn: process.env.JWT_EXPIRES_IN || '30d',
     }
   );
 
+  const isProduction = process.env.NODE_ENV === 'production';
+  const cookieSameSite = process.env.COOKIE_SAMESITE || (isProduction ? 'lax' : 'lax');
+  const cookieSecure = process.env.COOKIE_SECURE === 'true' || isProduction;
+
   const cookieOptions = {
     expires: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+    secure: cookieSecure,
+    sameSite: cookieSameSite,
+    path: '/',
   };
 
   res.status(statusCode).cookie('token', token, cookieOptions).json({
     success: true,
     message,
-    token,
     user: {
       id: user._id,
       name: user.name,
       email: user.email,
       currency: user.currency || 'INR',
+      timezone: user.timezone || 'Asia/Kolkata',
       openingBalance: user.openingBalance || 0,
       dashboardPreferences: user.dashboardPreferences,
       reminders: user.reminders,
@@ -48,7 +63,7 @@ const sendTokenResponse = (user, statusCode, res, message = 'Success') => {
 // @access  Public
 const register = async (req, res, next) => {
   try {
-    const { name, email, password, confirmPassword, currency, openingBalance } = req.body;
+    const { name, email, password, confirmPassword, currency, openingBalance, timezone } = req.body;
 
     if (!name || !email || !password) {
       return res.status(400).json({
@@ -57,10 +72,11 @@ const register = async (req, res, next) => {
       });
     }
 
-    if (password.length < 6) {
+    // Phase 1.4: Registration password policy: min 8, max 128 characters
+    if (typeof password !== 'string' || password.length < 8 || password.length > 128) {
       return res.status(400).json({
         success: false,
-        message: 'Password must be at least 6 characters',
+        message: 'Password must be between 8 and 128 characters',
       });
     }
 
@@ -71,7 +87,8 @@ const register = async (req, res, next) => {
       });
     }
 
-    const existingUser = await User.findOne({ email: email.toLowerCase() });
+    const normalizedEmail = email.toLowerCase().trim();
+    const existingUser = await User.findOne({ email: normalizedEmail });
     if (existingUser) {
       return res.status(400).json({
         success: false,
@@ -86,9 +103,11 @@ const register = async (req, res, next) => {
 
     const user = await User.create({
       name: name.trim(),
-      email: email.toLowerCase().trim(),
+      email: normalizedEmail,
       passwordHash: password,
       currency: currency || 'INR',
+      timezone: timezone || 'Asia/Kolkata',
+      tokenVersion: 0,
       openingBalance: initialOpeningBalance,
     });
 
@@ -101,6 +120,7 @@ const register = async (req, res, next) => {
 // @desc    Log in existing user
 // @route   POST /api/auth/login
 // @access  Public
+// Note: Does NOT impose new registration password rules so legacy accounts are not locked out
 const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
@@ -112,7 +132,8 @@ const login = async (req, res, next) => {
       });
     }
 
-    const user = await User.findOne({ email: email.toLowerCase().trim() });
+    const normalizedEmail = String(email).toLowerCase().trim();
+    const user = await User.findOne({ email: normalizedEmail });
     if (!user) {
       return res.status(401).json({
         success: false,
@@ -120,7 +141,7 @@ const login = async (req, res, next) => {
       });
     }
 
-    const isMatch = await user.matchPassword(password);
+    const isMatch = await user.matchPassword(String(password));
     if (!isMatch) {
       return res.status(401).json({
         success: false,
@@ -134,21 +155,58 @@ const login = async (req, res, next) => {
   }
 };
 
-// @desc    Log out user & clear cookie
+// @desc    Log out user & clear cookie (Addendum 5: clears cookie only)
 // @route   POST /api/auth/logout
 // @access  Public
 const logout = async (req, res) => {
+  const isProduction = process.env.NODE_ENV === 'production';
+  const cookieSameSite = process.env.COOKIE_SAMESITE || (isProduction ? 'lax' : 'lax');
+  const cookieSecure = process.env.COOKIE_SECURE === 'true' || isProduction;
+
   res.cookie('token', 'none', {
-    expires: new Date(Date.now() + 5 * 1000),
+    expires: new Date(Date.now() + 1000),
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+    secure: cookieSecure,
+    sameSite: cookieSameSite,
+    path: '/',
   });
 
   res.status(200).json({
     success: true,
     message: 'User logged out successfully',
   });
+};
+
+// @desc    Log out of all devices (Addendum 5: increments tokenVersion)
+// @route   POST /api/auth/logout-all
+// @access  Private
+const logoutAll = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user._id);
+    if (user) {
+      user.tokenVersion = (user.tokenVersion || 0) + 1;
+      await user.save();
+    }
+
+    const isProduction = process.env.NODE_ENV === 'production';
+    const cookieSameSite = process.env.COOKIE_SAMESITE || (isProduction ? 'lax' : 'lax');
+    const cookieSecure = process.env.COOKIE_SECURE === 'true' || isProduction;
+
+    res.cookie('token', 'none', {
+      expires: new Date(Date.now() + 1000),
+      httpOnly: true,
+      secure: cookieSecure,
+      sameSite: cookieSameSite,
+      path: '/',
+    });
+
+    res.status(200).json({
+      success: true,
+      message: 'Logged out of all devices successfully',
+    });
+  } catch (error) {
+    next(error);
+  }
 };
 
 // @desc    Get currently logged in user
@@ -161,12 +219,12 @@ const getMe = async (req, res) => {
   });
 };
 
-// @desc    Update user profile (name, currency, opening balance)
+// @desc    Update user profile (name, currency, opening balance, timezone)
 // @route   PUT /api/auth/profile
 // @access  Private
 const updateProfile = async (req, res, next) => {
   try {
-    const { name, email, currency, openingBalance } = req.body;
+    const { name, email, currency, openingBalance, timezone } = req.body;
     const user = await User.findById(req.user._id);
 
     if (!user) {
@@ -175,6 +233,7 @@ const updateProfile = async (req, res, next) => {
 
     if (name) user.name = name.trim();
     if (currency) user.currency = currency.toUpperCase();
+    if (timezone) user.timezone = timezone.trim();
 
     if (openingBalance !== undefined) {
       const num = Number(openingBalance);
@@ -188,14 +247,15 @@ const updateProfile = async (req, res, next) => {
     }
 
     if (email && email.toLowerCase() !== user.email) {
-      const emailExists = await User.findOne({ email: email.toLowerCase() });
+      const normalizedEmail = email.toLowerCase().trim();
+      const emailExists = await User.findOne({ email: normalizedEmail, _id: { $ne: user._id } });
       if (emailExists) {
         return res.status(400).json({
           success: false,
           message: 'This email is already in use by another account',
         });
       }
-      user.email = email.toLowerCase().trim();
+      user.email = normalizedEmail;
     }
 
     await user.save();
@@ -208,6 +268,7 @@ const updateProfile = async (req, res, next) => {
         name: user.name,
         email: user.email,
         currency: user.currency,
+        timezone: user.timezone || 'Asia/Kolkata',
         openingBalance: user.openingBalance || 0,
         dashboardPreferences: user.dashboardPreferences,
         reminders: user.reminders,
@@ -250,6 +311,7 @@ const updateOpeningBalance = async (req, res, next) => {
         name: user.name,
         email: user.email,
         currency: user.currency,
+        timezone: user.timezone || 'Asia/Kolkata',
         openingBalance: user.openingBalance,
         dashboardPreferences: user.dashboardPreferences,
         reminders: user.reminders,
@@ -300,7 +362,7 @@ const updatePreferences = async (req, res, next) => {
   }
 };
 
-// @desc    Change user password
+// @desc    Change user password (Addendum 5: increments tokenVersion)
 // @route   PUT /api/auth/change-password
 // @access  Private
 const changePassword = async (req, res, next) => {
@@ -314,10 +376,10 @@ const changePassword = async (req, res, next) => {
       });
     }
 
-    if (newPassword.length < 6) {
+    if (typeof newPassword !== 'string' || newPassword.length < 8 || newPassword.length > 128) {
       return res.status(400).json({
         success: false,
-        message: 'New password must be at least 6 characters',
+        message: 'New password must be between 8 and 128 characters',
       });
     }
 
@@ -338,12 +400,12 @@ const changePassword = async (req, res, next) => {
     }
 
     user.passwordHash = newPassword;
+    // Invalidate existing sessions across other devices
+    user.tokenVersion = (user.tokenVersion || 0) + 1;
     await user.save();
 
-    res.status(200).json({
-      success: true,
-      message: 'Password changed successfully',
-    });
+    // Re-issue cookie for current session
+    sendTokenResponse(user, 200, res, 'Password changed successfully');
   } catch (error) {
     next(error);
   }
@@ -364,6 +426,9 @@ const deleteAccount = async (req, res, next) => {
       });
     }
 
+    // Invalidate tokens immediately
+    await User.updateOne({ _id: userId }, { $inc: { tokenVersion: 1 } });
+
     // Cascade deletion of all financial records
     await Promise.all([
       Expense.deleteMany({ userId }),
@@ -377,11 +442,16 @@ const deleteAccount = async (req, res, next) => {
     ]);
 
     // Clear session cookie
+    const isProduction = process.env.NODE_ENV === 'production';
+    const cookieSameSite = process.env.COOKIE_SAMESITE || (isProduction ? 'lax' : 'lax');
+    const cookieSecure = process.env.COOKIE_SECURE === 'true' || isProduction;
+
     res.cookie('token', 'none', {
-      expires: new Date(Date.now() + 5 * 1000),
+      expires: new Date(Date.now() + 1000),
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+      secure: cookieSecure,
+      sameSite: cookieSameSite,
+      path: '/',
     });
 
     res.status(200).json({
@@ -397,6 +467,7 @@ module.exports = {
   register,
   login,
   logout,
+  logoutAll,
   getMe,
   updateProfile,
   updateOpeningBalance,

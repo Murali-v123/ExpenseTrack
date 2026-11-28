@@ -3,6 +3,7 @@ const {
   register,
   login,
   logout,
+  logoutAll,
   getMe,
   updateProfile,
   updateOpeningBalance,
@@ -11,12 +12,14 @@ const {
   deleteAccount,
 } = require('../controllers/authController');
 const { protect } = require('../middleware/auth');
+const { authLimiter } = require('../middleware/rateLimiter');
 
 const router = express.Router();
 
-router.post('/register', register);
-router.post('/login', login);
+router.post('/register', authLimiter, register);
+router.post('/login', authLimiter, login);
 router.post('/logout', logout);
+router.post('/logout-all', protect, logoutAll);
 router.get('/me', protect, getMe);
 router.put('/profile', protect, updateProfile);
 router.put('/opening-balance', protect, updateOpeningBalance);

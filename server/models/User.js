@@ -21,13 +21,22 @@ const userSchema = new mongoose.Schema(
     passwordHash: {
       type: String,
       required: [true, 'Password is required'],
-      minlength: [6, 'Password must be at least 6 characters'],
     },
     currency: {
       type: String,
       default: 'INR',
       trim: true,
       uppercase: true,
+    },
+    timezone: {
+      type: String,
+      default: 'Asia/Kolkata',
+      trim: true,
+    },
+    tokenVersion: {
+      type: Number,
+      default: 0,
+      required: true,
     },
     openingBalance: {
       type: Number,
@@ -52,7 +61,7 @@ const userSchema = new mongoose.Schema(
         default: false,
       },
     },
-    // Optional reminders
+    // Reminders: server is single source of truth
     reminders: {
       dailyExpense: {
         enabled: { type: Boolean, default: false },
@@ -93,7 +102,7 @@ userSchema.methods.matchPassword = async function (enteredPassword) {
   return await bcrypt.compare(enteredPassword, this.passwordHash);
 };
 
-// Safe JSON serialization
+// Safe JSON serialization (never expose passwordHash or internal tokenVersion)
 userSchema.methods.toJSON = function () {
   const user = this.toObject();
   delete user.passwordHash;

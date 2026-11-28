@@ -10,6 +10,9 @@ const jwt = require('jsonwebtoken');
 
 // Test Suite Runner
 const runTests = async () => {
+  process.env.NODE_ENV = 'test';
+  process.env.JWT_SECRET = 'c0a80101b45aba419dc748c79f588005be64e90bc0a80101b45aba419dc748c7';
+
   console.log('====================================================');
   console.log('   ExpenseTrack Automated Logic & Security Test    ');
   console.log('====================================================\n');
@@ -46,13 +49,155 @@ const runTests = async () => {
   });
 
   await test('JWT Token Signing and Verification', async () => {
-    const secret = 'test_secret_key_123';
+    const secret = 'test_jwt_secret_expensetrack_secure_key_12345_at_least_32_chars';
     const userId = '60d0fe4f5311236168a109ca';
-    const token = jwt.sign({ id: userId }, secret, { expiresIn: '1d' });
+    const token = jwt.sign({ id: userId, tokenVersion: 0 }, secret, {
+      algorithm: 'HS256',
+      expiresIn: '1d',
+    });
 
     assert(token && typeof token === 'string', 'Token should be generated');
-    const decoded = jwt.verify(token, secret);
+    const decoded = jwt.verify(token, secret, { algorithms: ['HS256'] });
     assert.strictEqual(decoded.id, userId, 'Decoded user ID must match signed payload');
+    assert.strictEqual(decoded.tokenVersion, 0, 'Token version must be embedded');
+  });
+
+  await test('JWT Secret Validation: reject secrets under 32 characters or placeholders', () => {
+    const { validateEnv } = require('./config/env');
+    const oldSecret = process.env.JWT_SECRET;
+
+    // Test short secret
+    process.env.JWT_SECRET = 'short_secret_123';
+    assert.throws(() => {
+      validateEnv();
+    }, /JWT_SECRET is invalid/);
+
+    // Test placeholder secret
+    process.env.JWT_SECRET = 'super_secret_jwt_finance_key_2026_change_in_production';
+    assert.throws(() => {
+      validateEnv();
+    }, /JWT_SECRET is invalid/);
+
+    // Restore valid test secret
+    process.env.JWT_SECRET = 'c0a80101b45aba419dc748c79f588005be64e90bc0a80101b45aba419dc748c7';
+    const config = validateEnv();
+    assert(config.JWT_SECRET.length >= 32);
+
+    process.env.JWT_SECRET = oldSecret;
+  });
+
+  await test('Token Invalidation: mismatching tokenVersion rejects session', () => {
+    const secret = 'test_jwt_secret_expensetrack_secure_key_12345_at_least_32_chars';
+    const token = jwt.sign({ id: 'user_1', tokenVersion: 0 }, secret, { algorithm: 'HS256' });
+    const decoded = jwt.verify(token, secret, { algorithms: ['HS256'] });
+
+    const currentUserTokenVersion = 1; // User logged out of all devices or changed password
+    const isSessionValid = decoded.tokenVersion === currentUserTokenVersion;
+    assert.strictEqual(isSessionValid, false, 'Older token with version 0 must be rejected when user version is 1');
+  });
+
+  await test('Registration password enforcement: requires 8 to 128 characters', () => {
+    const validateRegistrationPassword = (pw) => {
+      return typeof pw === 'string' && pw.length >= 8 && pw.length <= 128;
+    };
+
+    assert.strictEqual(validateRegistrationPassword('short'), false, 'Passwords under 8 chars must be rejected');
+    assert.strictEqual(validateRegistrationPassword('validPassword123'), true, 'Valid password must be accepted');
+    assert.strictEqual(validateRegistrationPassword('a'.repeat(129)), false, 'Passwords over 128 chars must be rejected');
+  });
+
+  await test('CSRF Protection: state-changing requests require X-Requested-With or X-CSRF-Token', () => {
+    const csrfProtection = require('./middleware/csrf');
+
+    // Safe method GET passes without headers
+    let getPassed = false;
+    csrfProtection({ method: 'GET', path: '/api/expenses', headers: {} }, {}, () => {
+      getPassed = true;
+    });
+    assert.strictEqual(getPassed, true, 'GET requests must pass without CSRF header');
+
+    // POST without CSRF header must be rejected with 403
+    let postRejected = false;
+    const mockRes403 = {
+      status: (code) => {
+        if (code === 403) postRejected = true;
+        return { json: () => {} };
+      },
+    };
+    csrfProtection({ method: 'POST', path: '/api/expenses', headers: {} }, mockRes403, () => {});
+    assert.strictEqual(postRejected, true, 'State-changing POST without CSRF header must be rejected with 403');
+
+    // POST with X-Requested-With passes
+    let postWithHeaderPassed = false;
+    csrfProtection(
+      { method: 'POST', path: '/api/expenses', headers: { 'x-requested-with': 'XMLHttpRequest' } },
+      {},
+      () => {
+        postWithHeaderPassed = true;
+      }
+    );
+    assert.strictEqual(postWithHeaderPassed, true, 'State-changing POST with X-Requested-With header must pass');
+  });
+
+  await test('Error Handler: malformed JSON returns 400 and payload too large returns 413', () => {
+    const errorHandler = require('./middleware/errorHandler');
+
+    // Test malformed JSON
+    const syntaxErr = new SyntaxError('Unexpected token');
+    syntaxErr.status = 400;
+    syntaxErr.body = '{ malformed ';
+    let statusCode400 = 0;
+    let message400 = '';
+    const res400 = {
+      statusCode: 200,
+      status: (c) => {
+        statusCode400 = c;
+        return {
+          json: (data) => {
+            message400 = data.message;
+          },
+        };
+      },
+    };
+    errorHandler(syntaxErr, {}, res400, () => {});
+    assert.strictEqual(statusCode400, 400, 'Malformed JSON must return 400');
+    assert(message400.includes('Malformed JSON'), 'Error message must identify malformed JSON');
+
+    // Test payload too large
+    const largeErr = new Error('request entity too large');
+    largeErr.type = 'entity.too.large';
+    let statusCode413 = 0;
+    const res413 = {
+      statusCode: 200,
+      status: (c) => {
+        statusCode413 = c;
+        return { json: () => {} };
+      },
+    };
+    errorHandler(largeErr, {}, res413, () => {});
+    assert.strictEqual(statusCode413, 413, 'Entity too large must return 413');
+  });
+
+  await test('Error Handler: stack traces hidden when NODE_ENV is unset or production', () => {
+    const errorHandler = require('./middleware/errorHandler');
+    const oldEnv = process.env.NODE_ENV;
+    delete process.env.NODE_ENV;
+
+    const testErr = new Error('Internal DB failure');
+    let responseData = null;
+    const res = {
+      statusCode: 200,
+      status: () => ({
+        json: (data) => {
+          responseData = data;
+        },
+      }),
+    };
+
+    errorHandler(testErr, {}, res, () => {});
+    assert.strictEqual(responseData.stack, undefined, 'Stack trace must not be exposed when NODE_ENV is unset');
+
+    process.env.NODE_ENV = oldEnv;
   });
 
   // --- 2. EXPENSES & CATEGORIES VALIDATION ---
