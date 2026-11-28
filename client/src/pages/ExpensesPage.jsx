@@ -25,6 +25,8 @@ import StatCard from '../components/common/StatCard';
 import Modal from '../components/common/Modal';
 import EmptyState from '../components/common/EmptyState';
 import AlertBanner from '../components/common/AlertBanner';
+import ExpenseFilterBar from '../components/expenses/ExpenseFilterBar';
+import ExpenseTable from '../components/expenses/ExpenseTable';
 
 const PAYMENT_METHODS = [
   'Cash',
@@ -371,73 +373,20 @@ const ExpensesPage = () => {
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="p-3.5 sm:p-4 rounded-xl bg-[#1a1a1a] border border-[#262626] space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-          {/* Search */}
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 text-[#6b7280] absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              placeholder="Search expenses..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder-[#6b7280] focus:outline-none focus:border-[#10b981] transition-colors"
-            />
-          </div>
-
-          {/* Category Filter */}
-          <div>
-            <select
-              value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-2.5 py-1.5 text-xs text-[#f5f5f5] focus:outline-none focus:border-[#10b981] cursor-pointer"
-            >
-              <option value="All" className="bg-[#1a1a1a]">All Categories</option>
-              {expenseCategories.map((cat) => (
-                <option key={cat} value={cat} className="bg-[#1a1a1a]">
-                  {cat}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Payment Method Filter */}
-          <div>
-            <select
-              value={selectedPaymentMethod}
-              onChange={(e) => setSelectedPaymentMethod(e.target.value)}
-              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-2.5 py-1.5 text-xs text-[#f5f5f5] focus:outline-none focus:border-[#10b981] cursor-pointer"
-            >
-              <option value="All" className="bg-[#1a1a1a]">All Payment Methods</option>
-              {PAYMENT_METHODS.map((pm) => (
-                <option key={pm} value={pm} className="bg-[#1a1a1a]">
-                  {pm}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Sort By */}
-          <div className="flex gap-2">
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              className="flex-1 bg-[#141414] border border-[#7a7a7a] rounded-lg px-2.5 py-1.5 text-xs text-[#f5f5f5] focus:outline-none focus:border-[#10b981] cursor-pointer"
-            >
-              <option value="date" className="bg-[#1a1a1a]">Date</option>
-              <option value="amount" className="bg-[#1a1a1a]">Amount</option>
-              <option value="title" className="bg-[#1a1a1a]">Title</option>
-            </select>
-            <button
-              onClick={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}
-              className="px-2.5 py-1.5 rounded-lg bg-[#141414] border border-[#2e2e2e] text-[#9ca3af] hover:text-white transition-colors"
-              title="Toggle sort direction"
-            >
-              <ArrowUpDown className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-      </div>
+      <ExpenseFilterBar
+        search={search}
+        setSearch={setSearch}
+        selectedCategory={selectedCategory}
+        setSelectedCategory={setSelectedCategory}
+        expenseCategories={expenseCategories}
+        selectedPaymentMethod={selectedPaymentMethod}
+        setSelectedPaymentMethod={setSelectedPaymentMethod}
+        paymentMethods={PAYMENT_METHODS}
+        sortBy={sortBy}
+        setSortBy={setSortBy}
+        sortOrder={sortOrder}
+        setSortOrder={setSortOrder}
+      />
 
       {/* Expenses Table (Desktop) / Cards (Mobile) */}
       <div className="rounded-xl bg-[#1a1a1a] border border-[#262626] shadow-sm overflow-hidden">
@@ -458,110 +407,14 @@ const ExpensesPage = () => {
             onAction={handleOpenAddModal}
           />
         ) : (
-          <>
-            {/* Desktop Table View */}
-            <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-[#141414] text-[#808080] font-semibold border-b border-[#262626]">
-                  <tr>
-                    <th className="py-3 px-5">Title & Notes</th>
-                    <th className="py-3 px-4">Category</th>
-                    <th className="py-3 px-4">Payment Method</th>
-                    <th className="py-3 px-4">Date</th>
-                    <th className="py-3 px-5 text-right">Amount</th>
-                    <th className="py-3 px-5 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#262626]">
-                  {expenses.map((exp) => (
-                    <tr key={exp._id} className="hover:bg-[#141414] transition-colors">
-                      <td className="py-3 px-5">
-                        <div className="font-semibold text-white text-xs sm:text-sm">{exp.title}</div>
-                        {exp.notes && (
-                          <div className="text-[#808080] text-[11px] truncate max-w-xs mt-0.5">
-                            {exp.notes}
-                          </div>
-                        )}
-                      </td>
-                      <td className="py-3 px-4">
-                        <span className="inline-block px-2 py-0.5 rounded text-[10px] font-medium bg-[#141414] text-[#9ca3af] border border-[#2e2e2e]">
-                          {exp.category}
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 text-[#9ca3af]">{exp.paymentMethod}</td>
-                      <td className="py-3 px-4 text-[#808080]">{formatDate(exp.date)}</td>
-                      <td className="py-3 px-5 text-right font-bold text-[#ef4444] text-xs sm:text-sm">
-                        -{formatMoney(exp.amount, currency)}
-                      </td>
-                      <td className="py-3 px-5 text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <button
-                            onClick={() => handleOpenEditModal(exp)}
-                            className="p-1 rounded text-[#808080] hover:text-white hover:bg-[#222222] transition-colors"
-                            title="Edit"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            onClick={() => handleDeleteExpense(exp._id)}
-                            disabled={isDeleting === exp._id}
-                            className="p-1 rounded text-[#808080] hover:text-[#ef4444] hover:bg-[#ef4444]/10 transition-colors"
-                            title="Delete"
-                          >
-                            {isDeleting === exp._id ? (
-                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            ) : (
-                              <Trash2 className="w-3.5 h-3.5" />
-                            )}
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Mobile Card View */}
-            <div className="md:hidden divide-y divide-[#262626] p-2">
-              {expenses.map((exp) => (
-                <div key={exp._id} className="p-3 space-y-1.5">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <h4 className="text-xs sm:text-sm font-semibold text-white">{exp.title}</h4>
-                      <p className="text-[11px] text-[#808080]">
-                        {formatDate(exp.date)} • {exp.paymentMethod}
-                      </p>
-                    </div>
-                    <span className="text-xs sm:text-sm font-bold text-[#ef4444]">
-                      -{formatMoney(exp.amount, currency)}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between pt-1">
-                    <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#141414] text-[#9ca3af] border border-[#2e2e2e]">
-                      {exp.category}
-                    </span>
-
-                    <div className="flex items-center gap-1">
-                      <button
-                        onClick={() => handleOpenEditModal(exp)}
-                        className="p-1 rounded text-[#808080] hover:text-white bg-[#141414]"
-                      >
-                        <Edit2 className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        onClick={() => handleDeleteExpense(exp._id)}
-                        className="p-1 rounded text-[#808080] hover:text-[#ef4444] bg-[#141414]"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </>
+          <ExpenseTable
+            expenses={expenses}
+            currency={currency}
+            formatMoney={formatMoney}
+            onEdit={handleOpenEditModal}
+            onDelete={handleDeleteExpense}
+            isDeleting={isDeleting}
+          />
         )}
       </div>
 

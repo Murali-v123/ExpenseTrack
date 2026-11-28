@@ -6,8 +6,6 @@ import {
   TrendingUp,
   PiggyBank,
   Plus,
-  ArrowUpRight,
-  ArrowDownLeft,
   ChevronRight,
   Sparkles,
   Loader2,
@@ -16,26 +14,19 @@ import {
   EyeOff,
   SlidersHorizontal,
   Lightbulb,
-  Edit2,
 } from 'lucide-react';
-import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-} from 'recharts';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { usePrivacy } from '../context/PrivacyContext';
 import { useToast } from '../context/ToastContext';
-import { formatDate } from '../utils/currency';
 import MonthSelector from '../components/common/MonthSelector';
 import StatCard from '../components/common/StatCard';
 import AlertBanner from '../components/common/AlertBanner';
 import QuickAddModal from '../components/QuickAddModal';
 import Modal from '../components/common/Modal';
+import SpendingTrendsChart from '../components/dashboard/SpendingTrendsChart';
+import RecentActivityList from '../components/dashboard/RecentActivityList';
+import DashboardCustomizeModal from '../components/dashboard/DashboardCustomizeModal';
 
 const DEFAULT_PREFS = {
   visibleCards: ['availableBalance', 'totalSavings', 'monthlyIncome', 'monthlyExpenses'],
@@ -338,82 +329,13 @@ const DashboardPage = () => {
       {(prefs.visibleSections.trends || prefs.visibleSections.categories) && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           {prefs.visibleSections.trends && (
-            <div className={`${prefs.visibleSections.categories ? 'lg:col-span-2' : 'lg:col-span-3'} p-4 sm:p-5 rounded-xl bg-[#1a1a1a] border border-[#262626] shadow-sm`}>
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <h3 className="text-sm font-bold text-white tracking-tight">Spending & Income Trend</h3>
-                  <p className="text-xs text-[#808080]">Past 6 months comparison</p>
-                </div>
-                <div className="flex items-center gap-3.5 text-xs">
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#22c55e]" />
-                    <span className="text-[#9ca3af]">Income</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#ef4444]" />
-                    <span className="text-[#9ca3af]">Expense</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="h-60 sm:h-64 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={trends} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="incomeGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#22c55e" stopOpacity={0.25} />
-                        <stop offset="95%" stopColor="#22c55e" stopOpacity={0} />
-                      </linearGradient>
-                      <linearGradient id="expenseGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#ef4444" stopOpacity={0.2} />
-                        <stop offset="95%" stopColor="#ef4444" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <XAxis dataKey="monthName" stroke="#525252" fontSize={11} tickLine={false} />
-                    <YAxis
-                      stroke="#525252"
-                      fontSize={11}
-                      tickLine={false}
-                      tickFormatter={(val) => (privacyMode ? '•••' : val >= 1000 ? `${val / 1000}k` : val)}
-                    />
-                    <Tooltip
-                      content={({ active, payload }) => {
-                        if (active && payload && payload.length) {
-                          return (
-                            <div className="bg-[#141414] border border-[#2e2e2e] p-2.5 rounded-lg shadow-lg text-xs space-y-1">
-                              <p className="font-semibold text-white">{payload[0]?.payload?.monthName}</p>
-                              <p className="text-[#22c55e]">
-                                Income: {formatMoney(payload[0]?.value, currency)}
-                              </p>
-                              <p className="text-[#ef4444]">
-                                Expense: {formatMoney(payload[1]?.value, currency)}
-                              </p>
-                            </div>
-                          );
-                        }
-                        return null;
-                      }}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="income"
-                      stroke="#22c55e"
-                      strokeWidth={1.5}
-                      fillOpacity={1}
-                      fill="url(#incomeGrad)"
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="expense"
-                      stroke="#ef4444"
-                      strokeWidth={1.5}
-                      fillOpacity={1}
-                      fill="url(#expenseGrad)"
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
+            <SpendingTrendsChart
+              trends={trends}
+              privacyMode={privacyMode}
+              formatMoney={formatMoney}
+              currency={currency}
+              isColSpan2={!!prefs.visibleSections.categories}
+            />
           )}
 
           {prefs.visibleSections.categories && (
@@ -559,86 +481,11 @@ const DashboardPage = () => {
 
       {/* Recent Transactions List */}
       {prefs.visibleSections.recent && (
-        <div className="p-4 sm:p-5 rounded-xl bg-[#1a1a1a] border border-[#262626] shadow-sm">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-sm font-bold text-white tracking-tight">Recent Activity</h3>
-              <p className="text-xs text-[#808080]">Latest income, expenses, and savings records</p>
-            </div>
-            <Link
-              to="/search"
-              className="text-xs font-medium px-2.5 py-1 rounded-lg bg-[#141414] hover:bg-[#222222] border border-[#2a2a2a] text-[#9ca3af] transition-colors"
-            >
-              Search All
-            </Link>
-          </div>
-
-          {recent.length === 0 ? (
-            <div className="p-6 text-center text-[#808080] text-xs">
-              No transactions recorded yet. Record your income, expenses, or savings above.
-            </div>
-          ) : (
-            <div className="divide-y divide-[#262626]">
-              {recent.map((item) => {
-                const isIncome = item.type === 'income';
-                const isExpense = item.type === 'expense';
-                const isSavingsDeposit = item.type === 'savings' && item.savingsType === 'deposit';
-
-                return (
-                  <div
-                    key={`${item.type}-${item._id}`}
-                    className="py-3 flex items-center justify-between hover:bg-[#141414] px-2 rounded-lg transition-colors"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div
-                        className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                          isIncome
-                            ? 'bg-[#142318] text-[#22c55e] border border-[#22c55e]/20'
-                            : isExpense
-                            ? 'bg-[#291414] text-[#ef4444] border border-[#ef4444]/20'
-                            : isSavingsDeposit
-                            ? 'bg-[#141d2e] text-[#3b82f6] border border-[#3b82f6]/20'
-                            : 'bg-[#261f14] text-[#f59e0b] border border-[#f59e0b]/20'
-                        }`}
-                      >
-                        {isIncome ? (
-                          <ArrowDownLeft className="w-3.5 h-3.5" />
-                        ) : isExpense ? (
-                          <ArrowUpRight className="w-3.5 h-3.5" />
-                        ) : (
-                          <PiggyBank className="w-3.5 h-3.5" />
-                        )}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-xs sm:text-sm font-semibold text-white truncate">{item.title}</p>
-                        <p className="text-[11px] text-[#808080]">
-                          {item.category} • {formatDate(item.date)}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="text-right shrink-0">
-                      <span
-                        className={`text-xs sm:text-sm font-bold ${
-                          isIncome
-                            ? 'text-[#22c55e]'
-                            : isExpense
-                            ? 'text-[#ef4444]'
-                            : isSavingsDeposit
-                            ? 'text-[#3b82f6]'
-                            : 'text-[#f59e0b]'
-                        }`}
-                      >
-                        {isIncome ? '+' : isExpense ? '-' : isSavingsDeposit ? '+ ' : '- '}
-                        {formatMoney(item.amount, currency)}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        <RecentActivityList
+          recent={recent}
+          currency={currency}
+          formatMoney={formatMoney}
+        />
       )}
 
       {/* Quick Add Modal */}
@@ -649,84 +496,14 @@ const DashboardPage = () => {
       />
 
       {/* Dashboard Customization Modal */}
-      <Modal
+      <DashboardCustomizeModal
         isOpen={isCustomizeOpen}
         onClose={() => setIsCustomizeOpen(false)}
-        title="Customize Dashboard"
-        subtitle="Select which summary telemetry cards and analytical widgets appear"
-      >
-        <div className="space-y-4">
-          <div>
-            <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#808080] mb-2">
-              Summary Cards
-            </h4>
-            <div className="space-y-1.5">
-              {[
-                { id: 'availableBalance', label: 'Available Balance (Monthly Income − Expenses)' },
-                { id: 'totalSavings', label: 'Total Savings (Independent Vault Balance)' },
-                { id: 'monthlyIncome', label: 'Monthly Income (Selected month)' },
-                { id: 'monthlyExpenses', label: 'Monthly Expenses (Selected month)' },
-              ].map((card) => (
-                <label
-                  key={card.id}
-                  className="flex items-center justify-between p-2.5 rounded-lg bg-[#141414] border border-[#262626] cursor-pointer"
-                >
-                  <span className="text-xs font-medium text-white">{card.label}</span>
-                  <input
-                    type="checkbox"
-                    checked={prefs.visibleCards.includes(card.id)}
-                    onChange={() => toggleCardPref(card.id)}
-                    className="w-4 h-4 accent-[#10b981] rounded cursor-pointer"
-                  />
-                </label>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#808080] mb-2">
-              Dashboard Sections
-            </h4>
-            <div className="space-y-1.5">
-              {[
-                { id: 'insights', label: 'Financial Telemetry Insights' },
-                { id: 'trends', label: 'Spending & Income Trend Chart' },
-                { id: 'categories', label: 'Category Expense Breakdown' },
-                { id: 'goals', label: 'Optional Savings Goals' },
-                { id: 'recent', label: 'Recent Activity Stream' },
-              ].map((sec) => (
-                <label
-                  key={sec.id}
-                  className="flex items-center justify-between p-2.5 rounded-lg bg-[#141414] border border-[#262626] cursor-pointer"
-                >
-                  <span className="text-xs font-medium text-white">{sec.label}</span>
-                  <input
-                    type="checkbox"
-                    checked={prefs.visibleSections[sec.id]}
-                    onChange={() => toggleSectionPref(sec.id)}
-                    className="w-4 h-4 accent-[#10b981] rounded cursor-pointer"
-                  />
-                </label>
-              ))}
-            </div>
-          </div>
-
-          <div className="pt-2 flex justify-end gap-2">
-            <button
-              onClick={() => setIsCustomizeOpen(false)}
-              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#9ca3af] bg-[#222222]"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={savePreferences}
-              className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] transition-colors"
-            >
-              Save Preferences
-            </button>
-          </div>
-        </div>
-      </Modal>
+        prefs={prefs}
+        toggleCardPref={toggleCardPref}
+        toggleSectionPref={toggleSectionPref}
+        savePreferences={savePreferences}
+      />
 
       {/* Edit Opening Baseline Modal */}
       <Modal
