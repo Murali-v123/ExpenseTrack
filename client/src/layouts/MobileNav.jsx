@@ -44,18 +44,18 @@ export const MobileHeader = () => {
       <div className="flex items-center gap-2.5">
         <div className="w-7 h-7 rounded-md bg-[#1c1c1c] border border-[#333333] flex items-center justify-center p-1">
           <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4">
-            <path d="M4 17L11 6H15L8 17H4Z" fill="#10b981" />
-            <path d="M10 18L17 7H21L14 18H10Z" fill="#10b981" fillOpacity="0.7" />
+            <path d="M4 17L11 6H15L8 17H4Z" fill="var(--color-primary)" />
+            <path d="M10 18L17 7H21L14 18H10Z" fill="var(--color-primary)" fillOpacity="0.7" />
           </svg>
         </div>
         <span className="font-bold text-xs uppercase tracking-wider text-white">
-          Expense<span className="text-[#10b981]">Track</span>
+          Expense<span className="text-[var(--color-primary)]">Track</span>
         </span>
       </div>
 
       <NavLink
         to="/settings"
-        className="w-7 h-7 rounded-md bg-[#10b981]/20 border border-[#10b981]/40 flex items-center justify-center text-[#10b981] font-bold text-xs active:scale-95 transition-transform"
+        className="w-7 h-7 rounded-md bg-[var(--color-primary)]/20 border border-[var(--color-primary)]/40 flex items-center justify-center text-[var(--color-primary)] font-bold text-xs active:scale-95 transition-transform"
       >
         {user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
       </NavLink>
@@ -94,10 +94,10 @@ export const MobileBottomNav = () => {
         }`}
       >
         <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#262626]">
-          <span className="text-[11px] font-semibold text-[#808080] uppercase tracking-wider">Extended Tools</span>
+          <span className="text-[11px] font-semibold text-[var(--color-text-muted)] uppercase tracking-wider">Extended Tools</span>
           <button
             onClick={() => setMoreOpen(false)}
-            className="p-1 text-[#808080] hover:text-white transition-colors"
+            className="p-1 text-[var(--color-text-muted)] hover:text-white transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -113,11 +113,11 @@ export const MobileBottomNav = () => {
                 to={item.path}
                 className={`flex flex-col items-center justify-center p-3 rounded-lg text-xs font-medium transition-colors ${
                   active
-                    ? 'bg-[#1c1c1c] text-white border border-[#10b981]/40'
-                    : 'text-[#9ca3af] hover:text-white bg-[#171717] border border-[#262626]'
+                    ? 'bg-[#1c1c1c] text-white border border-[var(--color-primary)]/40'
+                    : 'text-[var(--color-text-muted)] hover:text-white bg-[#171717] border border-[#262626]'
                 }`}
               >
-                <Icon className={`w-4 h-4 mb-1.5 ${active ? 'text-[#10b981]' : 'text-[#808080]'}`} />
+                <Icon className={`w-4 h-4 mb-1.5 ${active ? 'text-[var(--color-primary)]' : 'text-[var(--color-text-muted)]'}`} />
                 <span className="text-[11px]">{item.name}</span>
               </NavLink>
             );
@@ -136,7 +136,7 @@ export const MobileBottomNav = () => {
               end={item.path === '/'}
               className={({ isActive }) =>
                 `flex flex-col items-center justify-center flex-1 h-full py-1 text-[10px] font-medium transition-colors ${
-                  isActive ? 'text-white' : 'text-[#808080] hover:text-[#9ca3af]'
+                  isActive ? 'text-white' : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-muted)]'
                 }`
               }
             >
@@ -144,11 +144,11 @@ export const MobileBottomNav = () => {
                 <>
                   <Icon
                     className={`w-4 h-4 mb-0.5 ${
-                      isActive ? 'text-[#10b981]' : 'text-[#6b7280]'
+                      isActive ? 'text-[var(--color-primary)]' : 'text-[#6b7280]'
                     }`}
                   />
                   <span>{item.name}</span>
-                  {isActive && <span className="w-1 h-1 rounded-full bg-[#10b981] mt-0.5" />}
+                  {isActive && <span className="w-1 h-1 rounded-full bg-[var(--color-primary)] mt-0.5" />}
                 </>
               )}
             </NavLink>
@@ -159,16 +159,16 @@ export const MobileBottomNav = () => {
         <button
           onClick={() => setMoreOpen(!moreOpen)}
           className={`flex flex-col items-center justify-center flex-1 h-full py-1 text-[10px] font-medium transition-colors ${
-            isMoreActive || moreOpen ? 'text-white' : 'text-[#808080] hover:text-[#9ca3af]'
+            isMoreActive || moreOpen ? 'text-white' : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-muted)]'
           }`}
         >
           <MoreHorizontal
             className={`w-4 h-4 mb-0.5 ${
-              isMoreActive || moreOpen ? 'text-[#10b981]' : 'text-[#6b7280]'
+              isMoreActive || moreOpen ? 'text-[var(--color-primary)]' : 'text-[#6b7280]'
             }`}
           />
           <span>More</span>
-          {isMoreActive && <span className="w-1 h-1 rounded-full bg-[#10b981] mt-0.5" />}
+          {isMoreActive && <span className="w-1 h-1 rounded-full bg-[var(--color-primary)] mt-0.5" />}
         </button>
       </nav>
     </>

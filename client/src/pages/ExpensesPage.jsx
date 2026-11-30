@@ -250,7 +250,7 @@ const ExpensesPage = () => {
           <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
             Expenses
           </h1>
-          <p className="text-xs text-[#9ca3af] mt-0.5">
+          <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
             Manage your daily outgoings, categories and monthly limits
           </p>
         </div>
@@ -263,7 +263,7 @@ const ExpensesPage = () => {
           />
           <button
             onClick={handleOpenAddModal}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] font-semibold text-xs tracking-wide transition-colors active:scale-95 shadow-sm"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-primary-text)] font-semibold text-xs tracking-wide transition-colors active:scale-95 shadow-sm"
           >
             <Plus className="w-4 h-4" />
             <span>Add Expense</span>
@@ -292,17 +292,17 @@ const ExpensesPage = () => {
       )}
 
       {/* Budget Progress Card */}
-      <div className="p-4 sm:p-5 rounded-xl bg-[#1a1a1a] border border-[#262626] shadow-sm">
+      <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
           <div>
-            <span className="text-[11px] font-semibold text-[#808080] uppercase tracking-wider">
+            <span className="text-[11px] font-semibold text-[var(--color-text-muted)] uppercase tracking-wider">
               Monthly Budget Progress
             </span>
             <div className="flex items-baseline gap-2 mt-1">
               <span className="text-xl sm:text-2xl font-bold text-white">
                 {formatMoney(summary?.totalSpent || 0, currency)}
               </span>
-              <span className="text-xs text-[#808080]">
+              <span className="text-xs text-[var(--color-text-muted)]">
                 of {summary?.budget > 0 ? formatMoney(summary.budget, currency) : 'No limit set'}
               </span>
             </div>
@@ -312,9 +312,9 @@ const ExpensesPage = () => {
             <span
               className={`text-xs font-bold px-2 py-0.5 rounded ${
                 summary?.isOverBudget
-                  ? 'bg-[#291414] text-[#ef4444] border border-[#ef4444]/30'
+                  ? 'bg-[#291414] text-[var(--color-expense)] border border-[var(--color-expense)]/30'
                   : summary?.isNearBudget
-                  ? 'bg-[#261f14] text-[#f59e0b] border border-[#f59e0b]/30'
+                  ? 'bg-[#261f14] text-[var(--color-warning)] border border-[var(--color-warning)]/30'
                   : 'bg-[#142318] text-[#22c55e] border border-[#22c55e]/30'
               }`}
             >
@@ -322,7 +322,7 @@ const ExpensesPage = () => {
             </span>
             <button
               onClick={() => setIsBudgetModalOpen(true)}
-              className="text-xs font-semibold text-[#9ca3af] hover:text-white px-2.5 py-1 rounded-lg bg-[#141414] hover:bg-[#222222] transition-colors border border-[#2e2e2e]"
+              className="text-xs font-semibold text-[var(--color-text-muted)] hover:text-white px-2.5 py-1 rounded-lg bg-[var(--color-bg)] hover:bg-[var(--color-surface-2)] transition-colors border border-[#2e2e2e]"
             >
               {summary?.budget > 0 ? 'Edit Limit' : 'Set Limit'}
             </button>
@@ -334,9 +334,9 @@ const ExpensesPage = () => {
             <div
               className={`h-full rounded-full transition-all duration-300 ${
                 summary.isOverBudget
-                  ? 'bg-[#ef4444]'
+                  ? 'bg-[var(--color-expense)]'
                   : summary.isNearBudget
-                  ? 'bg-[#f59e0b]'
+                  ? 'bg-[var(--color-warning)]'
                   : 'bg-[#22c55e]'
               }`}
               style={{ width: `${Math.min(100, summary.budgetUsagePercent)}%` }}
@@ -389,10 +389,10 @@ const ExpensesPage = () => {
       />
 
       {/* Expenses Table (Desktop) / Cards (Mobile) */}
-      <div className="rounded-xl bg-[#1a1a1a] border border-[#262626] shadow-sm overflow-hidden">
+      <div className="rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm overflow-hidden">
         {loading && expenses.length === 0 ? (
-          <div className="p-10 flex justify-center text-[#808080]">
-            <Loader2 className="w-6 h-6 text-[#10b981] animate-spin" />
+          <div className="p-10 flex justify-center text-[var(--color-text-muted)]">
+            <Loader2 className="w-6 h-6 text-[var(--color-primary)] animate-spin" />
           </div>
         ) : expenses.length === 0 ? (
           <EmptyState
@@ -426,14 +426,14 @@ const ExpensesPage = () => {
         subtitle="Record your spending details"
       >
         {formError && (
-          <div className="mb-4 p-2.5 rounded-lg bg-[#241414] border border-[#ef4444]/30 text-[#ef4444] text-xs">
+          <div className="mb-4 p-2.5 rounded-lg bg-[#241414] border border-[var(--color-expense)]/30 text-[var(--color-expense)] text-xs">
             {formError}
           </div>
         )}
 
         <form onSubmit={handleSubmitExpense} className="space-y-3.5">
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
               Title
             </label>
             <input
@@ -442,13 +442,13 @@ const ExpensesPage = () => {
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
               placeholder="e.g. Dinner, Groceries, Electricity bill"
               required
-              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
+              className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)]"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
                 Amount ({currency})
               </label>
               <input
@@ -459,12 +459,12 @@ const ExpensesPage = () => {
                 onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
                 placeholder="0.00"
                 required
-                className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
+                className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)]"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
                 Date
               </label>
               <input
@@ -472,23 +472,23 @@ const ExpensesPage = () => {
                 value={formData.date}
                 onChange={(e) => setFormData({ ...formData, date: e.target.value })}
                 required
-                className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
+                className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)]"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
                 Category
               </label>
               <select
                 value={formData.category}
                 onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981] cursor-pointer"
+                className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)] cursor-pointer"
               >
                 {expenseCategories.map((cat) => (
-                  <option key={cat} value={cat} className="bg-[#1a1a1a]">
+                  <option key={cat} value={cat} className="bg-[var(--color-surface)]">
                     {cat}
                   </option>
                 ))}
@@ -496,16 +496,16 @@ const ExpensesPage = () => {
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
                 Payment Method
               </label>
               <select
                 value={formData.paymentMethod}
                 onChange={(e) => setFormData({ ...formData, paymentMethod: e.target.value })}
-                className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981] cursor-pointer"
+                className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)] cursor-pointer"
               >
                 {PAYMENT_METHODS.map((pm) => (
-                  <option key={pm} value={pm} className="bg-[#1a1a1a]">
+                  <option key={pm} value={pm} className="bg-[var(--color-surface)]">
                     {pm}
                   </option>
                 ))}
@@ -514,7 +514,7 @@ const ExpensesPage = () => {
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
               Notes (Optional)
             </label>
             <textarea
@@ -522,7 +522,7 @@ const ExpensesPage = () => {
               value={formData.notes}
               onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
               placeholder="Any additional context..."
-              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981] resize-none"
+              className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)] resize-none"
             />
           </div>
 
@@ -530,14 +530,14 @@ const ExpensesPage = () => {
             <button
               type="button"
               onClick={() => setIsModalOpen(false)}
-              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#9ca3af] bg-[#222222]"
+              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[var(--color-text-muted)] bg-[var(--color-surface-2)]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={formSubmitting}
-              className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] transition-colors"
+              className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-primary-text)] transition-colors"
             >
               {formSubmitting ? 'Saving...' : editingExpense ? 'Update Expense' : 'Add Expense'}
             </button>
@@ -554,7 +554,7 @@ const ExpensesPage = () => {
       >
         <form onSubmit={handleSaveBudget} className="space-y-3.5">
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
               Monthly Limit Amount ({currency})
             </label>
             <input
@@ -565,9 +565,9 @@ const ExpensesPage = () => {
               onChange={(e) => setBudgetInput(e.target.value)}
               placeholder="e.g. 50000"
               required
-              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
+              className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)]"
             />
-            <p className="text-[11px] text-[#808080] mt-1.5">
+            <p className="text-[11px] text-[var(--color-text-muted)] mt-1.5">
               Automated notifications alert you when spending approaches or exceeds this amount.
             </p>
           </div>
@@ -576,13 +576,13 @@ const ExpensesPage = () => {
             <button
               type="button"
               onClick={() => setIsBudgetModalOpen(false)}
-              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#9ca3af] bg-[#222222]"
+              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[var(--color-text-muted)] bg-[var(--color-surface-2)]"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] transition-colors"
+              className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-primary-text)] transition-colors"
             >
               Save Limit
             </button>

@@ -35,10 +35,10 @@ const MonthSelector = ({ month, year, onChange }) => {
   const years = Array.from({ length: 7 }, (_, i) => currentYear - 3 + i);
 
   return (
-    <div className="flex items-center gap-1 bg-[#1a1a1a] border border-[#2a2a2a] rounded-lg p-1 shadow-sm">
+    <div className="flex items-center gap-1 bg-[var(--color-surface)] border border-[#2a2a2a] rounded-lg p-1 shadow-sm">
       <button
         onClick={handlePrev}
-        className="p-1 rounded text-[#9ca3af] hover:text-white hover:bg-[#262626] transition-colors"
+        className="p-1 rounded text-[var(--color-text-muted)] hover:text-white hover:bg-[#262626] transition-colors"
         title="Previous Month"
         aria-label="Previous Month"
       >
@@ -46,14 +46,14 @@ const MonthSelector = ({ month, year, onChange }) => {
       </button>
 
       <div className="flex items-center gap-1.5 px-2">
-        <Calendar className="w-3.5 h-3.5 text-[#10b981] hidden sm:block" />
+        <Calendar className="w-3.5 h-3.5 text-[var(--color-primary)] hidden sm:block" />
         <select
           value={month}
           onChange={handleMonthChange}
-          className="bg-transparent text-xs font-semibold text-[#f5f5f5] focus:outline-none cursor-pointer py-1"
+          className="bg-transparent text-xs font-semibold text-[var(--color-text)] focus:outline-none cursor-pointer py-1"
         >
           {MONTH_NAMES.map((name, idx) => (
-            <option key={name} value={idx + 1} className="bg-[#1a1a1a] text-[#f5f5f5]">
+            <option key={name} value={idx + 1} className="bg-[var(--color-surface)] text-[var(--color-text)]">
               {name}
             </option>
           ))}
@@ -62,10 +62,10 @@ const MonthSelector = ({ month, year, onChange }) => {
         <select
           value={year}
           onChange={handleYearChange}
-          className="bg-transparent text-xs font-semibold text-[#9ca3af] focus:outline-none cursor-pointer py-1"
+          className="bg-transparent text-xs font-semibold text-[var(--color-text-muted)] focus:outline-none cursor-pointer py-1"
         >
           {years.map((y) => (
-            <option key={y} value={y} className="bg-[#1a1a1a] text-[#f5f5f5]">
+            <option key={y} value={y} className="bg-[var(--color-surface)] text-[var(--color-text)]">
               {y}
             </option>
           ))}
@@ -74,7 +74,7 @@ const MonthSelector = ({ month, year, onChange }) => {
 
       <button
         onClick={handleNext}
-        className="p-1 rounded text-[#9ca3af] hover:text-white hover:bg-[#262626] transition-colors"
+        className="p-1 rounded text-[var(--color-text-muted)] hover:text-white hover:bg-[#262626] transition-colors"
         title="Next Month"
         aria-label="Next Month"
       >

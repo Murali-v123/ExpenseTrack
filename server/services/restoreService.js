@@ -3,6 +3,7 @@ const { Expense } = require('../models/Expense');
 const { Income } = require('../models/Income');
 const { Savings } = require('../models/Savings');
 const { SavingsGoal } = require('../models/SavingsGoal');
+const { SavingsControl } = require('../models/SavingsControl');
 const { Budget } = require('../models/Budget');
 const { Recurring } = require('../models/Recurring');
 const { Category } = require('../models/Category');
@@ -234,6 +235,7 @@ async function handleRestore(req, res, next) {
       Income.deleteMany({ userId }, sessionOpt),
       Savings.deleteMany({ userId }, sessionOpt),
       SavingsGoal.deleteMany({ userId }, sessionOpt),
+      SavingsControl.deleteOne({ userId }, sessionOpt),
       Budget.deleteMany({ userId }, sessionOpt),
       Recurring.deleteMany({ userId }, sessionOpt),
       Category.deleteMany({ userId }, sessionOpt),
@@ -247,6 +249,27 @@ async function handleRestore(req, res, next) {
     if (newIncomes.length > 0) await Income.insertMany(newIncomes, sessionOpt);
     if (newSavings.length > 0) await Savings.insertMany(newSavings, sessionOpt);
     if (newBudgets.length > 0) await Budget.insertMany(newBudgets, sessionOpt);
+
+    // 3. Rebuild SavingsControl document from restored savings & goals
+    const totalDepositsPaise = newSavings
+      .filter((s) => s.type === 'deposit')
+      .reduce((sum, s) => sum + Math.round(s.amount * 100), 0);
+    const totalWithdrawalsPaise = newSavings
+      .filter((s) => s.type === 'withdrawal')
+      .reduce((sum, s) => sum + Math.round(s.amount * 100), 0);
+    const totalPaise = Math.max(0, totalDepositsPaise - totalWithdrawalsPaise);
+    const allocatedPaise = newGoals.reduce((sum, g) => sum + Math.round((g.currentAmount || 0) * 100), 0);
+
+    await SavingsControl.create(
+      [
+        {
+          userId,
+          totalPaise,
+          allocatedPaise: Math.min(totalPaise, allocatedPaise),
+        },
+      ],
+      sessionOpt
+    );
 
     if (inTransaction) {
       await session.commitTransaction();

@@ -7,6 +7,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import AppLayout from './layouts/AppLayout';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import RouteLoading from './components/common/RouteLoading';
+import ServerHealthBanner from './components/common/ServerHealthBanner';
 
 // Code-split pages with React.lazy
 const LoginPage = lazy(() => import('./pages/LoginPage'));
@@ -26,6 +27,7 @@ const CategoryPage = lazy(() => import('./pages/CategoryPage'));
 function App() {
   return (
     <ErrorBoundary>
+      <ServerHealthBanner />
       <BrowserRouter>
         <ToastProvider>
           <PrivacyProvider>

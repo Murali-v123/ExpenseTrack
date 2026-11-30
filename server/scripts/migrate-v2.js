@@ -19,6 +19,7 @@
 const mongoose = require('mongoose');
 const dotenv = require('dotenv');
 const path = require('path');
+const { assertSafeDatabase } = require('./_guard');
 
 // Explicit env loading (Addendum 7)
 dotenv.config({ path: path.resolve(__dirname, '../.env.example') });
@@ -28,22 +29,16 @@ const { Category } = require('../models/Category');
 const { Recurring } = require('../models/Recurring');
 const { Expense } = require('../models/Expense');
 const { Income } = require('../models/Income');
+const { Savings } = require('../models/Savings');
+const { SavingsGoal } = require('../models/SavingsGoal');
+const { SavingsControl } = require('../models/SavingsControl');
 
 async function runMigration() {
   const isApply = process.argv.includes('--apply');
   const mongoURI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/expensetrack';
 
-  // Production Atlas Safety Guard (Addendum 7)
-  if (mongoURI.includes('mongodb.net')) {
-    const hasOverride = process.argv.includes('--i-know-this-is-production');
-    if (!hasOverride) {
-      console.error('================================================================');
-      console.error(' [BLOCKED] Refusing to run migration against production Atlas (mongodb.net)!');
-      console.error(' Pass --i-know-this-is-production if this is intentional.');
-      console.error('================================================================');
-      process.exit(1);
-    }
-  }
+  // Production Atlas Safety Guard
+  assertSafeDatabase('migrate-v2');
 
   console.log('================================================================');
   console.log(` ExpenseTrack Database Migration v2.0 (${isApply ? 'APPLY MODE' : 'DRY RUN'})`);
@@ -144,6 +139,41 @@ async function runMigration() {
         console.warn(`  [NOTICE] Index creation skipped: ${idxErr.message}`);
       }
     }
+  }
+
+  // --- 5. SavingsControl Document Backfill ---
+  console.log('\n--- 5. Checking Users for SavingsControl Documents ---');
+  const allUsers = await User.find({});
+  let missingControlCount = 0;
+  for (const u of allUsers) {
+    const existing = await SavingsControl.findOne({ userId: u._id });
+    if (!existing) {
+      missingControlCount++;
+      if (isApply) {
+        const savingsRecords = await Savings.find({ userId: u._id });
+        const totalDeposits = savingsRecords
+          .filter((s) => s.type === 'deposit')
+          .reduce((sum, s) => sum + Math.round(s.amount * 100), 0);
+        const totalWithdrawals = savingsRecords
+          .filter((s) => s.type === 'withdrawal')
+          .reduce((sum, s) => sum + Math.round(s.amount * 100), 0);
+        const totalPaise = Math.max(0, totalDeposits - totalWithdrawals);
+
+        const goals = await SavingsGoal.find({ userId: u._id });
+        const allocatedPaise = goals.reduce((sum, g) => sum + Math.round((g.currentAmount || 0) * 100), 0);
+
+        await SavingsControl.create({
+          userId: u._id,
+          totalPaise,
+          allocatedPaise: Math.min(totalPaise, allocatedPaise),
+        });
+      }
+    }
+  }
+
+  console.log(`Found ${missingControlCount} user(s) needing SavingsControl document.`);
+  if (isApply && missingControlCount > 0) {
+    console.log(`  -> [APPLIED] Created ${missingControlCount} SavingsControl document(s).`);
   }
 
   console.log('\n================================================================');

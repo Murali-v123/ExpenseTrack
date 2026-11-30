@@ -335,7 +335,7 @@ const SavingsPage = () => {
           <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
             Savings Vault
           </h1>
-          <p className="text-xs text-[#9ca3af] mt-0.5">
+          <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
             Independent wealth vault • Deposits, withdrawals and optional target tracking
           </p>
         </div>
@@ -343,7 +343,7 @@ const SavingsPage = () => {
         <div className="flex items-center gap-2 flex-wrap">
           <button
             onClick={() => handleOpenDeposit()}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] font-semibold text-xs tracking-wide transition-colors active:scale-95 shadow-sm cursor-pointer"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-primary-text)] font-semibold text-xs tracking-wide transition-colors active:scale-95 shadow-sm cursor-pointer"
           >
             <ArrowDownLeft className="w-4 h-4" />
             <span>Add Savings</span>
@@ -352,17 +352,17 @@ const SavingsPage = () => {
           <button
             onClick={() => handleOpenWithdraw()}
             disabled={balanceData.balance <= 0}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1a1a1a] hover:bg-[#222222] text-[#f5f5f5] border border-[#2e2e2e] font-semibold text-xs tracking-wide transition-colors disabled:opacity-40 cursor-pointer"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--color-surface)] hover:bg-[var(--color-surface-2)] text-[var(--color-text)] border border-[#2e2e2e] font-semibold text-xs tracking-wide transition-colors disabled:opacity-40 cursor-pointer"
           >
-            <ArrowUpRight className="w-4 h-4 text-[#ef4444]" />
+            <ArrowUpRight className="w-4 h-4 text-[var(--color-expense)]" />
             <span>Withdraw</span>
           </button>
 
           <button
             onClick={handleOpenCreateGoal}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#141414] hover:bg-[#222222] text-[#9ca3af] hover:text-white border border-[#2e2e2e] text-xs font-semibold transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--color-bg)] hover:bg-[var(--color-surface-2)] text-[var(--color-text-muted)] hover:text-white border border-[#2e2e2e] text-xs font-semibold transition-colors cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5 text-[#10b981]" />
+            <Plus className="w-3.5 h-3.5 text-[var(--color-primary)]" />
             <span>Create Goal</span>
           </button>
         </div>
@@ -403,16 +403,16 @@ const SavingsPage = () => {
       {/* SECTION: SAVINGS GOALS (OPTIONAL) */}
       {goals.length === 0 ? (
         !hideGoalPromo && (
-          <div className="p-4 sm:p-5 rounded-xl bg-[#1a1a1a] border border-[#2a2a2a] shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[#2a2a2a] shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
-              <div className="w-9 h-9 rounded-lg bg-[#141414] border border-[#2e2e2e] flex items-center justify-center text-[#10b981] shrink-0 mt-0.5">
+              <div className="w-9 h-9 rounded-lg bg-[var(--color-bg)] border border-[#2e2e2e] flex items-center justify-center text-[var(--color-primary)] shrink-0 mt-0.5">
                 <Target className="w-4 h-4" />
               </div>
               <div>
                 <h3 className="text-sm font-semibold text-white tracking-tight">
                   Saving for something specific?
                 </h3>
-                <p className="text-xs text-[#9ca3af] mt-0.5 max-w-xl leading-relaxed">
+                <p className="text-xs text-[var(--color-text-muted)] mt-0.5 max-w-xl leading-relaxed">
                   Create an optional savings goal to track your milestone towards a purchase or emergency buffer.
                 </p>
               </div>
@@ -421,13 +421,13 @@ const SavingsPage = () => {
             <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
               <button
                 onClick={handleOpenCreateGoal}
-                className="px-3.5 py-1.5 rounded-lg bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] font-semibold text-xs transition-colors cursor-pointer"
+                className="px-3.5 py-1.5 rounded-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-primary-text)] font-semibold text-xs transition-colors cursor-pointer"
               >
                 Create Goal
               </button>
               <button
                 onClick={dismissPromo}
-                className="text-xs text-[#808080] hover:text-white px-2 py-1.5 transition-colors"
+                className="text-xs text-[var(--color-text-muted)] hover:text-white px-2 py-1.5 transition-colors"
               >
                 Dismiss
               </button>
@@ -441,7 +441,7 @@ const SavingsPage = () => {
               <h2 className="text-sm font-bold text-white tracking-tight">
                 Savings Goals ({goals.length})
               </h2>
-              <p className="text-xs text-[#808080]">
+              <p className="text-xs text-[var(--color-text-muted)]">
                 Milestones allocated from your savings vault
               </p>
             </div>
@@ -467,13 +467,13 @@ const SavingsPage = () => {
       )}
 
       {/* SAVINGS TRANSACTION HISTORY */}
-      <div className="p-4 sm:p-5 rounded-xl bg-[#1a1a1a] border border-[#262626] shadow-sm space-y-4">
+      <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-bold text-white tracking-tight">
               Savings Transaction History
             </h3>
-            <p className="text-xs text-[#808080]">
+            <p className="text-xs text-[var(--color-text-muted)]">
               Log of all deposits, goal allocations and withdrawals
             </p>
           </div>
@@ -485,8 +485,8 @@ const SavingsPage = () => {
                 onClick={() => setHistoryFilter(filterKey)}
                 className={`px-2.5 py-1 rounded-md text-xs font-semibold capitalize transition-colors cursor-pointer ${
                   historyFilter === filterKey
-                    ? 'bg-[#10b981] text-[#0b1f17]'
-                    : 'bg-[#141414] text-[#9ca3af] hover:text-white border border-[#2a2a2a]'
+                    ? 'bg-[var(--color-primary)] text-[var(--color-primary-text)]'
+                    : 'bg-[var(--color-bg)] text-[var(--color-text-muted)] hover:text-white border border-[#2a2a2a]'
                 }`}
               >
                 {filterKey}
@@ -511,14 +511,14 @@ const SavingsPage = () => {
               return (
                 <div
                   key={tx._id}
-                  className="py-3 flex items-center justify-between hover:bg-[#141414] px-2 rounded-lg transition-colors"
+                  className="py-3 flex items-center justify-between hover:bg-[var(--color-bg)] px-2 rounded-lg transition-colors"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
                       className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
                         isDeposit
                           ? 'bg-[#142318] text-[#22c55e] border-[#22c55e]/20'
-                          : 'bg-[#291414] text-[#ef4444] border-[#ef4444]/20'
+                          : 'bg-[#291414] text-[var(--color-expense)] border-[var(--color-expense)]/20'
                       }`}
                     >
                       {isDeposit ? (
@@ -531,7 +531,7 @@ const SavingsPage = () => {
                       <p className="text-xs sm:text-sm font-semibold text-white truncate">
                         {tx.note || (isDeposit ? 'Deposit' : 'Withdrawal')}
                       </p>
-                      <p className="text-[11px] text-[#808080]">
+                      <p className="text-[11px] text-[var(--color-text-muted)]">
                         {tx.goalId ? `Goal: ${tx.goalId.name}` : 'General Savings'} • {formatDate(tx.date)}
                       </p>
                     </div>
@@ -540,14 +540,14 @@ const SavingsPage = () => {
                   <div className="flex items-center gap-3 shrink-0">
                     <span
                       className={`text-xs sm:text-sm font-bold ${
-                        isDeposit ? 'text-[#22c55e]' : 'text-[#ef4444]'
+                        isDeposit ? 'text-[#22c55e]' : 'text-[var(--color-expense)]'
                       }`}
                     >
                       {isDeposit ? '+' : '-'} {formatMoney(tx.amount, currency)}
                     </span>
                     <button
                       onClick={() => handleDeleteTransaction(tx._id)}
-                      className="p-1 rounded text-[#6b7280] hover:text-[#ef4444] transition-colors"
+                      className="p-1 rounded text-[#6b7280] hover:text-[var(--color-expense)] transition-colors"
                       title="Delete record"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -568,14 +568,14 @@ const SavingsPage = () => {
         subtitle="Deposit funds into General Savings or an optional Goal"
       >
         {formError && (
-          <div className="mb-4 p-2.5 rounded-lg bg-[#241414] border border-[#ef4444]/30 text-[#ef4444] text-xs">
+          <div className="mb-4 p-2.5 rounded-lg bg-[#241414] border border-[var(--color-expense)]/30 text-[var(--color-expense)] text-xs">
             {formError}
           </div>
         )}
 
         <form onSubmit={handleSubmitDeposit} className="space-y-3.5">
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
               Deposit Amount ({currency})
             </label>
             <input
@@ -586,22 +586,22 @@ const SavingsPage = () => {
               onChange={(e) => setDepositForm({ ...depositForm, amount: e.target.value })}
               placeholder="0.00"
               required
-              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
+              className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)]"
             />
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
               Destination / Allocation
             </label>
             <select
               value={depositForm.goalId}
               onChange={(e) => setDepositForm({ ...depositForm, goalId: e.target.value })}
-              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981] cursor-pointer"
+              className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)] cursor-pointer"
             >
-              <option value="" className="bg-[#1a1a1a]">General Savings (No Goal)</option>
+              <option value="" className="bg-[var(--color-surface)]">General Savings (No Goal)</option>
               {goals.map((g) => (
-                <option key={g._id} value={g._id} className="bg-[#1a1a1a]">
+                <option key={g._id} value={g._id} className="bg-[var(--color-surface)]">
                   Goal: {g.name}
                 </option>
               ))}
@@ -609,7 +609,7 @@ const SavingsPage = () => {
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
               Date
             </label>
             <input
@@ -617,12 +617,12 @@ const SavingsPage = () => {
               value={depositForm.date}
               onChange={(e) => setDepositForm({ ...depositForm, date: e.target.value })}
               required
-              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
+              className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)]"
             />
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
               Note (Optional)
             </label>
             <input
@@ -630,7 +630,7 @@ const SavingsPage = () => {
               value={depositForm.note}
               onChange={(e) => setDepositForm({ ...depositForm, note: e.target.value })}
               placeholder="e.g. Monthly transfer, Bonus savings"
-              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
+              className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)]"
             />
           </div>
 
@@ -638,14 +638,14 @@ const SavingsPage = () => {
             <button
               type="button"
               onClick={() => setIsDepositModalOpen(false)}
-              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#9ca3af] bg-[#222222] cursor-pointer"
+              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[var(--color-text-muted)] bg-[var(--color-surface-2)] cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={formSubmitting}
-              className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] transition-colors cursor-pointer"
+              className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-primary-text)] transition-colors cursor-pointer"
             >
               {formSubmitting ? 'Saving...' : 'Confirm Deposit'}
             </button>
@@ -661,14 +661,14 @@ const SavingsPage = () => {
         subtitle={`Available savings: ${formatMoney(balanceData.balance, currency)}`}
       >
         {formError && (
-          <div className="mb-4 p-2.5 rounded-lg bg-[#241414] border border-[#ef4444]/30 text-[#ef4444] text-xs">
+          <div className="mb-4 p-2.5 rounded-lg bg-[#241414] border border-[var(--color-expense)]/30 text-[var(--color-expense)] text-xs">
             {formError}
           </div>
         )}
 
         <form onSubmit={handleSubmitWithdraw} className="space-y-3.5">
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
               Withdrawal Amount ({currency})
             </label>
             <input
@@ -680,24 +680,24 @@ const SavingsPage = () => {
               onChange={(e) => setWithdrawForm({ ...withdrawForm, amount: e.target.value })}
               placeholder="0.00"
               required
-              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#ef4444]"
+              className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-expense)]"
             />
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
               Withdraw From
             </label>
             <select
               value={withdrawForm.goalId}
               onChange={(e) => setWithdrawForm({ ...withdrawForm, goalId: e.target.value })}
-              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#ef4444] cursor-pointer"
+              className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-expense)] cursor-pointer"
             >
-              <option value="" className="bg-[#1a1a1a]">General Savings</option>
+              <option value="" className="bg-[var(--color-surface)]">General Savings</option>
               {goals
                 .filter((g) => g.currentAmount > 0)
                 .map((g) => (
-                  <option key={g._id} value={g._id} className="bg-[#1a1a1a]">
+                  <option key={g._id} value={g._id} className="bg-[var(--color-surface)]">
                     Goal: {g.name} ({formatCurrency(g.currentAmount, currency)})
                   </option>
                 ))}
@@ -705,7 +705,7 @@ const SavingsPage = () => {
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
               Date
             </label>
             <input
@@ -713,12 +713,12 @@ const SavingsPage = () => {
               value={withdrawForm.date}
               onChange={(e) => setWithdrawForm({ ...withdrawForm, date: e.target.value })}
               required
-              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#ef4444]"
+              className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-expense)]"
             />
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
               Note (Optional)
             </label>
             <input
@@ -726,7 +726,7 @@ const SavingsPage = () => {
               value={withdrawForm.note}
               onChange={(e) => setWithdrawForm({ ...withdrawForm, note: e.target.value })}
               placeholder="e.g. Emergency use, laptop purchase"
-              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#ef4444]"
+              className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-expense)]"
             />
           </div>
 
@@ -734,14 +734,14 @@ const SavingsPage = () => {
             <button
               type="button"
               onClick={() => setIsWithdrawModalOpen(false)}
-              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#9ca3af] bg-[#222222] cursor-pointer"
+              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[var(--color-text-muted)] bg-[var(--color-surface-2)] cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={formSubmitting}
-              className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[#ef4444] hover:bg-[#dc2626] text-white transition-colors cursor-pointer"
+              className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[var(--color-expense)] hover:bg-[#dc2626] text-white transition-colors cursor-pointer"
             >
               {formSubmitting ? 'Processing...' : 'Confirm Withdrawal'}
             </button>
@@ -757,14 +757,14 @@ const SavingsPage = () => {
         subtitle="Define a target for your purchases or safety funds"
       >
         {formError && (
-          <div className="mb-4 p-2.5 rounded-lg bg-[#241414] border border-[#ef4444]/30 text-[#ef4444] text-xs">
+          <div className="mb-4 p-2.5 rounded-lg bg-[#241414] border border-[var(--color-expense)]/30 text-[var(--color-expense)] text-xs">
             {formError}
           </div>
         )}
 
         <form onSubmit={handleSubmitGoal} className="space-y-3.5">
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
               Goal Name
             </label>
             <input
@@ -773,13 +773,13 @@ const SavingsPage = () => {
               onChange={(e) => setGoalForm({ ...goalForm, name: e.target.value })}
               placeholder="e.g. MacBook Pro, Trip, Emergency Buffer"
               required
-              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
+              className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)]"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
                 Target Amount ({currency})
               </label>
               <input
@@ -790,21 +790,21 @@ const SavingsPage = () => {
                 onChange={(e) => setGoalForm({ ...goalForm, targetAmount: e.target.value })}
                 placeholder="100000"
                 required
-                className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
+                className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)]"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
                 Category
               </label>
               <select
                 value={goalForm.category}
                 onChange={(e) => setGoalForm({ ...goalForm, category: e.target.value })}
-                className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981] cursor-pointer"
+                className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)] cursor-pointer"
               >
                 {GOAL_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat} className="bg-[#1a1a1a]">
+                  <option key={cat} value={cat} className="bg-[var(--color-surface)]">
                     {cat}
                   </option>
                 ))}
@@ -814,28 +814,28 @@ const SavingsPage = () => {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
                 Target Date (Optional)
               </label>
               <input
                 type="date"
                 value={goalForm.targetDate}
                 onChange={(e) => setGoalForm({ ...goalForm, targetDate: e.target.value })}
-                className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
+                className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)]"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
                 Icon
               </label>
               <select
                 value={goalForm.icon}
                 onChange={(e) => setGoalForm({ ...goalForm, icon: e.target.value })}
-                className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981] cursor-pointer"
+                className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)] cursor-pointer"
               >
                 {GOAL_ICONS.map((i) => (
-                  <option key={i.id} value={i.id} className="bg-[#1a1a1a]">
+                  <option key={i.id} value={i.id} className="bg-[var(--color-surface)]">
                     {i.label}
                   </option>
                 ))}
@@ -845,7 +845,7 @@ const SavingsPage = () => {
 
           {!editingGoal && (
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
                 Initial Deposit Amount (Optional)
               </label>
               <input
@@ -855,13 +855,13 @@ const SavingsPage = () => {
                 value={goalForm.initialAmount}
                 onChange={(e) => setGoalForm({ ...goalForm, initialAmount: e.target.value })}
                 placeholder="0.00"
-                className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
+                className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)]"
               />
             </div>
           )}
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
               Description (Optional)
             </label>
             <textarea
@@ -869,7 +869,7 @@ const SavingsPage = () => {
               value={goalForm.description}
               onChange={(e) => setGoalForm({ ...goalForm, description: e.target.value })}
               placeholder="Notes or details..."
-              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981] resize-none"
+              className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)] resize-none"
             />
           </div>
 
@@ -877,14 +877,14 @@ const SavingsPage = () => {
             <button
               type="button"
               onClick={() => setIsGoalModalOpen(false)}
-              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#9ca3af] bg-[#222222] cursor-pointer"
+              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[var(--color-text-muted)] bg-[var(--color-surface-2)] cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={formSubmitting}
-              className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] transition-colors cursor-pointer"
+              className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-primary-text)] transition-colors cursor-pointer"
             >
               {formSubmitting ? 'Saving...' : editingGoal ? 'Update Goal' : 'Create Goal'}
             </button>

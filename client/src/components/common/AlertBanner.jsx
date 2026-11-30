@@ -4,14 +4,14 @@ import { AlertTriangle, AlertCircle, Info } from 'lucide-react';
 const AlertBanner = ({ type = 'warning', title, message, action, onAction, onDismiss }) => {
   const styles = {
     warning: {
-      bg: 'bg-[#1e1b14] border-[#383020] text-[#f59e0b]',
+      bg: 'bg-[#1e1b14] border-[#383020] text-[var(--color-warning)]',
       icon: AlertTriangle,
-      iconColor: 'text-[#f59e0b]',
+      iconColor: 'text-[var(--color-warning)]',
     },
     danger: {
-      bg: 'bg-[#201515] border-[#3d2020] text-[#ef4444]',
+      bg: 'bg-[#201515] border-[#3d2020] text-[var(--color-expense)]',
       icon: AlertCircle,
-      iconColor: 'text-[#ef4444]',
+      iconColor: 'text-[var(--color-expense)]',
     },
     info: {
       bg: 'bg-[#141822] border-[#20293d] text-[#38bdf8]',
@@ -46,7 +46,7 @@ const AlertBanner = ({ type = 'warning', title, message, action, onAction, onDis
       {onDismiss && (
         <button
           onClick={onDismiss}
-          className="shrink-0 text-xs text-[#9ca3af] hover:text-white transition-colors ml-1"
+          className="shrink-0 text-xs text-[var(--color-text-muted)] hover:text-white transition-colors ml-1"
         >
           Dismiss
         </button>

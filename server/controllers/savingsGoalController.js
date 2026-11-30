@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 const { SavingsGoal, GOAL_CATEGORIES } = require('../models/SavingsGoal');
 const { Savings } = require('../models/Savings');
-const { calculateUserSavingsBalance, calculateGeneralSavings } = require('./savingsController');
+const savingsService = require('../services/savingsService');
 const { validateAmount, isValidObjectId, parseValidDate } = require('../utils/money');
 
 // Helper to format goal with calculated metrics
@@ -69,20 +69,17 @@ const createGoal = async (req, res, next) => {
     });
 
     if (initAmount > 0) {
-      await Savings.create({
-        userId: req.user._id,
+      const { goal: updatedGoal } = await savingsService.recordDeposit(req.user._id, {
         amount: initAmount,
         date: new Date(),
-        type: 'deposit',
         note: `Initial deposit for ${goal.name}`,
         goalId: goal._id,
       });
-
-      goal.currentAmount = initAmount;
-      if (goal.currentAmount >= goal.targetAmount) {
-        goal.status = 'completed';
-      }
-      await goal.save();
+      return res.status(201).json({
+        success: true,
+        message: 'Savings goal created successfully',
+        goal: formatGoal(updatedGoal || goal),
+      });
     }
 
     res.status(201).json({
@@ -100,29 +97,36 @@ const createGoal = async (req, res, next) => {
 // @access  Private
 const getGoals = async (req, res, next) => {
   try {
-    const { status } = req.query;
-    const query = { userId: req.user._id };
+    const { status, category } = req.query;
 
-    if (status && (status === 'active' || status === 'completed')) {
+    const query = { userId: req.user._id };
+    if (status && ['active', 'completed'].includes(status)) {
       query.status = status;
     }
+    if (category) {
+      query.category = category;
+    }
 
-    const goals = await SavingsGoal.find(query).sort({ status: 1, createdAt: -1 });
+    const goals = await SavingsGoal.find(query).sort({ status: 1, targetDate: 1, createdAt: -1 });
+
+    const totalTarget = goals.reduce((sum, g) => sum + (g.targetAmount || 0), 0);
+    const totalSaved = goals.reduce((sum, g) => sum + (g.currentAmount || 0), 0);
+    const overallProgress = totalTarget > 0 ? Math.min(100, Math.round((totalSaved / totalTarget) * 1000) / 10) : 0;
 
     res.status(200).json({
       success: true,
       count: goals.length,
+      totalTargetAmount: Math.round(totalTarget * 100) / 100,
+      totalCurrentAmount: Math.round(totalSaved * 100) / 100,
+      overallProgressPercentage: overallProgress,
       goals: goals.map(formatGoal),
-      constants: {
-        categories: GOAL_CATEGORIES,
-      },
     });
   } catch (error) {
     next(error);
   }
 };
 
-// @desc    Get single goal by ID with contribution history
+// @desc    Get single goal details with contribution history
 // @route   GET /api/savings/goals/:id
 // @access  Private
 const getGoalById = async (req, res, next) => {
@@ -158,7 +162,7 @@ const getGoalById = async (req, res, next) => {
   }
 };
 
-// @desc    Update goal details
+// @desc    Update goal details (currentAmount can NEVER be mutated directly)
 // @route   PUT /api/savings/goals/:id
 // @access  Private
 const updateGoal = async (req, res, next) => {
@@ -206,6 +210,7 @@ const updateGoal = async (req, res, next) => {
     if (icon && typeof icon === 'string') goal.icon = icon.trim();
     if (status && ['active', 'completed'].includes(status)) goal.status = status;
 
+    // Notice: currentAmount is deliberately omitted and untouched.
     await goal.save();
 
     res.status(200).json({
@@ -218,7 +223,7 @@ const updateGoal = async (req, res, next) => {
   }
 };
 
-// @desc    Delete goal (Unlinks savings records to general savings to preserve balance history)
+// @desc    Delete goal (Allocated savings return safely to general savings)
 // @route   DELETE /api/savings/goals/:id
 // @access  Private
 const deleteGoal = async (req, res, next) => {
@@ -239,21 +244,18 @@ const deleteGoal = async (req, res, next) => {
       });
     }
 
-    // Safety: Retain savings transaction records by unlinking goalId to null
-    // This ensures general savings balance is preserved and not accidentally lost!
-    await Savings.updateMany(
-      { userId: req.user._id, goalId: goal._id },
-      { $set: { goalId: null } }
-    );
-
-    await SavingsGoal.deleteOne({ _id: goal._id });
+    const goalName = goal.name;
+    await savingsService.deleteGoal(req.user._id, req.params.id);
 
     res.status(200).json({
       success: true,
-      message: `Goal "${goal.name}" deleted. Its savings history was safely moved to general savings.`,
+      message: `Goal "${goalName}" deleted. Its savings history was safely moved to general savings.`,
       id: req.params.id,
     });
   } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({ success: false, message: error.message });
+    }
     next(error);
   }
 };
@@ -277,12 +279,12 @@ const contributeToGoal = async (req, res, next) => {
       });
     }
 
-    const goal = await SavingsGoal.findOne({
+    const goalExists = await SavingsGoal.findOne({
       _id: req.params.id,
       userId: req.user._id,
     });
 
-    if (!goal) {
+    if (!goalExists) {
       return res.status(404).json({
         success: false,
         message: 'Savings goal not found',
@@ -290,35 +292,29 @@ const contributeToGoal = async (req, res, next) => {
     }
 
     const validDate = parseValidDate(date) || new Date();
+    const cleanNote = note && typeof note === 'string' ? note.trim().slice(0, 200) : `Contribution to ${goalExists.name}`;
 
-    // Record savings deposit
-    const record = await Savings.create({
-      userId: req.user._id,
+    const { savings, goal } = await savingsService.recordDeposit(req.user._id, {
       amount: amountVal.amount,
       date: validDate,
-      type: 'deposit',
-      note: note && typeof note === 'string' ? note.trim().slice(0, 200) : `Contribution to ${goal.name}`,
-      goalId: goal._id,
+      note: cleanNote,
+      goalId: req.params.id,
     });
 
-    goal.currentAmount = Math.round(((goal.currentAmount || 0) + amountVal.amount) * 100) / 100;
-    if (goal.currentAmount >= goal.targetAmount) {
-      goal.status = 'completed';
-    }
-    await goal.save();
+    const summary = await savingsService.getSummary(req.user._id);
 
-    const { balance, inconsistent } = await calculateUserSavingsBalance(req.user._id);
-
-    // No hardcoded rupee symbol
     res.status(200).json({
       success: true,
       message: `Successfully contributed ${amountVal.amount} to "${goal.name}"`,
       goal: formatGoal(goal),
-      record,
-      savingsBalance: balance,
-      inconsistent,
+      record: savings,
+      savingsBalance: summary.balance,
+      inconsistent: summary.inconsistent,
     });
   } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({ success: false, message: error.message });
+    }
     next(error);
   }
 };
@@ -326,7 +322,6 @@ const contributeToGoal = async (req, res, next) => {
 // @desc    Withdraw money from goal
 // @route   POST /api/savings/goals/:id/withdraw
 // @access  Private
-// Addendum 1: goal withdrawals limited to that goal's currentAmount and the overall balance
 const withdrawFromGoal = async (req, res, next) => {
   try {
     if (!isValidObjectId(req.params.id)) {
@@ -343,67 +338,30 @@ const withdrawFromGoal = async (req, res, next) => {
       });
     }
 
-    const goal = await SavingsGoal.findOne({
-      _id: req.params.id,
-      userId: req.user._id,
-    });
-
-    if (!goal) {
-      return res.status(404).json({
-        success: false,
-        message: 'Savings goal not found',
-      });
-    }
-
-    const numAmount = amountVal.amount;
-
-    // Check goal balance
-    if (numAmount > goal.currentAmount) {
-      return res.status(400).json({
-        success: false,
-        message: `Cannot withdraw more than current goal amount (${goal.currentAmount})`,
-      });
-    }
-
-    // Check overall balance
-    const currentSavings = await calculateUserSavingsBalance(req.user._id);
-    if (numAmount > currentSavings.balance) {
-      return res.status(400).json({
-        success: false,
-        message: `Cannot withdraw more than overall savings balance (${currentSavings.balance})`,
-      });
-    }
-
     const validDate = parseValidDate(date) || new Date();
+    const cleanNote = note && typeof note === 'string' ? note.trim().slice(0, 200) : '';
 
-    // Record savings withdrawal
-    const record = await Savings.create({
-      userId: req.user._id,
-      amount: numAmount,
+    const { savings, goal } = await savingsService.recordWithdrawal(req.user._id, {
+      amount: amountVal.amount,
       date: validDate,
-      type: 'withdrawal',
-      note: note && typeof note === 'string' ? note.trim().slice(0, 200) : `Withdrawal from ${goal.name}`,
-      goalId: goal._id,
+      note: cleanNote || 'Goal withdrawal',
+      goalId: req.params.id,
     });
 
-    goal.currentAmount = Math.round((goal.currentAmount - numAmount) * 100) / 100;
-    if (goal.status === 'completed' && goal.currentAmount < goal.targetAmount) {
-      goal.status = 'active';
-    }
-    await goal.save();
+    const summary = await savingsService.getSummary(req.user._id);
 
-    const updated = await calculateUserSavingsBalance(req.user._id);
-
-    // No hardcoded rupee symbol
     res.status(200).json({
       success: true,
-      message: `Withdrew ${numAmount} from "${goal.name}"`,
+      message: `Withdrew ${amountVal.amount} from "${goal.name}"`,
       goal: formatGoal(goal),
-      record,
-      savingsBalance: updated.balance,
-      inconsistent: updated.inconsistent,
+      record: savings,
+      savingsBalance: summary.balance,
+      inconsistent: summary.inconsistent,
     });
   } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({ success: false, message: error.message });
+    }
     next(error);
   }
 };

@@ -76,14 +76,14 @@ const QuickAddModal = ({ isOpen, onClose, onSuccess }) => {
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Toggle Type: Expense or Income */}
-        <div className="grid grid-cols-2 p-1 rounded-lg bg-[#141414] border border-[#2a2a2a]">
+        <div className="grid grid-cols-2 p-1 rounded-lg bg-[var(--color-bg)] border border-[#2a2a2a]">
           <button
             type="button"
             onClick={() => handleTypeChange('expense')}
             className={`py-2 rounded-md font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors ${
               type === 'expense'
-                ? 'bg-[#2a1717] text-[#ef4444] border border-[#ef4444]/30 shadow-sm'
-                : 'text-[#9ca3af] hover:text-white'
+                ? 'bg-[#2a1717] text-[var(--color-expense)] border border-[var(--color-expense)]/30 shadow-sm'
+                : 'text-[var(--color-text-muted)] hover:text-white'
             }`}
           >
             <ArrowUpRight className="w-3.5 h-3.5" />
@@ -95,7 +95,7 @@ const QuickAddModal = ({ isOpen, onClose, onSuccess }) => {
             className={`py-2 rounded-md font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors ${
               type === 'income'
                 ? 'bg-[#142318] text-[#22c55e] border border-[#22c55e]/30 shadow-sm'
-                : 'text-[#9ca3af] hover:text-white'
+                : 'text-[var(--color-text-muted)] hover:text-white'
             }`}
           >
             <ArrowDownLeft className="w-3.5 h-3.5" />
@@ -105,7 +105,7 @@ const QuickAddModal = ({ isOpen, onClose, onSuccess }) => {
 
         {/* Title */}
         <div>
-          <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+          <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
             Title / Note
           </label>
           <input
@@ -115,14 +115,14 @@ const QuickAddModal = ({ isOpen, onClose, onSuccess }) => {
             placeholder={type === 'expense' ? 'e.g. Coffee, Taxi, Grocery' : 'e.g. Freelance invoice, Salary'}
             required
             autoFocus
-            className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
+            className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)]"
           />
         </div>
 
         {/* Amount & Date */}
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
               Amount ({currency})
             </label>
             <input
@@ -133,12 +133,12 @@ const QuickAddModal = ({ isOpen, onClose, onSuccess }) => {
               onChange={(e) => setAmount(e.target.value)}
               placeholder="0.00"
               required
-              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
+              className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)]"
             />
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
               Date
             </label>
             <input
@@ -146,23 +146,23 @@ const QuickAddModal = ({ isOpen, onClose, onSuccess }) => {
               value={date}
               onChange={(e) => setDate(e.target.value)}
               required
-              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
+              className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)]"
             />
           </div>
         </div>
 
         {/* Category */}
         <div>
-          <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+          <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
             Category
           </label>
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981] cursor-pointer"
+            className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)] cursor-pointer"
           >
             {(type === 'expense' ? DEFAULT_EXPENSE_CATS : DEFAULT_INCOME_CATS).map((cat) => (
-              <option key={cat} value={cat} className="bg-[#1a1a1a]">
+              <option key={cat} value={cat} className="bg-[var(--color-surface)]">
                 {cat}
               </option>
             ))}
@@ -173,14 +173,14 @@ const QuickAddModal = ({ isOpen, onClose, onSuccess }) => {
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-lg text-xs font-semibold text-[#9ca3af] hover:text-white bg-[#222222] cursor-pointer"
+            className="px-4 py-2 rounded-lg text-xs font-semibold text-[var(--color-text-muted)] hover:text-white bg-[var(--color-surface-2)] cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={isSubmitting}
-            className="px-5 py-2 rounded-lg text-xs font-semibold bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] transition-colors flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+            className="px-5 py-2 rounded-lg text-xs font-semibold bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-primary-text)] transition-colors flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
           >
             {isSubmitting ? (
               <>

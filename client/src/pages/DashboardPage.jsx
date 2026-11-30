@@ -152,8 +152,8 @@ const DashboardPage = () => {
 
   if (loading && !dashboardData) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh] text-[#9ca3af]">
-        <Loader2 className="w-6 h-6 text-[#10b981] animate-spin mr-3" />
+      <div className="flex items-center justify-center min-h-[60vh] text-[var(--color-text-muted)]">
+        <Loader2 className="w-6 h-6 text-[var(--color-primary)] animate-spin mr-3" />
         <span className="text-xs font-medium">Loading financial metrics...</span>
       </div>
     );
@@ -193,7 +193,7 @@ const DashboardPage = () => {
           <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
             Financial Dashboard
           </h1>
-          <p className="text-xs text-[#9ca3af] mt-0.5">
+          <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
             Independent cash flow and savings oversight
           </p>
         </div>
@@ -210,19 +210,19 @@ const DashboardPage = () => {
             onClick={togglePrivacyMode}
             className={`p-2 sm:px-3 sm:py-2 rounded-lg border text-xs font-semibold flex items-center gap-1.5 transition-colors ${
               privacyMode
-                ? 'bg-[#1c1c1c] border-[#10b981]/40 text-white'
-                : 'bg-[#1a1a1a] border-[#2a2a2a] text-[#9ca3af] hover:text-white'
+                ? 'bg-[#1c1c1c] border-[var(--color-primary)]/40 text-white'
+                : 'bg-[var(--color-surface)] border-[#2a2a2a] text-[var(--color-text-muted)] hover:text-white'
             }`}
             title={privacyMode ? 'Disable Privacy Mode' : 'Enable Privacy Mode'}
           >
-            {privacyMode ? <EyeOff className="w-3.5 h-3.5 text-[#10b981]" /> : <Eye className="w-3.5 h-3.5" />}
+            {privacyMode ? <EyeOff className="w-3.5 h-3.5 text-[var(--color-primary)]" /> : <Eye className="w-3.5 h-3.5" />}
             <span className="hidden sm:inline">{privacyMode ? 'Masked' : 'Privacy'}</span>
           </button>
 
           {/* Customize Layout */}
           <button
             onClick={() => setIsCustomizeOpen(true)}
-            className="p-2 sm:px-3 sm:py-2 rounded-lg bg-[#1a1a1a] border border-[#2a2a2a] text-[#9ca3af] hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
+            className="p-2 sm:px-3 sm:py-2 rounded-lg bg-[var(--color-surface)] border border-[#2a2a2a] text-[var(--color-text-muted)] hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
             title="Customize Dashboard"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -232,7 +232,7 @@ const DashboardPage = () => {
           {/* Quick Add Button */}
           <button
             onClick={() => setIsQuickAddOpen(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] font-semibold text-xs tracking-wide transition-colors active:scale-95 shadow-sm"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-primary-text)] font-semibold text-xs tracking-wide transition-colors active:scale-95 shadow-sm"
           >
             <Plus className="w-4 h-4" />
             <span>Quick Add</span>
@@ -305,8 +305,8 @@ const DashboardPage = () => {
 
       {/* Deterministic Financial Insights */}
       {prefs.visibleSections.insights && insights.length > 0 && (
-        <div className="p-4 sm:p-5 rounded-xl bg-[#1a1a1a] border border-[#262626] shadow-sm space-y-3">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#10b981]">
+        <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm space-y-3">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--color-primary)]">
             <Lightbulb className="w-4 h-4" />
             <span>Financial Telemetry</span>
           </div>
@@ -315,10 +315,10 @@ const DashboardPage = () => {
             {insights.map((ins, idx) => (
               <div
                 key={idx}
-                className="p-3.5 rounded-lg bg-[#141414] border border-[#262626] flex flex-col justify-between"
+                className="p-3.5 rounded-lg bg-[var(--color-bg)] border border-[#262626] flex flex-col justify-between"
               >
                 <span className="text-xs font-semibold text-white">{ins.title}</span>
-                <p className="text-xs text-[#9ca3af] mt-1 leading-relaxed">{ins.message}</p>
+                <p className="text-xs text-[var(--color-text-muted)] mt-1 leading-relaxed">{ins.message}</p>
               </div>
             ))}
           </div>
@@ -339,15 +339,15 @@ const DashboardPage = () => {
           )}
 
           {prefs.visibleSections.categories && (
-            <div className={`${!prefs.visibleSections.trends ? 'lg:col-span-3' : ''} p-4 sm:p-5 rounded-xl bg-[#1a1a1a] border border-[#262626] shadow-sm flex flex-col`}>
+            <div className={`${!prefs.visibleSections.trends ? 'lg:col-span-3' : ''} p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm flex flex-col`}>
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h3 className="text-sm font-bold text-white tracking-tight">Category Breakdown</h3>
-                  <p className="text-xs text-[#808080]">Selected month distribution</p>
+                  <p className="text-xs text-[var(--color-text-muted)]">Selected month distribution</p>
                 </div>
                 <Link
                   to="/expenses"
-                  className="text-xs font-semibold text-[#10b981] hover:text-[#34d399] flex items-center gap-1"
+                  className="text-xs font-semibold text-[var(--color-primary)] hover:text-[var(--color-primary-hover)] flex items-center gap-1"
                 >
                   <span>View All</span>
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -355,7 +355,7 @@ const DashboardPage = () => {
               </div>
 
               {categories.length === 0 ? (
-                <div className="flex-1 flex flex-col items-center justify-center text-center p-6 text-[#808080]">
+                <div className="flex-1 flex flex-col items-center justify-center text-center p-6 text-[var(--color-text-muted)]">
                   <PieIcon className="w-8 h-8 text-[#525252] mb-2" />
                   <p className="text-xs">No expenses recorded for this month</p>
                 </div>
@@ -364,14 +364,14 @@ const DashboardPage = () => {
                   {categories.slice(0, 5).map((cat) => (
                     <div key={cat.category} className="space-y-1">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-[#f5f5f5]">{cat.category}</span>
-                        <span className="text-[#9ca3af] font-semibold">
+                        <span className="font-medium text-[var(--color-text)]">{cat.category}</span>
+                        <span className="text-[var(--color-text-muted)] font-semibold">
                           {formatMoney(cat.amount, currency)} ({cat.percentage}%)
                         </span>
                       </div>
                       <div className="w-full h-1.5 rounded-full bg-[#262626] overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-[#10b981]"
+                          className="h-full rounded-full bg-[var(--color-primary)]"
                           style={{ width: `${Math.min(100, cat.percentage)}%` }}
                         />
                       </div>
@@ -387,15 +387,15 @@ const DashboardPage = () => {
       {/* OPTIONAL SAVINGS GOALS SECTION */}
       {prefs.visibleSections.goals && (
         hasGoals ? (
-          <div className="p-4 sm:p-5 rounded-xl bg-[#1a1a1a] border border-[#262626] shadow-sm">
+          <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h3 className="text-sm font-bold text-white tracking-tight">Savings Goals Overview</h3>
-                <p className="text-xs text-[#808080]">Target milestones</p>
+                <p className="text-xs text-[var(--color-text-muted)]">Target milestones</p>
               </div>
               <Link
                 to="/savings"
-                className="text-xs font-semibold text-[#10b981] hover:text-[#34d399] flex items-center gap-1"
+                className="text-xs font-semibold text-[var(--color-primary)] hover:text-[var(--color-primary-hover)] flex items-center gap-1"
               >
                 <span>Manage Vault</span>
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -406,7 +406,7 @@ const DashboardPage = () => {
               {goals.map((g) => (
                 <div
                   key={g._id}
-                  className="p-3.5 rounded-lg bg-[#141414] border border-[#262626] flex flex-col justify-between"
+                  className="p-3.5 rounded-lg bg-[var(--color-bg)] border border-[#262626] flex flex-col justify-between"
                 >
                   <div>
                     <div className="flex items-center justify-between mb-2">
@@ -415,7 +415,7 @@ const DashboardPage = () => {
                         className={`text-[10px] uppercase font-bold px-1.5 py-0.5 rounded ${
                           g.status === 'completed'
                             ? 'bg-[#1e2e21] text-[#22c55e] border border-[#22c55e]/30'
-                            : 'bg-[#1a2538] text-[#3b82f6] border border-[#3b82f6]/30'
+                            : 'bg-[#1a2538] text-[var(--color-savings)] border border-[var(--color-savings)]/30'
                         }`}
                       >
                         {g.status}
@@ -424,17 +424,17 @@ const DashboardPage = () => {
                     <p className="text-base font-bold text-white">
                       {formatMoney(g.currentAmount, currency)}
                     </p>
-                    <p className="text-[11px] text-[#808080]">Target: {formatMoney(g.targetAmount, currency)}</p>
+                    <p className="text-[11px] text-[var(--color-text-muted)]">Target: {formatMoney(g.targetAmount, currency)}</p>
                   </div>
 
                   <div className="mt-3">
-                    <div className="flex justify-between text-[10px] text-[#808080] mb-1">
+                    <div className="flex justify-between text-[10px] text-[var(--color-text-muted)] mb-1">
                       <span>Progress</span>
-                      <span className="font-semibold text-[#9ca3af]">{g.progressPercentage}%</span>
+                      <span className="font-semibold text-[var(--color-text-muted)]">{g.progressPercentage}%</span>
                     </div>
                     <div className="w-full h-1.5 rounded-full bg-[#262626] overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-[#3b82f6]"
+                        className="h-full rounded-full bg-[var(--color-savings)]"
                         style={{ width: `${Math.min(100, g.progressPercentage)}%` }}
                       />
                     </div>
@@ -445,16 +445,16 @@ const DashboardPage = () => {
           </div>
         ) : (
           !goalPromptDismissed && (
-            <div className="p-4 rounded-xl bg-[#141414] border border-[#2e2e2e] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="p-4 rounded-xl bg-[var(--color-bg)] border border-[#2e2e2e] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-start gap-3">
-                <div className="p-2 rounded-lg bg-[#1c1c1c] text-[#10b981] border border-[#333333] shrink-0">
+                <div className="p-2 rounded-lg bg-[#1c1c1c] text-[var(--color-primary)] border border-[#333333] shrink-0">
                   <Sparkles className="w-4 h-4" />
                 </div>
                 <div>
                   <h4 className="text-xs sm:text-sm font-semibold text-white">
                     Optional: Set up a targeted savings goal
                   </h4>
-                  <p className="text-xs text-[#9ca3af] mt-0.5 max-w-xl">
+                  <p className="text-xs text-[var(--color-text-muted)] mt-0.5 max-w-xl">
                     ExpenseTrack works completely with or without goals. You can record general savings at any time.
                   </p>
                 </div>
@@ -463,13 +463,13 @@ const DashboardPage = () => {
               <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
                 <Link
                   to="/savings"
-                  className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] transition-colors"
+                  className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-primary-text)] transition-colors"
                 >
                   Create Goal
                 </Link>
                 <button
                   onClick={dismissPrompt}
-                  className="text-xs text-[#808080] hover:text-white px-2 py-1.5 transition-colors"
+                  className="text-xs text-[var(--color-text-muted)] hover:text-white px-2 py-1.5 transition-colors"
                 >
                   Dismiss
                 </button>
@@ -514,7 +514,7 @@ const DashboardPage = () => {
       >
         <form onSubmit={handleSaveOpeningBalance} className="space-y-3.5">
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
               Starting Baseline Amount ({currency})
             </label>
             <input
@@ -525,9 +525,9 @@ const DashboardPage = () => {
               onChange={(e) => setOpeningBalanceInput(e.target.value)}
               placeholder="0.00"
               required
-              className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
+              className="w-full bg-[var(--color-bg)] border border-[#2e2e2e] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)]"
             />
-            <p className="text-[11px] text-[#808080] mt-1.5 leading-relaxed">
+            <p className="text-[11px] text-[var(--color-text-muted)] mt-1.5 leading-relaxed">
               This records your starting liquid baseline for reference in settings. It is never treated as monthly income.
             </p>
           </div>
@@ -536,14 +536,14 @@ const DashboardPage = () => {
             <button
               type="button"
               onClick={() => setIsOpeningBalanceModalOpen(false)}
-              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#9ca3af] bg-[#222222]"
+              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[var(--color-text-muted)] bg-[var(--color-surface-2)]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSavingOpeningBalance}
-              className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] transition-colors disabled:opacity-50"
+              className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-primary-text)] transition-colors disabled:opacity-50"
             >
               {isSavingOpeningBalance ? 'Saving...' : 'Save Baseline'}
             </button>

@@ -16,6 +16,7 @@
 const mongoose = require('mongoose');
 const dotenv = require('dotenv');
 const path = require('path');
+const { assertSafeDatabase } = require('./_guard');
 
 // Explicit env loading (Addendum 7)
 dotenv.config({ path: path.resolve(__dirname, '../.env.example') });
@@ -24,23 +25,15 @@ const { Income } = require('../models/Income');
 const { Expense } = require('../models/Expense');
 const { Savings } = require('../models/Savings');
 const { SavingsGoal } = require('../models/SavingsGoal');
+const { SavingsControl } = require('../models/SavingsControl');
 const User = require('../models/User');
 
 async function reconcileSavings() {
   const isFixMode = process.argv.includes('--fix');
   const mongoURI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/expensetrack';
 
-  // Production Atlas Safety Guard (Addendum 7)
-  if (mongoURI.includes('mongodb.net')) {
-    const hasOverride = process.argv.includes('--i-know-this-is-production');
-    if (!hasOverride) {
-      console.error('================================================================');
-      console.error(' [BLOCKED] Refusing to run reconciliation against production Atlas (mongodb.net)!');
-      console.error(' Pass --i-know-this-is-production if this is intentional.');
-      console.error('================================================================');
-      process.exit(1);
-    }
-  }
+  // Production Atlas Safety Guard
+  assertSafeDatabase('reconcile-savings');
 
   console.log('================================================================');
   console.log(` ExpenseTrack Savings & Financial Reconciliation (${isFixMode ? 'FIX MODE' : 'DRY RUN'})`);
@@ -86,6 +79,37 @@ async function reconcileSavings() {
         `  [DISCREPANCY] Goal allocations (${totalGoalAllocated}) exceed overall savings balance (${calculatedBalance})!`
       );
       totalDiscrepancies++;
+    }
+
+    // 2b. SavingsControl Document Reconciliation
+    const control = await SavingsControl.findOne({ userId });
+    const expectedTotalPaise = Math.round(calculatedBalance * 100);
+    const expectedAllocatedPaise = Math.round(totalGoalAllocated * 100);
+
+    if (!control) {
+      console.warn(`  [DISCREPANCY] Missing SavingsControl document for user ${user.name}`);
+      totalDiscrepancies++;
+      if (isFixMode) {
+        await SavingsControl.create({
+          userId,
+          totalPaise: Math.max(0, expectedTotalPaise),
+          allocatedPaise: Math.min(Math.max(0, expectedTotalPaise), expectedAllocatedPaise),
+        });
+        console.log(`    -> [FIX] Created SavingsControl document.`);
+      }
+    } else {
+      if (control.totalPaise !== expectedTotalPaise || control.allocatedPaise !== expectedAllocatedPaise) {
+        console.warn(
+          `  [DISCREPANCY] SavingsControl out of sync! Stored: total=${control.totalPaise}p, allocated=${control.allocatedPaise}p | Expected: total=${expectedTotalPaise}p, allocated=${expectedAllocatedPaise}p`
+        );
+        totalDiscrepancies++;
+        if (isFixMode) {
+          control.totalPaise = Math.max(0, expectedTotalPaise);
+          control.allocatedPaise = Math.min(control.totalPaise, expectedAllocatedPaise);
+          await control.save();
+          console.log(`    -> [FIX] Corrected SavingsControl paise balances.`);
+        }
+      }
     }
 
     // 3. Goal-by-goal verification

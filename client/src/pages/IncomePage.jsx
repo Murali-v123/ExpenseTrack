@@ -18,6 +18,7 @@ import MonthSelector from '../components/common/MonthSelector';
 import StatCard from '../components/common/StatCard';
 import Modal from '../components/common/Modal';
 import EmptyState from '../components/common/EmptyState';
+import ConfirmModal from '../components/common/ConfirmModal';
 
 const INCOME_CATEGORIES = [
   'Salary',
@@ -54,6 +55,7 @@ const IncomePage = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingIncome, setEditingIncome] = useState(null);
   const [isDeleting, setIsDeleting] = useState(null);
+  const [deleteConfirm, setDeleteConfirm] = useState({ isOpen: false, id: null, title: '' });
 
   // Form
   const [formData, setFormData] = useState({
@@ -161,9 +163,14 @@ const IncomePage = () => {
     }
   };
 
+  const handleDeleteRequest = (inc) => {
+    setDeleteConfirm({ isOpen: true, id: inc._id, title: inc.title });
+  };
+
   const handleDelete = async (id) => {
     try {
       setIsDeleting(id);
+      setDeleteConfirm({ isOpen: false, id: null, title: '' });
       await api.delete(`/income/${id}`);
       fetchData();
       showUndo('Income moved to trash', async () => {
@@ -190,7 +197,7 @@ const IncomePage = () => {
           <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
             Income
           </h1>
-          <p className="text-xs text-[#9ca3af] mt-0.5">
+          <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
             Track salaries, freelance earnings, client payments and refunds
           </p>
         </div>
@@ -203,7 +210,7 @@ const IncomePage = () => {
           />
           <button
             onClick={handleOpenAddModal}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] font-semibold text-xs tracking-wide transition-colors active:scale-95 shadow-sm"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-primary-text)] font-semibold text-xs tracking-wide transition-colors active:scale-95 shadow-sm"
           >
             <Plus className="w-4 h-4" />
             <span>Add Income</span>
@@ -235,7 +242,7 @@ const IncomePage = () => {
       </div>
 
       {/* Filters */}
-      <div className="p-3.5 sm:p-4 rounded-xl bg-[#1a1a1a] border border-[#262626] space-y-3">
+      <div className="p-3.5 sm:p-4 rounded-xl bg-[var(--color-surface)] border border-[#262626] space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div className="relative">
             <Search className="w-3.5 h-3.5 text-[#6b7280] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -244,7 +251,7 @@ const IncomePage = () => {
               placeholder="Search income receipts..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder-[#6b7280] focus:outline-none focus:border-[#10b981] transition-colors"
+              className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder-[#6b7280] focus:outline-none focus:border-[var(--color-primary)] transition-colors"
             />
           </div>
 
@@ -252,11 +259,11 @@ const IncomePage = () => {
             <select
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
-              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-2.5 py-1.5 text-xs text-[#f5f5f5] focus:outline-none focus:border-[#10b981] cursor-pointer"
+              className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--color-text)] focus:outline-none focus:border-[var(--color-primary)] cursor-pointer"
             >
-              <option value="All" className="bg-[#1a1a1a]">All Categories</option>
+              <option value="All" className="bg-[var(--color-surface)]">All Categories</option>
               {INCOME_CATEGORIES.map((cat) => (
-                <option key={cat} value={cat} className="bg-[#1a1a1a]">
+                <option key={cat} value={cat} className="bg-[var(--color-surface)]">
                   {cat}
                 </option>
               ))}
@@ -267,15 +274,15 @@ const IncomePage = () => {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="flex-1 bg-[#141414] border border-[#7a7a7a] rounded-lg px-2.5 py-1.5 text-xs text-[#f5f5f5] focus:outline-none focus:border-[#10b981] cursor-pointer"
+              className="flex-1 bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--color-text)] focus:outline-none focus:border-[var(--color-primary)] cursor-pointer"
             >
-              <option value="date" className="bg-[#1a1a1a]">Date</option>
-              <option value="amount" className="bg-[#1a1a1a]">Amount</option>
-              <option value="title" className="bg-[#1a1a1a]">Title</option>
+              <option value="date" className="bg-[var(--color-surface)]">Date</option>
+              <option value="amount" className="bg-[var(--color-surface)]">Amount</option>
+              <option value="title" className="bg-[var(--color-surface)]">Title</option>
             </select>
             <button
               onClick={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}
-              className="px-2.5 py-1.5 rounded-lg bg-[#141414] border border-[#2e2e2e] text-[#9ca3af] hover:text-white transition-colors"
+              className="px-2.5 py-1.5 rounded-lg bg-[var(--color-bg)] border border-[#2e2e2e] text-[var(--color-text-muted)] hover:text-white transition-colors"
               title="Toggle sort direction"
             >
               <ArrowUpDown className="w-3.5 h-3.5" />
@@ -285,10 +292,10 @@ const IncomePage = () => {
       </div>
 
       {/* Income Records List */}
-      <div className="rounded-xl bg-[#1a1a1a] border border-[#262626] shadow-sm overflow-hidden">
+      <div className="rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm overflow-hidden">
         {loading && incomes.length === 0 ? (
-          <div className="p-10 flex justify-center text-[#808080]">
-            <Loader2 className="w-6 h-6 text-[#10b981] animate-spin" />
+          <div className="p-10 flex justify-center text-[var(--color-text-muted)]">
+            <Loader2 className="w-6 h-6 text-[var(--color-primary)] animate-spin" />
           </div>
         ) : incomes.length === 0 ? (
           <EmptyState
@@ -307,7 +314,7 @@ const IncomePage = () => {
             {/* Desktop Table View */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#141414] text-[#808080] font-semibold border-b border-[#262626]">
+                <thead className="bg-[var(--color-bg)] text-[var(--color-text-muted)] font-semibold border-b border-[#262626]">
                   <tr>
                     <th className="py-3 px-5">Source / Title</th>
                     <th className="py-3 px-4">Category</th>
@@ -318,21 +325,21 @@ const IncomePage = () => {
                 </thead>
                 <tbody className="divide-y divide-[#262626]">
                   {incomes.map((inc) => (
-                    <tr key={inc._id} className="hover:bg-[#141414] transition-colors">
+                    <tr key={inc._id} className="hover:bg-[var(--color-bg)] transition-colors">
                       <td className="py-3 px-5">
                         <div className="font-semibold text-white text-xs sm:text-sm">{inc.title}</div>
                         {inc.notes && (
-                          <div className="text-[#808080] text-[11px] truncate max-w-xs mt-0.5">
+                          <div className="text-[var(--color-text-muted)] text-[11px] truncate max-w-xs mt-0.5">
                             {inc.notes}
                           </div>
                         )}
                       </td>
                       <td className="py-3 px-4">
-                        <span className="inline-block px-2 py-0.5 rounded text-[10px] font-medium bg-[#141414] text-[#9ca3af] border border-[#2e2e2e]">
+                        <span className="inline-block px-2 py-0.5 rounded text-[10px] font-medium bg-[var(--color-bg)] text-[var(--color-text-muted)] border border-[#2e2e2e]">
                           {inc.category}
                         </span>
                       </td>
-                      <td className="py-3 px-4 text-[#808080]">{formatDate(inc.date)}</td>
+                      <td className="py-3 px-4 text-[var(--color-text-muted)]">{formatDate(inc.date)}</td>
                       <td className="py-3 px-5 text-right font-bold text-[#22c55e] text-xs sm:text-sm">
                         +{formatMoney(inc.amount, currency)}
                       </td>
@@ -340,16 +347,18 @@ const IncomePage = () => {
                         <div className="flex items-center justify-end gap-1">
                           <button
                             onClick={() => handleOpenEditModal(inc)}
-                            className="p-1 rounded text-[#808080] hover:text-white hover:bg-[#222222] transition-colors"
+                            className="p-1 rounded text-[var(--color-text-muted)] hover:text-white hover:bg-[var(--color-surface-2)] transition-colors"
                             title="Edit"
+                            aria-label={`Edit income: ${inc.title}`}
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
                           <button
-                            onClick={() => handleDelete(inc._id)}
+                            onClick={() => handleDeleteRequest(inc)}
                             disabled={isDeleting === inc._id}
-                            className="p-1 rounded text-[#808080] hover:text-[#ef4444] hover:bg-[#ef4444]/10 transition-colors"
+                            className="p-1 rounded text-[var(--color-text-muted)] hover:text-[var(--color-expense)] hover:bg-[var(--color-expense)]/10 transition-colors"
                             title="Delete"
+                            aria-label={`Delete income: ${inc.title}`}
                           >
                             {isDeleting === inc._id ? (
                               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -372,7 +381,7 @@ const IncomePage = () => {
                   <div className="flex items-start justify-between">
                     <div>
                       <h4 className="text-xs sm:text-sm font-semibold text-white">{inc.title}</h4>
-                      <p className="text-[11px] text-[#808080]">{formatDate(inc.date)}</p>
+                      <p className="text-[11px] text-[var(--color-text-muted)]">{formatDate(inc.date)}</p>
                     </div>
                     <span className="text-xs sm:text-sm font-bold text-[#22c55e]">
                       +{formatMoney(inc.amount, currency)}
@@ -380,20 +389,20 @@ const IncomePage = () => {
                   </div>
 
                   <div className="flex items-center justify-between pt-1">
-                    <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#141414] text-[#9ca3af] border border-[#2e2e2e]">
+                    <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-medium bg-[var(--color-bg)] text-[var(--color-text-muted)] border border-[#2e2e2e]">
                       {inc.category}
                     </span>
 
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => handleOpenEditModal(inc)}
-                        className="p-1 rounded text-[#808080] hover:text-white bg-[#141414]"
+                        className="p-1 rounded text-[var(--color-text-muted)] hover:text-white bg-[var(--color-bg)]"
                       >
                         <Edit2 className="w-3.5 h-3.5" />
                       </button>
                       <button
                         onClick={() => handleDelete(inc._id)}
-                        className="p-1 rounded text-[#808080] hover:text-[#ef4444] bg-[#141414]"
+                        className="p-1 rounded text-[var(--color-text-muted)] hover:text-[var(--color-expense)] bg-[var(--color-bg)]"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -414,14 +423,14 @@ const IncomePage = () => {
         subtitle="Log income into your account"
       >
         {formError && (
-          <div className="mb-4 p-2.5 rounded-lg bg-[#241414] border border-[#ef4444]/30 text-[#ef4444] text-xs">
+          <div className="mb-4 p-2.5 rounded-lg bg-[#241414] border border-[var(--color-expense)]/30 text-[var(--color-expense)] text-xs">
             {formError}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
               Title / Source
             </label>
             <input
@@ -430,13 +439,13 @@ const IncomePage = () => {
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
               placeholder="e.g. Salary, Client Milestone, Refund"
               required
-              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
+              className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)]"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
                 Amount ({currency})
               </label>
               <input
@@ -447,12 +456,12 @@ const IncomePage = () => {
                 onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
                 placeholder="0.00"
                 required
-                className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
+                className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)]"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
                 Date
               </label>
               <input
@@ -460,22 +469,22 @@ const IncomePage = () => {
                 value={formData.date}
                 onChange={(e) => setFormData({ ...formData, date: e.target.value })}
                 required
-                className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
+                className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)]"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
               Category
             </label>
             <select
               value={formData.category}
               onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981] cursor-pointer"
+              className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)] cursor-pointer"
             >
               {INCOME_CATEGORIES.map((cat) => (
-                <option key={cat} value={cat} className="bg-[#1a1a1a]">
+                <option key={cat} value={cat} className="bg-[var(--color-surface)]">
                   {cat}
                 </option>
               ))}
@@ -483,7 +492,7 @@ const IncomePage = () => {
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
               Notes (Optional)
             </label>
             <textarea
@@ -491,7 +500,7 @@ const IncomePage = () => {
               value={formData.notes}
               onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
               placeholder="Any details or transfer notes..."
-              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981] resize-none"
+              className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)] resize-none"
             />
           </div>
 
@@ -499,20 +508,31 @@ const IncomePage = () => {
             <button
               type="button"
               onClick={() => setIsModalOpen(false)}
-              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#9ca3af] bg-[#222222]"
+              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[var(--color-text-muted)] bg-[var(--color-surface-2)]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={formSubmitting}
-              className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] transition-colors"
+              className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-primary-text)] transition-colors"
             >
               {formSubmitting ? 'Saving...' : editingIncome ? 'Update Income' : 'Add Income'}
             </button>
           </div>
         </form>
       </Modal>
+
+      {/* P14 — WCAG: Confirm before deleting income */}
+      <ConfirmModal
+        isOpen={deleteConfirm.isOpen}
+        onClose={() => setDeleteConfirm({ isOpen: false, id: null, title: '' })}
+        onConfirm={() => handleDelete(deleteConfirm.id)}
+        title="Delete Income?"
+        message={`Are you sure you want to delete "${deleteConfirm.title}"? This will be moved to trash and can be restored.`}
+        confirmText="Delete"
+        isDanger
+      />
     </div>
   );
 };

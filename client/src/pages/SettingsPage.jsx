@@ -185,27 +185,27 @@ const SettingsPage = () => {
         <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
           Settings & Account
         </h1>
-        <p className="text-xs text-[#9ca3af] mt-0.5">
+        <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
           Manage your personal account, security, starting baseline, currency format and reminders
         </p>
       </div>
 
       {/* Profile & Currency Settings Card */}
-      <div className="p-5 rounded-xl bg-[#1a1a1a] border border-[#262626] shadow-sm">
+      <div className="p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm">
         <div className="flex items-center gap-3 pb-4 border-b border-[#262626] mb-4">
-          <div className="w-8 h-8 rounded-lg bg-[#141414] border border-[#2e2e2e] flex items-center justify-center text-[#10b981]">
+          <div className="w-8 h-8 rounded-lg bg-[var(--color-bg)] border border-[#2e2e2e] flex items-center justify-center text-[var(--color-primary)]">
             <User className="w-4 h-4" />
           </div>
           <div>
             <h3 className="text-sm font-bold text-white tracking-tight">Profile & Currency</h3>
-            <p className="text-xs text-[#808080]">Update your name, email and display currency</p>
+            <p className="text-xs text-[var(--color-text-muted)]">Update your name, email and display currency</p>
           </div>
         </div>
 
         <form onSubmit={handleUpdateProfile} className="space-y-3.5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
                 Full Name
               </label>
               <div className="relative">
@@ -215,13 +215,13 @@ const SettingsPage = () => {
                   value={profileName}
                   onChange={(e) => setProfileName(e.target.value)}
                   required
-                  className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
+                  className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
                 Email Address
               </label>
               <div className="relative">
@@ -231,14 +231,14 @@ const SettingsPage = () => {
                   value={profileEmail}
                   onChange={(e) => setProfileEmail(e.target.value)}
                   required
-                  className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
+                  className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)]"
                 />
               </div>
             </div>
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
               Primary Currency & Number Formatting
             </label>
             <div className="relative">
@@ -246,10 +246,10 @@ const SettingsPage = () => {
               <select
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value)}
-                className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981] cursor-pointer"
+                className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)] cursor-pointer"
               >
                 {CURRENCIES.map((c) => (
-                  <option key={c.code} value={c.code} className="bg-[#1a1a1a]">
+                  <option key={c.code} value={c.code} className="bg-[var(--color-surface)]">
                     {c.name}
                   </option>
                 ))}
@@ -261,7 +261,7 @@ const SettingsPage = () => {
             <button
               type="submit"
               disabled={isUpdatingProfile}
-              className="px-4 py-2 rounded-lg bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] font-semibold text-xs tracking-wide transition-colors disabled:opacity-50 shadow-sm"
+              className="px-4 py-2 rounded-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-primary-text)] font-semibold text-xs tracking-wide transition-colors disabled:opacity-50 shadow-sm"
             >
               {isUpdatingProfile ? 'Saving...' : 'Save Profile Changes'}
             </button>
@@ -270,20 +270,20 @@ const SettingsPage = () => {
       </div>
 
       {/* Starting Balance (Baseline) Card */}
-      <div className="p-5 rounded-xl bg-[#1a1a1a] border border-[#262626] shadow-sm">
+      <div className="p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm">
         <div className="flex items-center gap-3 pb-4 border-b border-[#262626] mb-4">
-          <div className="w-8 h-8 rounded-lg bg-[#141414] border border-[#2e2e2e] flex items-center justify-center text-[#10b981]">
+          <div className="w-8 h-8 rounded-lg bg-[var(--color-bg)] border border-[#2e2e2e] flex items-center justify-center text-[var(--color-primary)]">
             <Wallet className="w-4 h-4" />
           </div>
           <div>
             <h3 className="text-sm font-bold text-white tracking-tight">Account Baseline (Starting Funds)</h3>
-            <p className="text-xs text-[#808080]">Record funds already possessed before using ExpenseTrack</p>
+            <p className="text-xs text-[var(--color-text-muted)]">Record funds already possessed before using ExpenseTrack</p>
           </div>
         </div>
 
         <form onSubmit={handleUpdateOpeningBalance} className="space-y-3.5">
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
               Starting Baseline Amount ({currency})
             </label>
             <input
@@ -294,9 +294,9 @@ const SettingsPage = () => {
               onChange={(e) => setOpeningBalanceInput(e.target.value)}
               placeholder="0.00"
               required
-              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
+              className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)]"
             />
-            <p className="text-[11px] text-[#808080] mt-1.5 leading-relaxed">
+            <p className="text-[11px] text-[var(--color-text-muted)] mt-1.5 leading-relaxed">
               This records your starting liquid baseline for reference. It is never counted as monthly income and never inflates monthly cash flow analytics.
             </p>
           </div>
@@ -305,7 +305,7 @@ const SettingsPage = () => {
             <button
               type="submit"
               disabled={isUpdatingOpeningBalance}
-              className="px-4 py-2 rounded-lg bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] font-semibold text-xs tracking-wide transition-colors disabled:opacity-50 shadow-sm"
+              className="px-4 py-2 rounded-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-primary-text)] font-semibold text-xs tracking-wide transition-colors disabled:opacity-50 shadow-sm"
             >
               {isUpdatingOpeningBalance ? 'Saving...' : 'Update Baseline'}
             </button>
@@ -314,28 +314,28 @@ const SettingsPage = () => {
       </div>
 
       {/* Reminders & Notifications */}
-      <div className="p-5 rounded-xl bg-[#1a1a1a] border border-[#262626] shadow-sm">
+      <div className="p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm">
         <div className="flex items-center gap-3 pb-4 border-b border-[#262626] mb-4">
-          <div className="w-8 h-8 rounded-lg bg-[#141414] border border-[#2e2e2e] flex items-center justify-center text-[#f59e0b]">
+          <div className="w-8 h-8 rounded-lg bg-[var(--color-bg)] border border-[#2e2e2e] flex items-center justify-center text-[var(--color-warning)]">
             <Bell className="w-4 h-4" />
           </div>
           <div>
             <h3 className="text-sm font-bold text-white tracking-tight">Routine Reminders</h3>
-            <p className="text-xs text-[#808080]">Client-side browser notifications for routine financial habits</p>
+            <p className="text-xs text-[var(--color-text-muted)]">Client-side browser notifications for routine financial habits</p>
           </div>
         </div>
 
         <div className="space-y-3">
-          <div className="flex items-center justify-between p-3 rounded-lg bg-[#141414] border border-[#262626]">
+          <div className="flex items-center justify-between p-3 rounded-lg bg-[var(--color-bg)] border border-[#262626]">
             <div>
               <p className="text-xs sm:text-sm font-semibold text-white">Daily Expense Logging Reminder</p>
-              <p className="text-[11px] text-[#808080]">Prompt every evening to log out-of-pocket spending</p>
+              <p className="text-[11px] text-[var(--color-text-muted)]">Prompt every evening to log out-of-pocket spending</p>
             </div>
             <button
               type="button"
               onClick={() => handleReminderToggle('dailyExpense')}
               className={`w-10 h-5 flex items-center rounded-full p-0.5 transition-colors ${
-                reminders.dailyExpense ? 'bg-[#10b981]' : 'bg-[#2a2a2a]'
+                reminders.dailyExpense ? 'bg-[var(--color-primary)]' : 'bg-[#2a2a2a]'
               }`}
             >
               <div
@@ -346,16 +346,16 @@ const SettingsPage = () => {
             </button>
           </div>
 
-          <div className="flex items-center justify-between p-3 rounded-lg bg-[#141414] border border-[#262626]">
+          <div className="flex items-center justify-between p-3 rounded-lg bg-[var(--color-bg)] border border-[#262626]">
             <div>
               <p className="text-xs sm:text-sm font-semibold text-white">Weekly Financial Review</p>
-              <p className="text-[11px] text-[#808080]">Sunday alert to inspect week-to-date spending</p>
+              <p className="text-[11px] text-[var(--color-text-muted)]">Sunday alert to inspect week-to-date spending</p>
             </div>
             <button
               type="button"
               onClick={() => handleReminderToggle('weeklyReview')}
               className={`w-10 h-5 flex items-center rounded-full p-0.5 transition-colors ${
-                reminders.weeklyReview ? 'bg-[#10b981]' : 'bg-[#2a2a2a]'
+                reminders.weeklyReview ? 'bg-[var(--color-primary)]' : 'bg-[#2a2a2a]'
               }`}
             >
               <div
@@ -366,16 +366,16 @@ const SettingsPage = () => {
             </button>
           </div>
 
-          <div className="flex items-center justify-between p-3 rounded-lg bg-[#141414] border border-[#262626]">
+          <div className="flex items-center justify-between p-3 rounded-lg bg-[var(--color-bg)] border border-[#262626]">
             <div>
               <p className="text-xs sm:text-sm font-semibold text-white">Upcoming Recurring Payment Alert</p>
-              <p className="text-[11px] text-[#808080]">Check for scheduled bills or subscriptions due in next 3 days</p>
+              <p className="text-[11px] text-[var(--color-text-muted)]">Check for scheduled bills or subscriptions due in next 3 days</p>
             </div>
             <button
               type="button"
               onClick={() => handleReminderToggle('recurringPayments')}
               className={`w-10 h-5 flex items-center rounded-full p-0.5 transition-colors ${
-                reminders.recurringPayments ? 'bg-[#10b981]' : 'bg-[#2a2a2a]'
+                reminders.recurringPayments ? 'bg-[var(--color-primary)]' : 'bg-[#2a2a2a]'
               }`}
             >
               <div
@@ -386,30 +386,30 @@ const SettingsPage = () => {
             </button>
           </div>
 
-          <div className="flex items-center justify-between p-3 rounded-lg bg-[#141414] border border-[#262626]">
+          <div className="flex items-center justify-between p-3 rounded-lg bg-[var(--color-bg)] border border-[#262626]">
             <div>
               <p className="text-xs sm:text-sm font-semibold text-white">Preferred Reminder Time</p>
-              <p className="text-[11px] text-[#808080]">Target time for daily prompts</p>
+              <p className="text-[11px] text-[var(--color-text-muted)]">Target time for daily prompts</p>
             </div>
             <input
               type="time"
               value={reminders.reminderTime || '20:00'}
               onChange={(e) => handleReminderTimeChange(e.target.value)}
-              className="bg-[#1a1a1a] border border-[#2e2e2e] rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none focus:border-[#10b981] cursor-pointer"
+              className="bg-[var(--color-surface)] border border-[#2e2e2e] rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none focus:border-[var(--color-primary)] cursor-pointer"
             />
           </div>
         </div>
       </div>
 
       {/* Password & Security Card */}
-      <div className="p-5 rounded-xl bg-[#1a1a1a] border border-[#262626] shadow-sm">
+      <div className="p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm">
         <div className="flex items-center gap-3 pb-4 border-b border-[#262626] mb-4">
-          <div className="w-8 h-8 rounded-lg bg-[#141414] border border-[#2e2e2e] flex items-center justify-center text-[#3b82f6]">
+          <div className="w-8 h-8 rounded-lg bg-[var(--color-bg)] border border-[#2e2e2e] flex items-center justify-center text-[var(--color-savings)]">
             <Shield className="w-4 h-4" />
           </div>
           <div>
             <h3 className="text-sm font-bold text-white tracking-tight">Security & Password</h3>
-            <p className="text-xs text-[#808080]">
+            <p className="text-xs text-[var(--color-text-muted)]">
               Ensure your account is protected with a strong password
             </p>
           </div>
@@ -417,7 +417,7 @@ const SettingsPage = () => {
 
         <form onSubmit={handleChangePassword} className="space-y-3.5">
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
               Current Password
             </label>
             <div className="relative">
@@ -428,14 +428,14 @@ const SettingsPage = () => {
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 placeholder="••••••••"
                 required
-                className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
+                className="w-full bg-[var(--color-bg)] border border-[#2e2e2e] rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)]"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
                 New Password
               </label>
               <div className="relative">
@@ -446,13 +446,13 @@ const SettingsPage = () => {
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="Min 6 characters"
                   required
-                  className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
+                  className="w-full bg-[var(--color-bg)] border border-[#2e2e2e] rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
                 Confirm New Password
               </label>
               <div className="relative">
@@ -463,7 +463,7 @@ const SettingsPage = () => {
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Repeat new password"
                   required
-                  className="w-full bg-[#141414] border border-[#2e2e2e] rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
+                  className="w-full bg-[var(--color-bg)] border border-[#2e2e2e] rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)]"
                 />
               </div>
             </div>
@@ -473,7 +473,7 @@ const SettingsPage = () => {
             <button
               type="submit"
               disabled={isChangingPassword}
-              className="px-4 py-2 rounded-lg bg-[#222222] hover:bg-[#2e2e2e] text-white font-semibold text-xs tracking-wide transition-colors disabled:opacity-50 border border-[#333333]"
+              className="px-4 py-2 rounded-lg bg-[var(--color-surface-2)] hover:bg-[#2e2e2e] text-white font-semibold text-xs tracking-wide transition-colors disabled:opacity-50 border border-[#333333]"
             >
               {isChangingPassword ? 'Updating...' : 'Change Password'}
             </button>
@@ -485,48 +485,48 @@ const SettingsPage = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Link
           to="/export"
-          className="p-4 rounded-xl bg-[#1a1a1a] border border-[#262626] hover:border-[#383838] transition-colors flex items-center justify-between group"
+          className="p-4 rounded-xl bg-[var(--color-surface)] border border-[#262626] hover:border-[#383838] transition-colors flex items-center justify-between group"
         >
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-[#141414] border border-[#2e2e2e] flex items-center justify-center text-[#10b981]">`n              <Download className="w-4 h-4" />
+            <div className="w-8 h-8 rounded-lg bg-[var(--color-bg)] border border-[#2e2e2e] flex items-center justify-center text-[var(--color-primary)]">`n              <Download className="w-4 h-4" />
             </div>
             <div>
-              <p className="text-xs sm:text-sm font-bold text-white group-hover:text-[#10b981] transition-colors">`n                Export & Full Backup
+              <p className="text-xs sm:text-sm font-bold text-white group-hover:text-[var(--color-primary)] transition-colors">`n                Export & Full Backup
               </p>
-              <p className="text-[11px] text-[#808080]">Download CSVs or JSON backup file</p>
+              <p className="text-[11px] text-[var(--color-text-muted)]">Download CSVs or JSON backup file</p>
             </div>
           </div>
-          <span className="text-[#808080] group-hover:text-white text-xs">→</span>
+          <span className="text-[var(--color-text-muted)] group-hover:text-white text-xs">→</span>
         </Link>
 
         <Link
           to="/categories"
-          className="p-4 rounded-xl bg-[#1a1a1a] border border-[#262626] hover:border-[#383838] transition-colors flex items-center justify-between group"
+          className="p-4 rounded-xl bg-[var(--color-surface)] border border-[#262626] hover:border-[#383838] transition-colors flex items-center justify-between group"
         >
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-[#141414] border border-[#2e2e2e] flex items-center justify-center text-[#10b981]">
+            <div className="w-8 h-8 rounded-lg bg-[var(--color-bg)] border border-[#2e2e2e] flex items-center justify-center text-[var(--color-primary)]">
               <Tag className="w-4 h-4" />
             </div>
             <div>
-              <p className="text-xs sm:text-sm font-bold text-white group-hover:text-[#10b981] transition-colors">
+              <p className="text-xs sm:text-sm font-bold text-white group-hover:text-[var(--color-primary)] transition-colors">
                 Category Taxonomy
               </p>
-              <p className="text-[11px] text-[#808080]">Customize labels, colors and icons</p>
+              <p className="text-[11px] text-[var(--color-text-muted)]">Customize labels, colors and icons</p>
             </div>
           </div>
-          <span className="text-[#808080] group-hover:text-white text-xs">→</span>
+          <span className="text-[var(--color-text-muted)] group-hover:text-white text-xs">→</span>
         </Link>
       </div>
 
       {/* Account Session Logout */}
-      <div className="p-4 sm:p-5 rounded-xl bg-[#1a1a1a] border border-[#262626] shadow-sm flex items-center justify-between">
+      <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm flex items-center justify-between">
         <div>
           <h4 className="text-xs sm:text-sm font-bold text-white">Sign Out of Session</h4>
-          <p className="text-[11px] text-[#808080]">Terminates authenticated HTTP-only cookie session</p>
+          <p className="text-[11px] text-[var(--color-text-muted)]">Terminates authenticated HTTP-only cookie session</p>
         </div>
         <button
           onClick={logout}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#141414] hover:bg-[#222222] text-[#9ca3af] hover:text-white font-semibold text-xs transition-colors border border-[#2e2e2e]"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--color-bg)] hover:bg-[var(--color-surface-2)] text-[var(--color-text-muted)] hover:text-white font-semibold text-xs transition-colors border border-[#2e2e2e]"
         >
           <LogOut className="w-3.5 h-3.5" />
           <span>Sign Out</span>
@@ -534,28 +534,28 @@ const SettingsPage = () => {
       </div>
 
       {/* Danger Zone: Account Deletion */}
-      <div className="p-5 rounded-xl bg-[#1a1a1a] border border-[#ef4444]/30 shadow-sm space-y-3.5">
+      <div className="p-5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-expense)]/30 shadow-sm space-y-3.5">
         <div className="flex items-center gap-3 pb-3 border-b border-[#262626]">
-          <div className="w-8 h-8 rounded-lg bg-[#291414] flex items-center justify-center text-[#ef4444]">
+          <div className="w-8 h-8 rounded-lg bg-[#291414] flex items-center justify-center text-[var(--color-expense)]">
             <AlertTriangle className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-xs sm:text-sm font-bold text-[#ef4444] tracking-tight">Danger Zone</h3>
-            <p className="text-[11px] text-[#808080]">Irreversible account removal & cascading deletion</p>
+            <h3 className="text-xs sm:text-sm font-bold text-[var(--color-expense)] tracking-tight">Danger Zone</h3>
+            <p className="text-[11px] text-[var(--color-text-muted)]">Irreversible account removal & cascading deletion</p>
           </div>
         </div>
 
-        <div className="text-xs text-[#808080] space-y-1">
+        <div className="text-xs text-[var(--color-text-muted)] space-y-1">
           <p>
             Deleting your account permanently erases all financial history, transactions, categories, and goals.
           </p>
-          <p className="text-[#ef4444] font-medium">This action cannot be undone.</p>
+          <p className="text-[var(--color-expense)] font-medium">This action cannot be undone.</p>
         </div>
 
         <button
           type="button"
           onClick={() => setShowDeleteModal(true)}
-          className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#291414] hover:bg-[#381a1a] text-[#ef4444] border border-[#ef4444]/30 text-xs font-semibold transition-colors"
+          className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#291414] hover:bg-[#381a1a] text-[var(--color-expense)] border border-[var(--color-expense)]/30 text-xs font-semibold transition-colors"
         >
           <Trash2 className="w-3.5 h-3.5" />
           <span>Delete Account Permanently</span>
@@ -565,22 +565,22 @@ const SettingsPage = () => {
       {/* Account Deletion Modal */}
       {showDeleteModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75">
-          <div className="bg-[#1a1a1a] border border-[#ef4444]/40 rounded-xl w-full max-w-sm p-5 space-y-4">
-            <div className="w-10 h-10 rounded-lg bg-[#291414] flex items-center justify-center mx-auto text-[#ef4444]">
+          <div className="bg-[var(--color-surface)] border border-[var(--color-expense)]/40 rounded-xl w-full max-w-sm p-5 space-y-4">
+            <div className="w-10 h-10 rounded-lg bg-[#291414] flex items-center justify-center mx-auto text-[var(--color-expense)]">
               <AlertTriangle className="w-5 h-5" />
             </div>
 
             <div className="text-center space-y-1">
               <h3 className="text-sm sm:text-base font-bold text-white">Permanently Delete Account?</h3>
-              <p className="text-xs text-[#808080]">
+              <p className="text-xs text-[var(--color-text-muted)]">
                 All your records and databases will be cascade-deleted immediately.
               </p>
             </div>
 
             <form onSubmit={handleDeleteAccountSubmit} className="space-y-3.5">
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
-                  Type <span className="text-[#ef4444] font-bold">DELETE</span> to confirm
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
+                  Type <span className="text-[var(--color-expense)] font-bold">DELETE</span> to confirm
                 </label>
                 <input
                   type="text"
@@ -588,7 +588,7 @@ const SettingsPage = () => {
                   onChange={(e) => setDeleteConfirmationInput(e.target.value)}
                   placeholder="DELETE"
                   required
-                  className="w-full bg-[#141414] border border-[#ef4444]/30 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#ef4444] text-center tracking-widest font-mono"
+                  className="w-full bg-[var(--color-bg)] border border-[var(--color-expense)]/30 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-expense)] text-center tracking-widest font-mono"
                 />
               </div>
 
@@ -599,14 +599,14 @@ const SettingsPage = () => {
                     setShowDeleteModal(false);
                     setDeleteConfirmationInput('');
                   }}
-                  className="flex-1 py-2 rounded-lg bg-[#222222] text-[#9ca3af] text-xs font-semibold hover:text-white transition-colors"
+                  className="flex-1 py-2 rounded-lg bg-[var(--color-surface-2)] text-[var(--color-text-muted)] text-xs font-semibold hover:text-white transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={deleteConfirmationInput !== 'DELETE' || isDeletingAccount}
-                  className="flex-1 py-2 rounded-lg bg-[#ef4444] hover:bg-[#dc2626] text-white text-xs font-semibold transition-colors disabled:opacity-40 flex items-center justify-center gap-1.5"
+                  className="flex-1 py-2 rounded-lg bg-[var(--color-expense)] hover:bg-[#dc2626] text-white text-xs font-semibold transition-colors disabled:opacity-40 flex items-center justify-center gap-1.5"
                 >
                   {isDeletingAccount && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   Confirm Delete

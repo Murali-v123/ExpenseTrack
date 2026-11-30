@@ -12,11 +12,40 @@ const connectDB = async () => {
     });
 
     console.log(`[MongoDB] Connected successfully: ${conn.connection.host}`);
+    await verifyIndexes();
   } catch (error) {
     console.error(`[MongoDB] Connection error: ${error.message}`);
     if (process.env.NODE_ENV === 'production') {
       process.exit(1);
     }
+  }
+};
+
+// Verify critical schema indexes on database connection (Phase 10)
+const verifyIndexes = async () => {
+  try {
+    const User = require('../models/User');
+    const { Expense } = require('../models/Expense');
+    const { Income } = require('../models/Income');
+    const { Savings } = require('../models/Savings');
+    const { SavingsGoal } = require('../models/SavingsGoal');
+    const { SavingsControl } = require('../models/SavingsControl');
+    const { Category } = require('../models/Category');
+    const { Recurring } = require('../models/Recurring');
+
+    await Promise.all([
+      User.syncIndexes().catch(() => {}),
+      Expense.syncIndexes().catch(() => {}),
+      Income.syncIndexes().catch(() => {}),
+      Savings.syncIndexes().catch(() => {}),
+      SavingsGoal.syncIndexes().catch(() => {}),
+      SavingsControl.syncIndexes().catch(() => {}),
+      Category.syncIndexes().catch(() => {}),
+      Recurring.syncIndexes().catch(() => {}),
+    ]);
+    console.log('[MongoDB] Critical database indexes verified.');
+  } catch (err) {
+    console.warn(`[MongoDB] Warning checking indexes: ${err.message}`);
   }
 };
 

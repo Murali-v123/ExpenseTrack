@@ -66,17 +66,17 @@ export const ToastProvider = ({ children }) => {
               key={toast.id}
               className={`pointer-events-auto p-3.5 rounded-xl border shadow-xl flex items-center justify-between gap-3 text-xs animate-in slide-in-from-bottom-5 duration-200 ${
                 isError
-                  ? 'bg-[#241414] border-[#ef4444]/30 text-[#fca5a5]'
+                  ? 'bg-[#241414] border-[var(--color-expense)]/30 text-[#fca5a5]'
                   : isSuccess
                   ? 'bg-[#142318] border-[#22c55e]/30 text-[#86efac]'
-                  : 'bg-[#1c1c1c] border-[#2e2e2e] text-[#f5f5f5]'
+                  : 'bg-[#1c1c1c] border-[#2e2e2e] text-[var(--color-text)]'
               }`}
             >
               <div className="flex items-center gap-2 min-w-0">
                 {isSuccess ? (
                   <CheckCircle2 className="w-4 h-4 text-[#22c55e] shrink-0" />
                 ) : isError ? (
-                  <AlertCircle className="w-4 h-4 text-[#ef4444] shrink-0" />
+                  <AlertCircle className="w-4 h-4 text-[var(--color-expense)] shrink-0" />
                 ) : (
                   <Info className="w-4 h-4 text-[#38bdf8] shrink-0" />
                 )}
@@ -90,7 +90,7 @@ export const ToastProvider = ({ children }) => {
                       toast.undoAction();
                       removeToast(toast.id);
                     }}
-                    className="flex items-center gap-1 px-2.5 py-1 rounded bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] font-semibold text-xs transition-colors cursor-pointer"
+                    className="flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-primary-text)] font-semibold text-xs transition-colors cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>Undo</span>
@@ -98,7 +98,7 @@ export const ToastProvider = ({ children }) => {
                 )}
                 <button
                   onClick={() => removeToast(toast.id)}
-                  className="p-1 rounded text-[#808080] hover:text-white transition-colors"
+                  className="p-1 rounded text-[var(--color-text-muted)] hover:text-white transition-colors"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>

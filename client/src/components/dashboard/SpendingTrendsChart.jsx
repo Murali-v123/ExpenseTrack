@@ -19,21 +19,21 @@ export const SpendingTrendsChart = ({
     <div
       className={`${
         isColSpan2 ? 'lg:col-span-2' : 'lg:col-span-3'
-      } p-4 sm:p-5 rounded-xl bg-[#1a1a1a] border border-[#262626] shadow-sm`}
+      } p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm`}
     >
       <div className="flex items-center justify-between mb-4">
         <div>
           <h3 className="text-sm font-bold text-white tracking-tight">Spending & Income Trend</h3>
-          <p className="text-xs text-[#808080]">Past 6 months comparison</p>
+          <p className="text-xs text-[var(--color-text-muted)]">Past 6 months comparison</p>
         </div>
         <div className="flex items-center gap-3.5 text-xs">
           <div className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-[#22c55e]" />
-            <span className="text-[#9ca3af]">Income</span>
+            <span className="text-[var(--color-text-muted)]">Income</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#ef4444]" />
-            <span className="text-[#9ca3af]">Expense</span>
+            <span className="w-2.5 h-2.5 rounded-full bg-[var(--color-expense)]" />
+            <span className="text-[var(--color-text-muted)]">Expense</span>
           </div>
         </div>
       </div>
@@ -47,8 +47,8 @@ export const SpendingTrendsChart = ({
                 <stop offset="95%" stopColor="#22c55e" stopOpacity={0} />
               </linearGradient>
               <linearGradient id="expenseGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#ef4444" stopOpacity={0.2} />
-                <stop offset="95%" stopColor="#ef4444" stopOpacity={0} />
+                <stop offset="5%" stopColor="var(--color-expense)" stopOpacity={0.2} />
+                <stop offset="95%" stopColor="var(--color-expense)" stopOpacity={0} />
               </linearGradient>
             </defs>
             <XAxis dataKey="monthName" stroke="#525252" fontSize={11} tickLine={false} />
@@ -62,12 +62,12 @@ export const SpendingTrendsChart = ({
               content={({ active, payload }) => {
                 if (active && payload && payload.length) {
                   return (
-                    <div className="bg-[#141414] border border-[#2e2e2e] p-2.5 rounded-lg shadow-lg text-xs space-y-1">
+                    <div className="bg-[var(--color-bg)] border border-[#2e2e2e] p-2.5 rounded-lg shadow-lg text-xs space-y-1">
                       <p className="font-semibold text-white">{payload[0]?.payload?.monthName}</p>
                       <p className="text-[#22c55e]">
                         Income: {formatMoney(payload[0]?.value, currency)}
                       </p>
-                      <p className="text-[#ef4444]">
+                      <p className="text-[var(--color-expense)]">
                         Expense: {formatMoney(payload[1]?.value, currency)}
                       </p>
                     </div>
@@ -87,7 +87,7 @@ export const SpendingTrendsChart = ({
             <Area
               type="monotone"
               dataKey="expense"
-              stroke="#ef4444"
+              stroke="var(--color-expense)"
               strokeWidth={1.5}
               fillOpacity={1}
               fill="url(#expenseGrad)"

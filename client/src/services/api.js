@@ -11,14 +11,10 @@ const api = axios.create({
   },
 });
 
-// Request interceptor: ensure CSRF header and optional Authorization header
+// Request interceptor: ensure CSRF header on state-changing requests
 api.interceptors.request.use(
   (config) => {
     config.headers['X-Requested-With'] = 'XMLHttpRequest';
-    const token = localStorage.getItem('expensetrack_token');
-    if (token && !config.headers.Authorization) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
     return config;
   },
   (error) => Promise.reject(error)
@@ -55,8 +51,8 @@ api.interceptors.response.use(
       'An unexpected error occurred. Please try again.';
 
     // If 401 and not on login page, handle session expiration
+    // Token is HttpOnly cookie — only the server can clear it; we just clear client-side user data
     if (error.response?.status === 401 && !window.location.pathname.includes('/login')) {
-      localStorage.removeItem('expensetrack_token');
       localStorage.removeItem('expensetrack_user');
     }
 

@@ -7,7 +7,7 @@ const crypto = require('crypto');
  */
 function validateEnv(options = {}) {
   const { allowAtlas = false } = options;
-  const isTestEnv = process.env.NODE_ENV === 'test';
+  const isTestEnv = process.env.NODE_ENV === 'test' || process.env.JEST_WORKER_ID !== undefined;
 
   // 1. JWT_SECRET Validation
   const jwtSecret = process.env.JWT_SECRET;
@@ -41,14 +41,17 @@ function validateEnv(options = {}) {
     }
   }
 
-  // 2. Production Database Safety Guard (Addendum 7)
+  // 2. Production Database Safety Guard
+  // In production (NODE_ENV === 'production'), Atlas is the intended target.
+  // In development, testing, or auditing, prevent accidental connections to Atlas unless explicitly permitted.
+  const isProd = process.env.NODE_ENV === 'production';
   const mongoURI = process.env.MONGODB_URI || '';
-  if (mongoURI.includes('mongodb.net')) {
+  if (mongoURI.includes('mongodb.net') && !isProd) {
     const hasOverride = process.argv.includes('--i-know-this-is-production');
     if (!hasOverride && !allowAtlas) {
       console.error('================================================================');
       console.error(' [FATAL] Production database safety violation!');
-      console.error(' MONGODB_URI points to a remote MongoDB Atlas cluster (mongodb.net).');
+      console.error(' MONGODB_URI points to a remote MongoDB Atlas cluster (mongodb.net) while NODE_ENV !== production.');
       console.error(' Connecting to Atlas during development, tests, or automated audits is forbidden.');
       console.error(' Use a local MongoDB instance or replica set instead.');
       console.error(' If this is intentionally run against production, pass: --i-know-this-is-production');

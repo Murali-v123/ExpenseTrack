@@ -182,17 +182,17 @@ const RecurringPage = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-            <Repeat className="w-6 h-6 text-[#10b981]" />
+            <Repeat className="w-6 h-6 text-[var(--color-primary)]" />
             <span>Recurring Payments</span>
           </h1>
-          <p className="text-xs text-[#9ca3af] mt-0.5">
+          <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
             Automate and track fixed subscriptions, rent, utility bills and recharges
           </p>
         </div>
 
         <button
           onClick={handleOpenAdd}
-          className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] font-semibold text-xs tracking-wide transition-colors active:scale-95 shadow-sm self-start sm:self-auto cursor-pointer"
+          className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-primary-text)] font-semibold text-xs tracking-wide transition-colors active:scale-95 shadow-sm self-start sm:self-auto cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>New Schedule</span>
@@ -200,8 +200,8 @@ const RecurringPage = () => {
       </div>
 
       {/* Explanatory Banner */}
-      <div className="p-3.5 sm:p-4 rounded-xl bg-[#1a1a1a] border border-[#262626] text-xs text-[#9ca3af] flex items-start gap-3">
-        <Clock className="w-4 h-4 text-[#10b981] shrink-0 mt-0.5" />
+      <div className="p-3.5 sm:p-4 rounded-xl bg-[var(--color-surface)] border border-[#262626] text-xs text-[var(--color-text-muted)] flex items-start gap-3">
+        <Clock className="w-4 h-4 text-[var(--color-primary)] shrink-0 mt-0.5" />
         <p className="leading-relaxed">
           Recurring schedules track your expected upcoming dues without generating unexpected duplicate entries. You can record a due payment directly with one click to log it as an active expense and advance the schedule.
         </p>
@@ -209,8 +209,8 @@ const RecurringPage = () => {
 
       {/* List of Recurring Schedules */}
       {loading ? (
-        <div className="p-12 flex justify-center text-[#808080]">
-          <Loader2 className="w-6 h-6 text-[#10b981] animate-spin" />
+        <div className="p-12 flex justify-center text-[var(--color-text-muted)]">
+          <Loader2 className="w-6 h-6 text-[var(--color-primary)] animate-spin" />
         </div>
       ) : schedules.length === 0 ? (
         <EmptyState
@@ -231,10 +231,10 @@ const RecurringPage = () => {
                 key={item._id}
                 className={`p-4 rounded-xl border transition-colors flex flex-col justify-between ${
                   isPaused
-                    ? 'bg-[#141414] border-[#262626] opacity-75'
+                    ? 'bg-[var(--color-bg)] border-[#262626] opacity-75'
                     : isDue
-                    ? 'bg-[#1a1515] border-[#ef4444]/30'
-                    : 'bg-[#1a1a1a] border-[#262626] hover:border-[#383838]'
+                    ? 'bg-[#1a1515] border-[var(--color-expense)]/30'
+                    : 'bg-[var(--color-surface)] border-[#262626] hover:border-[#383838]'
                 }`}
               >
                 <div>
@@ -245,36 +245,36 @@ const RecurringPage = () => {
                         <span
                           className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${
                             isPaused
-                              ? 'bg-[#222222] text-[#808080]'
+                              ? 'bg-[var(--color-surface-2)] text-[var(--color-text-muted)]'
                               : isDue
-                              ? 'bg-[#291414] text-[#ef4444] border border-[#ef4444]/30'
+                              ? 'bg-[#291414] text-[var(--color-expense)] border border-[var(--color-expense)]/30'
                               : 'bg-[#142318] text-[#22c55e] border border-[#22c55e]/30'
                           }`}
                         >
                           {isPaused ? 'Paused' : isDue ? 'Due Now' : item.frequency}
                         </span>
                       </div>
-                      <p className="text-xs text-[#808080] mt-0.5">{item.category} • {item.paymentMethod}</p>
+                      <p className="text-xs text-[var(--color-text-muted)] mt-0.5">{item.category} • {item.paymentMethod}</p>
                     </div>
 
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => handleToggleStatus(item._id)}
-                        className="p-1 rounded text-[#808080] hover:text-white hover:bg-[#222222] transition-colors"
+                        className="p-1 rounded text-[var(--color-text-muted)] hover:text-white hover:bg-[var(--color-surface-2)] transition-colors"
                         title={isPaused ? 'Resume schedule' : 'Pause schedule'}
                       >
                         {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
                       </button>
                       <button
                         onClick={() => handleOpenEdit(item)}
-                        className="p-1 rounded text-[#808080] hover:text-white hover:bg-[#222222] transition-colors"
+                        className="p-1 rounded text-[var(--color-text-muted)] hover:text-white hover:bg-[var(--color-surface-2)] transition-colors"
                         title="Edit schedule"
                       >
                         <Edit2 className="w-3.5 h-3.5" />
                       </button>
                       <button
                         onClick={() => handleDelete(item._id)}
-                        className="p-1 rounded text-[#808080] hover:text-[#ef4444] hover:bg-[#ef4444]/10 transition-colors"
+                        className="p-1 rounded text-[var(--color-text-muted)] hover:text-[var(--color-expense)] hover:bg-[var(--color-expense)]/10 transition-colors"
                         title="Delete schedule"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -286,8 +286,8 @@ const RecurringPage = () => {
                     <p className="text-xl font-bold text-white">
                       {formatMoney(item.amount, currency)}
                     </p>
-                    <div className="flex items-center gap-1.5 text-xs text-[#808080] mt-1">
-                      <Calendar className="w-3.5 h-3.5 text-[#10b981]" />
+                    <div className="flex items-center gap-1.5 text-xs text-[var(--color-text-muted)] mt-1">
+                      <Calendar className="w-3.5 h-3.5 text-[var(--color-primary)]" />
                       <span>Next Due: {formatDate(item.nextDueDate)}</span>
                       {item.daysUntilDue > 0 && (
                         <span className="text-[#6b7280]">({item.daysUntilDue} days away)</span>
@@ -296,16 +296,16 @@ const RecurringPage = () => {
                   </div>
 
                   {item.notes && (
-                    <p className="text-xs text-[#808080] mb-3 line-clamp-1 italic">{item.notes}</p>
+                    <p className="text-xs text-[var(--color-text-muted)] mb-3 line-clamp-1 italic">{item.notes}</p>
                   )}
                 </div>
 
                 <div className="pt-2.5 border-t border-[#262626] flex items-center justify-between">
-                  <span className="text-[11px] text-[#808080] capitalize">Repeats {item.frequency}</span>
+                  <span className="text-[11px] text-[var(--color-text-muted)] capitalize">Repeats {item.frequency}</span>
                   <button
                     onClick={() => handleRecordNow(item)}
                     disabled={isPaused || processingId === item._id}
-                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#141414] hover:bg-[#222222] text-[#f5f5f5] border border-[#2e2e2e] text-xs font-semibold transition-colors disabled:opacity-40"
+                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--color-bg)] hover:bg-[var(--color-surface-2)] text-[var(--color-text)] border border-[#2e2e2e] text-xs font-semibold transition-colors disabled:opacity-40"
                   >
                     {processingId === item._id ? (
                       <Loader2 className="w-3 h-3 animate-spin" />
@@ -330,7 +330,7 @@ const RecurringPage = () => {
       >
         <form onSubmit={handleSubmit} className="space-y-3.5">
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
               Title
             </label>
             <input
@@ -339,13 +339,13 @@ const RecurringPage = () => {
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
               placeholder="e.g. Rent, Netflix, Internet Bill"
               required
-              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
+              className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)]"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
                 Amount ({currency})
               </label>
               <input
@@ -356,21 +356,21 @@ const RecurringPage = () => {
                 onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
                 placeholder="0.00"
                 required
-                className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
+                className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)]"
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
                 Frequency
               </label>
               <select
                 value={formData.frequency}
                 onChange={(e) => setFormData({ ...formData, frequency: e.target.value })}
-                className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981] cursor-pointer"
+                className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)] cursor-pointer"
               >
                 {FREQUENCIES.map((f) => (
-                  <option key={f.id} value={f.id} className="bg-[#1a1a1a]">
+                  <option key={f.id} value={f.id} className="bg-[var(--color-surface)]">
                     {f.label}
                   </option>
                 ))}
@@ -380,16 +380,16 @@ const RecurringPage = () => {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
                 Category
               </label>
               <select
                 value={formData.category}
                 onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981] cursor-pointer"
+                className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)] cursor-pointer"
               >
                 {PREDEFINED_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat} className="bg-[#1a1a1a]">
+                  <option key={cat} value={cat} className="bg-[var(--color-surface)]">
                     {cat}
                   </option>
                 ))}
@@ -397,7 +397,7 @@ const RecurringPage = () => {
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
                 Next Due Date
               </label>
               <input
@@ -405,13 +405,13 @@ const RecurringPage = () => {
                 value={formData.startDate}
                 onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
                 required
-                className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981]"
+                className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)]"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#9ca3af] mb-1">
+            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
               Notes (Optional)
             </label>
             <textarea
@@ -419,7 +419,7 @@ const RecurringPage = () => {
               value={formData.notes}
               onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
               placeholder="e.g. Account number, contract renewal..."
-              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#10b981] resize-none"
+              className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)] resize-none"
             />
           </div>
 
@@ -427,13 +427,13 @@ const RecurringPage = () => {
             <button
               type="button"
               onClick={() => setIsModalOpen(false)}
-              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#9ca3af] bg-[#222222] cursor-pointer"
+              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[var(--color-text-muted)] bg-[var(--color-surface-2)] cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] transition-colors cursor-pointer"
+              className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-primary-text)] transition-colors cursor-pointer"
             >
               {editingSchedule ? 'Update Schedule' : 'Create Schedule'}
             </button>

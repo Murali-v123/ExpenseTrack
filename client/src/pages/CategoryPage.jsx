@@ -20,8 +20,8 @@ const EMOJI_OPTIONS = [
 ];
 
 const COLOR_OPTIONS = [
-  '#10b981','#22c55e','#3b82f6','#f59e0b','#ec4899',
-  '#8b5cf6','#ef4444','#06b6d4','#84cc16','#f97316',
+  'var(--color-primary)','#22c55e','var(--color-savings)','var(--color-warning)','#ec4899',
+  '#8b5cf6','var(--color-expense)','#06b6d4','#84cc16','#f97316',
   '#14b8a6','#64748b','#eab308','#0ea5e9','#a855f7',
 ];
 
@@ -29,7 +29,7 @@ const DEFAULT_FORM = {
   name: '',
   type: 'expense',
   icon: '🏷️',
-  color: '#10b981',
+  color: 'var(--color-primary)',
 };
 
 const CategoryPage = () => {
@@ -75,7 +75,7 @@ const CategoryPage = () => {
       name: cat.name,
       type: cat.type || 'expense',
       icon: cat.icon || '🏷️',
-      color: cat.color || '#10b981',
+      color: cat.color || 'var(--color-primary)',
     });
     setIsModalOpen(true);
   };
@@ -155,17 +155,17 @@ const CategoryPage = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-            <Tag className="w-6 h-6 text-[#10b981]" />
+            <Tag className="w-6 h-6 text-[var(--color-primary)]" />
             <span>Category Taxonomy</span>
           </h1>
-          <p className="text-xs text-[#9ca3af] mt-0.5">
+          <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
             Organize expenses and income with custom tags, colors and symbols
           </p>
         </div>
 
         <button
           onClick={openCreate}
-          className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] font-semibold text-xs tracking-wide transition-colors active:scale-95 shadow-sm self-start sm:self-auto cursor-pointer"
+          className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-primary-text)] font-semibold text-xs tracking-wide transition-colors active:scale-95 shadow-sm self-start sm:self-auto cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>New Category</span>
@@ -184,8 +184,8 @@ const CategoryPage = () => {
             onClick={() => setFilterType(tab.id)}
             className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
               filterType === tab.id
-                ? 'bg-[#10b981] text-[#0b1f17]'
-                : 'text-[#9ca3af] hover:text-white bg-[#141414] border border-[#262626]'
+                ? 'bg-[var(--color-primary)] text-[var(--color-primary-text)]'
+                : 'text-[var(--color-text-muted)] hover:text-white bg-[var(--color-bg)] border border-[#262626]'
             }`}
           >
             {tab.label}
@@ -195,29 +195,29 @@ const CategoryPage = () => {
 
       {/* Main Content */}
       {loading ? (
-        <div className="p-12 flex justify-center text-[#808080]">
-          <Loader2 className="w-6 h-6 text-[#10b981] animate-spin" />
+        <div className="p-12 flex justify-center text-[var(--color-text-muted)]">
+          <Loader2 className="w-6 h-6 text-[var(--color-primary)] animate-spin" />
         </div>
       ) : (
         <div className="space-y-6">
           {/* Custom Categories */}
           <div>
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-xs font-semibold text-[#808080] uppercase tracking-wider">
+              <h2 className="text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-wider">
                 Custom Categories ({customCategories.length})
               </h2>
             </div>
 
             {customCategories.length === 0 ? (
-              <div className="bg-[#1a1a1a] border border-[#262626] rounded-xl p-8 text-center">
-                <div className="w-10 h-10 rounded-lg bg-[#141414] border border-[#2e2e2e] flex items-center justify-center mx-auto mb-3">
-                  <Tag className="w-5 h-5 text-[#10b981]" />
+              <div className="bg-[var(--color-surface)] border border-[#262626] rounded-xl p-8 text-center">
+                <div className="w-10 h-10 rounded-lg bg-[var(--color-bg)] border border-[#2e2e2e] flex items-center justify-center mx-auto mb-3">
+                  <Tag className="w-5 h-5 text-[var(--color-primary)]" />
                 </div>
-                <p className="text-[#f5f5f5] font-medium text-xs sm:text-sm">No custom categories yet</p>
-                <p className="text-[#808080] text-xs mt-1">Create categories with custom icons and colors</p>
+                <p className="text-[var(--color-text)] font-medium text-xs sm:text-sm">No custom categories yet</p>
+                <p className="text-[var(--color-text-muted)] text-xs mt-1">Create categories with custom icons and colors</p>
                 <button
                   onClick={openCreate}
-                  className="mt-3 text-[#10b981] hover:text-[#34d399] text-xs font-semibold transition-colors cursor-pointer"
+                  className="mt-3 text-[var(--color-primary)] hover:text-[var(--color-primary-hover)] text-xs font-semibold transition-colors cursor-pointer"
                 >
                   Create your first category →
                 </button>
@@ -227,7 +227,7 @@ const CategoryPage = () => {
                 {customCategories.map((cat) => (
                   <div
                     key={cat._id}
-                    className="bg-[#1a1a1a] border border-[#262626] rounded-xl p-3.5 flex items-center gap-3 hover:border-[#383838] transition-colors"
+                    className="bg-[var(--color-surface)] border border-[#262626] rounded-xl p-3.5 flex items-center gap-3 hover:border-[#383838] transition-colors"
                   >
                     <div
                       className="w-9 h-9 rounded-lg flex items-center justify-center text-lg flex-shrink-0"
@@ -250,7 +250,7 @@ const CategoryPage = () => {
                     <div className="flex items-center gap-1 flex-shrink-0">
                       <button
                         onClick={() => openEdit(cat)}
-                        className="p-1 rounded text-[#808080] hover:text-white hover:bg-[#222222] transition-colors"
+                        className="p-1 rounded text-[var(--color-text-muted)] hover:text-white hover:bg-[var(--color-surface-2)] transition-colors"
                         title="Edit"
                       >
                         <Edit2 className="w-3.5 h-3.5" />
@@ -258,7 +258,7 @@ const CategoryPage = () => {
                       <button
                         onClick={() => handleDeleteClick(cat)}
                         disabled={isDeletingId === cat._id}
-                        className="p-1 rounded text-[#808080] hover:text-[#ef4444] hover:bg-[#ef4444]/10 transition-colors disabled:opacity-50"
+                        className="p-1 rounded text-[var(--color-text-muted)] hover:text-[var(--color-expense)] hover:bg-[var(--color-expense)]/10 transition-colors disabled:opacity-50"
                         title="Delete"
                       >
                         {isDeletingId === cat._id ? (
@@ -277,24 +277,24 @@ const CategoryPage = () => {
           {/* Predefined Categories */}
           {(filterType === 'all' || filterType === 'expense' || filterType === 'income') && predefinedCategories.length > 0 && (
             <div>
-              <h2 className="text-xs font-semibold text-[#808080] uppercase tracking-wider mb-2.5">
+              <h2 className="text-xs font-semibold text-[var(--color-text-muted)] uppercase tracking-wider mb-2.5">
                 Standard Built-in Categories
               </h2>
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
                 {predefinedCategories.map((cat) => (
                   <div
                     key={cat._id || cat.name}
-                    className="bg-[#141414] border border-[#262626] rounded-lg p-2.5 flex items-center gap-2 opacity-80"
+                    className="bg-[var(--color-bg)] border border-[#262626] rounded-lg p-2.5 flex items-center gap-2 opacity-80"
                   >
                     <div
                       className="w-7 h-7 rounded flex items-center justify-center text-sm flex-shrink-0"
-                      style={{ backgroundColor: `${cat.color || '#10b981'}15` }}
+                      style={{ backgroundColor: `${cat.color || 'var(--color-primary)'}15` }}
                     >
                       {cat.icon || '🏷️'}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-[#f5f5f5] text-xs font-medium truncate">{cat.name}</p>
-                      <p className="text-[#808080] text-[10px] capitalize">{cat.type}</p>
+                      <p className="text-[var(--color-text)] text-xs font-medium truncate">{cat.name}</p>
+                      <p className="text-[var(--color-text-muted)] text-[10px] capitalize">{cat.type}</p>
                     </div>
                   </div>
                 ))}
@@ -308,19 +308,19 @@ const CategoryPage = () => {
       {/* Create / Edit Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70">
-          <div className="bg-[#1a1a1a] border border-[#2e2e2e] rounded-xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl">
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#262626] bg-[#141414]">
+          <div className="bg-[var(--color-surface)] border border-[#2e2e2e] rounded-xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#262626] bg-[var(--color-bg)]">
               <h2 className="text-sm font-semibold text-white">
                 {editingCategory ? 'Edit Category' : 'New Category'}
               </h2>
-              <button onClick={closeModal} className="p-1 text-[#808080] hover:text-white transition-colors">
+              <button onClick={closeModal} className="p-1 text-[var(--color-text-muted)] hover:text-white transition-colors">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handleSubmit} className="p-4 space-y-4">
               <div>
-                <label className="block text-[11px] font-semibold text-[#808080] uppercase tracking-wide mb-1">
+                <label className="block text-[11px] font-semibold text-[var(--color-text-muted)] uppercase tracking-wide mb-1">
                   Category Name
                 </label>
                 <input
@@ -328,14 +328,14 @@ const CategoryPage = () => {
                   value={formData.name}
                   onChange={e => setFormData(p => ({ ...p, name: e.target.value }))}
                   placeholder="e.g. Pet Care, Gaming"
-                  className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-[#10b981]"
+                  className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-[var(--color-primary)]"
                   required
                   autoFocus
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#808080] uppercase tracking-wide mb-1">
+                <label className="block text-[11px] font-semibold text-[var(--color-text-muted)] uppercase tracking-wide mb-1">
                   Type
                 </label>
                 <div className="flex gap-2">
@@ -346,8 +346,8 @@ const CategoryPage = () => {
                       onClick={() => setFormData(p => ({ ...p, type: t }))}
                       className={`flex-1 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors border cursor-pointer ${
                         formData.type === t
-                          ? 'bg-[#10b981] text-[#0b1f17] border-[#10b981]'
-                          : 'bg-[#141414] text-[#808080] border-[#262626] hover:text-white'
+                          ? 'bg-[var(--color-primary)] text-[var(--color-primary-text)] border-[var(--color-primary)]'
+                          : 'bg-[var(--color-bg)] text-[var(--color-text-muted)] border-[#262626] hover:text-white'
                       }`}
                     >
                       {t}
@@ -357,7 +357,7 @@ const CategoryPage = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#808080] uppercase tracking-wide mb-1">
+                <label className="block text-[11px] font-semibold text-[var(--color-text-muted)] uppercase tracking-wide mb-1">
                   Icon
                 </label>
                 <div className="flex items-center gap-2.5 mb-2">
@@ -372,7 +372,7 @@ const CategoryPage = () => {
                     value={formData.icon}
                     onChange={e => setFormData(p => ({ ...p, icon: e.target.value }))}
                     placeholder="Emoji or text"
-                    className="flex-1 bg-[#141414] border border-[#7a7a7a] rounded-lg px-3 py-1.5 text-white text-xs focus:outline-none focus:border-[#10b981]"
+                    className="flex-1 bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-3 py-1.5 text-white text-xs focus:outline-none focus:border-[var(--color-primary)]"
                     maxLength={4}
                   />
                 </div>
@@ -382,8 +382,8 @@ const CategoryPage = () => {
                       key={emoji}
                       type="button"
                       onClick={() => setFormData(p => ({ ...p, icon: emoji }))}
-                      className={`w-7 h-7 rounded flex items-center justify-center text-sm transition-colors hover:bg-[#222222] cursor-pointer ${
-                        formData.icon === emoji ? 'bg-[#10b981]/30 ring-1 ring-[#10b981]' : ''
+                      className={`w-7 h-7 rounded flex items-center justify-center text-sm transition-colors hover:bg-[var(--color-surface-2)] cursor-pointer ${
+                        formData.icon === emoji ? 'bg-[var(--color-primary)]/30 ring-1 ring-[var(--color-primary)]' : ''
                       }`}
                     >
                       {emoji}
@@ -393,7 +393,7 @@ const CategoryPage = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-[#808080] uppercase tracking-wide mb-1">
+                <label className="block text-[11px] font-semibold text-[var(--color-text-muted)] uppercase tracking-wide mb-1">
                   Color Tag
                 </label>
                 <div className="flex flex-wrap gap-2">
@@ -409,7 +409,7 @@ const CategoryPage = () => {
                     />
                   ))}
                   <div className="flex items-center gap-1.5">
-                    <Palette className="w-3.5 h-3.5 text-[#808080]" />
+                    <Palette className="w-3.5 h-3.5 text-[var(--color-text-muted)]" />
                     <input
                       type="color"
                       value={formData.color}
@@ -425,14 +425,14 @@ const CategoryPage = () => {
                 <button
                   type="button"
                   onClick={closeModal}
-                  className="flex-1 py-2 rounded-lg bg-[#222222] text-[#9ca3af] text-xs font-semibold hover:text-white transition-colors cursor-pointer"
+                  className="flex-1 py-2 rounded-lg bg-[var(--color-surface-2)] text-[var(--color-text-muted)] text-xs font-semibold hover:text-white transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="flex-1 py-2 rounded-lg bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] text-xs font-semibold transition-colors disabled:opacity-60 flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="flex-1 py-2 rounded-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-primary-text)] text-xs font-semibold transition-colors disabled:opacity-60 flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   {editingCategory ? 'Save Changes' : 'Create Category'}
@@ -446,27 +446,27 @@ const CategoryPage = () => {
       {/* Force Delete Confirmation */}
       {deleteTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70">
-          <div className="bg-[#1a1a1a] border border-[#ef4444]/30 rounded-xl w-full max-w-sm p-5 shadow-2xl">
+          <div className="bg-[var(--color-surface)] border border-[var(--color-expense)]/30 rounded-xl w-full max-w-sm p-5 shadow-2xl">
             <div className="w-10 h-10 rounded-lg bg-[#291414] flex items-center justify-center mx-auto mb-3">
-              <AlertCircle className="w-5 h-5 text-[#ef4444]" />
+              <AlertCircle className="w-5 h-5 text-[var(--color-expense)]" />
             </div>
             <h3 className="text-white font-semibold text-center text-sm mb-1.5">Category In Use</h3>
-            <p className="text-[#9ca3af] text-xs text-center mb-5">
+            <p className="text-[var(--color-text-muted)] text-xs text-center mb-5">
               <span className="text-white font-medium">"{deleteTarget.category.name}"</span> is used in{' '}
-              <span className="text-[#ef4444] font-semibold">{deleteTarget.usageCount} transaction{deleteTarget.usageCount !== 1 ? 's' : ''}</span>.
+              <span className="text-[var(--color-expense)] font-semibold">{deleteTarget.usageCount} transaction{deleteTarget.usageCount !== 1 ? 's' : ''}</span>.
               Deleting it keeps the title on those records but unlinks the category mapping.
             </p>
             <div className="flex gap-2">
               <button
                 onClick={() => setDeleteTarget(null)}
-                className="flex-1 py-2 rounded-lg bg-[#222222] text-[#9ca3af] text-xs font-semibold hover:text-white"
+                className="flex-1 py-2 rounded-lg bg-[var(--color-surface-2)] text-[var(--color-text-muted)] text-xs font-semibold hover:text-white"
               >
                 Cancel
               </button>
               <button
                 onClick={handleForceDelete}
                 disabled={isDeletingId === deleteTarget?.category._id}
-                className="flex-1 py-2 rounded-lg bg-[#ef4444] hover:bg-[#dc2626] text-white text-xs font-semibold transition-colors disabled:opacity-60 flex items-center justify-center gap-1.5"
+                className="flex-1 py-2 rounded-lg bg-[var(--color-expense)] hover:bg-[#dc2626] text-white text-xs font-semibold transition-colors disabled:opacity-60 flex items-center justify-center gap-1.5"
               >
                 {isDeletingId === deleteTarget?.category._id && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 Delete Anyway

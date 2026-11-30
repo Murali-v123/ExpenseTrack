@@ -12,12 +12,12 @@ const {
   deleteAccount,
 } = require('../controllers/authController');
 const { protect } = require('../middleware/auth');
-const { authLimiter } = require('../middleware/rateLimiter');
+const { authLimiter, emailAuthLimiter } = require('../middleware/rateLimiter');
 
 const router = express.Router();
 
-router.post('/register', authLimiter, register);
-router.post('/login', authLimiter, login);
+router.post('/register', [authLimiter, emailAuthLimiter], register);
+router.post('/login', [authLimiter, emailAuthLimiter], login);
 router.post('/logout', logout);
 router.post('/logout-all', protect, logoutAll);
 router.get('/me', protect, getMe);

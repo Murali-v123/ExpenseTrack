@@ -27,10 +27,10 @@ import MonthSelector from '../components/common/MonthSelector';
 import StatCard from '../components/common/StatCard';
 
 const PIE_COLORS = [
-  '#10b981', // emerald brand
+  'var(--color-primary)', // emerald brand
   '#22c55e', // green
-  '#3b82f6', // blue
-  '#f59e0b', // amber
+  'var(--color-savings)', // blue
+  'var(--color-warning)', // amber
   '#8b5cf6', // purple
   '#06b6d4', // cyan
   '#ec4899', // pink
@@ -75,8 +75,8 @@ const AnalyticsPage = () => {
 
   if (loading && !analyticsData) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh] text-[#808080]">
-        <Loader2 className="w-6 h-6 text-[#10b981] animate-spin mr-3" />
+      <div className="flex items-center justify-center min-h-[60vh] text-[var(--color-text-muted)]">
+        <Loader2 className="w-6 h-6 text-[var(--color-primary)] animate-spin mr-3" />
         <span className="text-xs font-medium">Computing financial analytics...</span>
       </div>
     );
@@ -102,7 +102,7 @@ const AnalyticsPage = () => {
           <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
             Financial Analytics
           </h1>
-          <p className="text-xs text-[#9ca3af] mt-0.5">
+          <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
             Multi-month trends, category distributions and growth ratios
           </p>
         </div>
@@ -148,26 +148,26 @@ const AnalyticsPage = () => {
       </div>
 
       {/* 12-Month Inflow vs Outflow Trend (Bar Chart) */}
-      <div className="p-4 sm:p-5 rounded-xl bg-[#1a1a1a] border border-[#262626] shadow-sm">
+      <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
           <div>
             <h3 className="text-sm font-bold text-white tracking-tight">
               12-Month Cash Flow & Outlay
             </h3>
-            <p className="text-xs text-[#808080]">Comparing income, expenses and savings</p>
+            <p className="text-xs text-[var(--color-text-muted)]">Comparing income, expenses and savings</p>
           </div>
           <div className="flex items-center gap-3.5 text-xs">
             <div className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-[#22c55e]" />
-              <span className="text-[#9ca3af]">Income</span>
+              <span className="text-[var(--color-text-muted)]">Income</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#ef4444]" />
-              <span className="text-[#9ca3af]">Expense</span>
+              <span className="w-2.5 h-2.5 rounded-full bg-[var(--color-expense)]" />
+              <span className="text-[var(--color-text-muted)]">Expense</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#3b82f6]" />
-              <span className="text-[#9ca3af]">Savings</span>
+              <span className="w-2.5 h-2.5 rounded-full bg-[var(--color-savings)]" />
+              <span className="text-[var(--color-text-muted)]">Savings</span>
             </div>
           </div>
         </div>
@@ -186,15 +186,15 @@ const AnalyticsPage = () => {
                 content={({ active, payload }) => {
                   if (active && payload && payload.length) {
                     return (
-                      <div className="bg-[#141414] border border-[#2e2e2e] p-2.5 rounded-lg shadow-lg text-xs space-y-1">
+                      <div className="bg-[var(--color-bg)] border border-[#2e2e2e] p-2.5 rounded-lg shadow-lg text-xs space-y-1">
                         <p className="font-semibold text-white">{payload[0]?.payload?.label}</p>
                         <p className="text-[#22c55e]">
                           Income: {formatMoney(payload.find((p) => p.dataKey === 'income')?.value, currency)}
                         </p>
-                        <p className="text-[#ef4444]">
+                        <p className="text-[var(--color-expense)]">
                           Expense: {formatMoney(payload.find((p) => p.dataKey === 'expense')?.value, currency)}
                         </p>
-                        <p className="text-[#3b82f6]">
+                        <p className="text-[var(--color-savings)]">
                           Savings: {formatMoney(payload.find((p) => p.dataKey === 'savings')?.value, currency)}
                         </p>
                       </div>
@@ -204,8 +204,8 @@ const AnalyticsPage = () => {
                 }}
               />
               <Bar dataKey="income" fill="#22c55e" radius={[2, 2, 0, 0]} />
-              <Bar dataKey="expense" fill="#ef4444" radius={[2, 2, 0, 0]} />
-              <Bar dataKey="savings" fill="#3b82f6" radius={[2, 2, 0, 0]} />
+              <Bar dataKey="expense" fill="var(--color-expense)" radius={[2, 2, 0, 0]} />
+              <Bar dataKey="savings" fill="var(--color-savings)" radius={[2, 2, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -214,14 +214,14 @@ const AnalyticsPage = () => {
       {/* Category Breakdown & Payment Methods Split */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Category Expense Distribution */}
-        <div className="p-4 sm:p-5 rounded-xl bg-[#1a1a1a] border border-[#262626] shadow-sm flex flex-col">
+        <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm flex flex-col">
           <div className="mb-4">
             <h3 className="text-sm font-bold text-white tracking-tight">Category Distribution</h3>
-            <p className="text-xs text-[#808080]">Where your money went this month</p>
+            <p className="text-xs text-[var(--color-text-muted)]">Where your money went this month</p>
           </div>
 
           {categoryBreakdown.length === 0 ? (
-            <div className="flex-1 flex flex-col items-center justify-center p-6 text-[#808080] text-xs">
+            <div className="flex-1 flex flex-col items-center justify-center p-6 text-[var(--color-text-muted)] text-xs">
               <PieIcon className="w-8 h-8 text-[#525252] mb-2" />
               No category data available for this month
             </div>
@@ -250,7 +250,7 @@ const AnalyticsPage = () => {
                     <Tooltip
                       formatter={(val) => formatCurrency(val, currency)}
                       contentStyle={{
-                        backgroundColor: '#141414',
+                        backgroundColor: 'var(--color-bg)',
                         border: '1px solid #2e2e2e',
                         borderRadius: '0.5rem',
                         fontSize: '12px',
@@ -269,7 +269,7 @@ const AnalyticsPage = () => {
                         className="w-2 h-2 rounded-full shrink-0"
                         style={{ backgroundColor: PIE_COLORS[idx % PIE_COLORS.length] }}
                       />
-                      <span className="text-[#9ca3af] truncate">{item.category}</span>
+                      <span className="text-[var(--color-text-muted)] truncate">{item.category}</span>
                     </div>
                     <span className="font-semibold text-white shrink-0">
                       {formatMoney(item.amount, currency)} ({item.percentage}%)
@@ -282,14 +282,14 @@ const AnalyticsPage = () => {
         </div>
 
         {/* Payment Methods Breakdown */}
-        <div className="p-4 sm:p-5 rounded-xl bg-[#1a1a1a] border border-[#262626] shadow-sm flex flex-col">
+        <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm flex flex-col">
           <div className="mb-4">
             <h3 className="text-sm font-bold text-white tracking-tight">Payment Instruments</h3>
-            <p className="text-xs text-[#808080]">Share of UPI, Cards and Cash</p>
+            <p className="text-xs text-[var(--color-text-muted)]">Share of UPI, Cards and Cash</p>
           </div>
 
           {paymentBreakdown.length === 0 ? (
-            <div className="flex-1 flex flex-col items-center justify-center p-6 text-[#808080] text-xs">
+            <div className="flex-1 flex flex-col items-center justify-center p-6 text-[var(--color-text-muted)] text-xs">
               <CreditCard className="w-8 h-8 text-[#525252] mb-2" />
               No payment transactions recorded for this month
             </div>
@@ -298,14 +298,14 @@ const AnalyticsPage = () => {
               {paymentBreakdown.map((pm) => (
                 <div key={pm.paymentMethod} className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-[#f5f5f5]">{pm.paymentMethod}</span>
-                    <span className="text-[#808080] font-semibold">
+                    <span className="font-medium text-[var(--color-text)]">{pm.paymentMethod}</span>
+                    <span className="text-[var(--color-text-muted)] font-semibold">
                       {formatMoney(pm.amount, currency)} ({pm.percentage}%)
                     </span>
                   </div>
                   <div className="w-full h-1.5 rounded-full bg-[#262626] overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-[#10b981]"
+                      className="h-full rounded-full bg-[var(--color-primary)]"
                       style={{ width: `${Math.min(100, pm.percentage)}%` }}
                     />
                   </div>
@@ -318,30 +318,30 @@ const AnalyticsPage = () => {
 
       {/* SAVINGS GOAL CHARTS (ONLY IF USER HAS GOALS) */}
       {hasGoals && (
-        <div className="p-4 sm:p-5 rounded-xl bg-[#1a1a1a] border border-[#262626] shadow-sm">
+        <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="text-sm font-bold text-white tracking-tight">Savings Goal Attainment</h3>
-              <p className="text-xs text-[#808080]">Progress against your targets</p>
+              <p className="text-xs text-[var(--color-text-muted)]">Progress against your targets</p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             {goals.map((g) => (
-              <div key={g._id} className="p-3.5 rounded-lg bg-[#141414] border border-[#262626] space-y-2">
+              <div key={g._id} className="p-3.5 rounded-lg bg-[var(--color-bg)] border border-[#262626] space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-white truncate max-w-[150px]">{g.name}</span>
-                  <span className="text-xs font-semibold text-[#3b82f6]">{g.progress}%</span>
+                  <span className="text-xs font-semibold text-[var(--color-savings)]">{g.progress}%</span>
                 </div>
 
                 <div className="w-full h-1.5 rounded-full bg-[#262626] overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-[#3b82f6]"
+                    className="h-full rounded-full bg-[var(--color-savings)]"
                     style={{ width: `${Math.min(100, g.progress)}%` }}
                   />
                 </div>
 
-                <div className="flex items-baseline justify-between text-[11px] text-[#808080] pt-0.5">
+                <div className="flex items-baseline justify-between text-[11px] text-[var(--color-text-muted)] pt-0.5">
                   <span>Current: {formatMoney(g.currentAmount, currency)}</span>
                   <span>Target: {formatMoney(g.targetAmount, currency)}</span>
                 </div>

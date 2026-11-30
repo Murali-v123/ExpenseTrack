@@ -38,9 +38,6 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (email, password) => {
     const { data } = await api.post('/auth/login', { email, password });
-    if (data.token) {
-      localStorage.setItem('expensetrack_token', data.token);
-    }
     if (data.user) {
       setUser(data.user);
       localStorage.setItem('expensetrack_user', JSON.stringify(data.user));
@@ -50,9 +47,6 @@ export const AuthProvider = ({ children }) => {
 
   const register = async (formData) => {
     const { data } = await api.post('/auth/register', formData);
-    if (data.token) {
-      localStorage.setItem('expensetrack_token', data.token);
-    }
     if (data.user) {
       setUser(data.user);
       localStorage.setItem('expensetrack_user', JSON.stringify(data.user));
@@ -67,7 +61,6 @@ export const AuthProvider = ({ children }) => {
       // Continue client cleanup even if network fails
     } finally {
       setUser(null);
-      localStorage.removeItem('expensetrack_token');
       localStorage.removeItem('expensetrack_user');
     }
   };

@@ -297,6 +297,7 @@ const recordRecurringPayment = async (req, res, next) => {
       date: validPaymentDate,
       notes: `Recurring payment (${recurring.frequency})` + (recurring.notes ? ` - ${recurring.notes}` : ''),
       recurringId: recurring._id,
+      recurringCycleDay: validPaymentDate.toISOString().split('T')[0],
     });
 
     // Advance next due date safely with anchor day preservation

@@ -44,7 +44,7 @@ const ConfirmModal = ({
 
       {/* Modal Dialog */}
       <div
-        className="relative w-full max-w-md bg-[#1a1a1a] border border-[#2f2f2f] rounded-xl shadow-2xl overflow-hidden z-10 my-8"
+        className="relative w-full max-w-md bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl shadow-2xl overflow-hidden z-10 my-8"
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="confirm-modal-title"
@@ -61,7 +61,7 @@ const ConfirmModal = ({
               <h3 id="confirm-modal-title" className="text-base font-bold text-white tracking-tight">
                 {title}
               </h3>
-              <p id="confirm-modal-desc" className="text-sm text-[#9ca3af] mt-2 leading-relaxed">
+              <p id="confirm-modal-desc" className="text-sm text-[var(--color-text-muted)] mt-2 leading-relaxed">
                 {message}
               </p>
             </div>
@@ -72,7 +72,7 @@ const ConfirmModal = ({
               type="button"
               onClick={onClose}
               disabled={isLoading}
-              className="px-4 py-2 rounded-lg text-xs font-medium text-[#9ca3af] hover:text-white bg-[#222222] hover:bg-[#2a2a2a] transition-colors disabled:opacity-50"
+              className="px-4 py-2 rounded-lg text-xs font-medium text-[var(--color-text-muted)] hover:text-white bg-[var(--color-surface-2)] hover:bg-[#2a2a2a] transition-colors disabled:opacity-50"
             >
               {cancelText}
             </button>
@@ -84,7 +84,7 @@ const ConfirmModal = ({
               className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 ${
                 isDanger
                   ? 'bg-red-600 hover:bg-red-500 text-white'
-                  : 'bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17]'
+                  : 'bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-primary-text)]'
               }`}
             >
               {isLoading ? 'Processing...' : confirmText}

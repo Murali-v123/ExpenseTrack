@@ -15,7 +15,7 @@ export const ExpenseTable = ({
       {/* Desktop Table View */}
       <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="bg-[#141414] text-[#808080] font-semibold border-b border-[#262626]">
+          <thead className="bg-[var(--color-bg)] text-[var(--color-text-muted)] font-semibold border-b border-[#262626]">
             <tr>
               <th className="py-3 px-5">Title & Notes</th>
               <th className="py-3 px-4">Category</th>
@@ -27,30 +27,30 @@ export const ExpenseTable = ({
           </thead>
           <tbody className="divide-y divide-[#262626]">
             {expenses.map((exp) => (
-              <tr key={exp._id} className="hover:bg-[#141414] transition-colors">
+              <tr key={exp._id} className="hover:bg-[var(--color-bg)] transition-colors">
                 <td className="py-3 px-5">
                   <div className="font-semibold text-white text-xs sm:text-sm">{exp.title}</div>
                   {exp.notes && (
-                    <div className="text-[#808080] text-[11px] truncate max-w-xs mt-0.5">
+                    <div className="text-[var(--color-text-muted)] text-[11px] truncate max-w-xs mt-0.5">
                       {exp.notes}
                     </div>
                   )}
                 </td>
                 <td className="py-3 px-4">
-                  <span className="inline-block px-2 py-0.5 rounded text-[10px] font-medium bg-[#141414] text-[#9ca3af] border border-[#2e2e2e]">
+                  <span className="inline-block px-2 py-0.5 rounded text-[10px] font-medium bg-[var(--color-bg)] text-[var(--color-text-muted)] border border-[#2e2e2e]">
                     {exp.category}
                   </span>
                 </td>
-                <td className="py-3 px-4 text-[#9ca3af]">{exp.paymentMethod}</td>
-                <td className="py-3 px-4 text-[#808080]">{formatDate(exp.date)}</td>
-                <td className="py-3 px-5 text-right font-bold text-[#ef4444] text-xs sm:text-sm">
+                <td className="py-3 px-4 text-[var(--color-text-muted)]">{exp.paymentMethod}</td>
+                <td className="py-3 px-4 text-[var(--color-text-muted)]">{formatDate(exp.date)}</td>
+                <td className="py-3 px-5 text-right font-bold text-[var(--color-expense)] text-xs sm:text-sm">
                   -{formatMoney(exp.amount, currency)}
                 </td>
                 <td className="py-3 px-5 text-right">
                   <div className="flex items-center justify-end gap-1">
                     <button
                       onClick={() => onEdit(exp)}
-                      className="p-1 rounded text-[#808080] hover:text-white hover:bg-[#222222] transition-colors"
+                      className="p-1 rounded text-[var(--color-text-muted)] hover:text-white hover:bg-[var(--color-surface-2)] transition-colors"
                       title="Edit"
                     >
                       <Edit2 className="w-3.5 h-3.5" />
@@ -58,7 +58,7 @@ export const ExpenseTable = ({
                     <button
                       onClick={() => onDelete(exp._id)}
                       disabled={isDeleting === exp._id}
-                      className="p-1 rounded text-[#808080] hover:text-[#ef4444] hover:bg-[#ef4444]/10 transition-colors"
+                      className="p-1 rounded text-[var(--color-text-muted)] hover:text-[var(--color-expense)] hover:bg-[var(--color-expense)]/10 transition-colors"
                       title="Delete"
                     >
                       {isDeleting === exp._id ? (
@@ -82,30 +82,30 @@ export const ExpenseTable = ({
             <div className="flex items-start justify-between">
               <div>
                 <h4 className="text-xs sm:text-sm font-semibold text-white">{exp.title}</h4>
-                <p className="text-[11px] text-[#808080]">
+                <p className="text-[11px] text-[var(--color-text-muted)]">
                   {formatDate(exp.date)} • {exp.paymentMethod}
                 </p>
               </div>
-              <span className="text-xs sm:text-sm font-bold text-[#ef4444]">
+              <span className="text-xs sm:text-sm font-bold text-[var(--color-expense)]">
                 -{formatMoney(exp.amount, currency)}
               </span>
             </div>
 
             <div className="flex items-center justify-between pt-1">
-              <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#141414] text-[#9ca3af] border border-[#2e2e2e]">
+              <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-medium bg-[var(--color-bg)] text-[var(--color-text-muted)] border border-[#2e2e2e]">
                 {exp.category}
               </span>
 
               <div className="flex items-center gap-1">
                 <button
                   onClick={() => onEdit(exp)}
-                  className="p-1 rounded text-[#808080] hover:text-white bg-[#141414]"
+                  className="p-1 rounded text-[var(--color-text-muted)] hover:text-white bg-[var(--color-bg)]"
                 >
                   <Edit2 className="w-3.5 h-3.5" />
                 </button>
                 <button
                   onClick={() => onDelete(exp._id)}
-                  className="p-1 rounded text-[#808080] hover:text-[#ef4444] bg-[#141414]"
+                  className="p-1 rounded text-[var(--color-text-muted)] hover:text-[var(--color-expense)] bg-[var(--color-bg)]"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>

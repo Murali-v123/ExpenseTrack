@@ -119,16 +119,16 @@ const SearchPage = () => {
       {/* Header */}
       <div>
         <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-          <Search className="w-6 h-6 text-[#10b981]" />
+          <Search className="w-6 h-6 text-[var(--color-primary)]" />
           <span>Advanced Search & Query</span>
         </h1>
-        <p className="text-xs text-[#9ca3af] mt-0.5">
+        <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
           Filter by amount range, calendar dates, instrument and category across all records
         </p>
       </div>
 
       {/* Filter Box */}
-      <div className="p-4 sm:p-5 rounded-xl bg-[#1a1a1a] border border-[#262626] shadow-sm space-y-3.5">
+      <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm space-y-3.5">
         {/* Search bar */}
         <form onSubmit={handleSearchSubmit} className="flex gap-2">
           <div className="relative flex-1">
@@ -138,12 +138,12 @@ const SearchPage = () => {
               placeholder="Search across titles, notes, and recipients..."
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg pl-8 pr-3 py-2 text-xs sm:text-sm text-white placeholder-[#6b7280] focus:outline-none focus:border-[#10b981]"
+              className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg pl-8 pr-3 py-2 text-xs sm:text-sm text-white placeholder-[#6b7280] focus:outline-none focus:border-[var(--color-primary)]"
             />
           </div>
           <button
             type="submit"
-            className="px-4 py-2 rounded-lg bg-[#10b981] hover:bg-[#34d399] text-[#0b1f17] font-semibold text-xs transition-colors active:scale-95 shadow-sm"
+            className="px-4 py-2 rounded-lg bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-[var(--color-primary-text)] font-semibold text-xs transition-colors active:scale-95 shadow-sm"
           >
             Search
           </button>
@@ -151,7 +151,7 @@ const SearchPage = () => {
 
         {/* Type pills */}
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-[11px] text-[#808080] font-semibold uppercase tracking-wider mr-1">Type:</span>
+          <span className="text-[11px] text-[var(--color-text-muted)] font-semibold uppercase tracking-wider mr-1">Type:</span>
           {TRANSACTION_TYPES.map((t) => (
             <button
               key={t.id}
@@ -161,8 +161,8 @@ const SearchPage = () => {
               }}
               className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
                 type === t.id
-                  ? 'bg-[#10b981] text-[#0b1f17]'
-                  : 'bg-[#141414] text-[#9ca3af] hover:text-white border border-[#262626]'
+                  ? 'bg-[var(--color-primary)] text-[var(--color-primary-text)]'
+                  : 'bg-[var(--color-bg)] text-[var(--color-text-muted)] hover:text-white border border-[#262626]'
               }`}
             >
               {t.label}
@@ -174,18 +174,18 @@ const SearchPage = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2 border-t border-[#262626]">
           {/* Category */}
           <div>
-            <label className="block text-[10px] font-semibold text-[#808080] uppercase mb-1">Category</label>
+            <label className="block text-[10px] font-semibold text-[var(--color-text-muted)] uppercase mb-1">Category</label>
             <select
               value={category}
               onChange={(e) => {
                 setCategory(e.target.value);
                 setPage(1);
               }}
-              className="w-full bg-[#141414] border border-[#7a7a7a] rounded-lg px-2.5 py-1.5 text-xs text-[#f5f5f5] focus:outline-none focus:border-[#10b981] cursor-pointer"
+              className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--color-text)] focus:outline-none focus:border-[var(--color-primary)] cursor-pointer"
             >
-              <option value="All" className="bg-[#1a1a1a]">All Categories</option>
+              <option value="All" className="bg-[var(--color-surface)]">All Categories</option>
               {categories.map((c) => (
-                <option key={c} value={c} className="bg-[#1a1a1a]">
+                <option key={c} value={c} className="bg-[var(--color-surface)]">
                   {c}
                 </option>
               ))}
@@ -194,7 +194,7 @@ const SearchPage = () => {
 
           {/* Amount Range */}
           <div>
-            <label className="block text-[10px] font-semibold text-[#808080] uppercase mb-1">
+            <label className="block text-[10px] font-semibold text-[var(--color-text-muted)] uppercase mb-1">
               Amount ({currency})
             </label>
             <div className="flex items-center gap-1.5">
@@ -204,7 +204,7 @@ const SearchPage = () => {
                 value={minAmount}
                 onChange={(e) => setMinAmount(e.target.value)}
                 onBlur={fetchResults}
-                className="w-1/2 bg-[#141414] border border-[#7a7a7a] rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#10b981]"
+                className="w-1/2 bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[var(--color-primary)]"
               />
               <span className="text-[#6b7280] text-xs">-</span>
               <input
@@ -213,14 +213,14 @@ const SearchPage = () => {
                 value={maxAmount}
                 onChange={(e) => setMaxAmount(e.target.value)}
                 onBlur={fetchResults}
-                className="w-1/2 bg-[#141414] border border-[#7a7a7a] rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#10b981]"
+                className="w-1/2 bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[var(--color-primary)]"
               />
             </div>
           </div>
 
           {/* Date Range */}
           <div>
-            <label className="block text-[10px] font-semibold text-[#808080] uppercase mb-1">Date Range</label>
+            <label className="block text-[10px] font-semibold text-[var(--color-text-muted)] uppercase mb-1">Date Range</label>
             <div className="flex items-center gap-1.5">
               <input
                 type="date"
@@ -229,7 +229,7 @@ const SearchPage = () => {
                   setStartDate(e.target.value);
                   setPage(1);
                 }}
-                className="w-1/2 bg-[#141414] border border-[#7a7a7a] rounded-lg px-2 py-1.5 text-[11px] text-white focus:outline-none focus:border-[#10b981]"
+                className="w-1/2 bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-2 py-1.5 text-[11px] text-white focus:outline-none focus:border-[var(--color-primary)]"
               />
               <span className="text-[#6b7280] text-xs">to</span>
               <input
@@ -239,28 +239,28 @@ const SearchPage = () => {
                   setEndDate(e.target.value);
                   setPage(1);
                 }}
-                className="w-1/2 bg-[#141414] border border-[#7a7a7a] rounded-lg px-2 py-1.5 text-[11px] text-white focus:outline-none focus:border-[#10b981]"
+                className="w-1/2 bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-2 py-1.5 text-[11px] text-white focus:outline-none focus:border-[var(--color-primary)]"
               />
             </div>
           </div>
 
           {/* Sort By & Direction */}
           <div>
-            <label className="block text-[10px] font-semibold text-[#808080] uppercase mb-1">Sort Order</label>
+            <label className="block text-[10px] font-semibold text-[var(--color-text-muted)] uppercase mb-1">Sort Order</label>
             <div className="flex items-center gap-1.5">
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="flex-1 bg-[#141414] border border-[#7a7a7a] rounded-lg px-2.5 py-1.5 text-xs text-[#f5f5f5] focus:outline-none focus:border-[#10b981] cursor-pointer"
+                className="flex-1 bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--color-text)] focus:outline-none focus:border-[var(--color-primary)] cursor-pointer"
               >
-                <option value="date" className="bg-[#1a1a1a]">Date</option>
-                <option value="amount" className="bg-[#1a1a1a]">Amount</option>
-                <option value="title" className="bg-[#1a1a1a]">Title</option>
+                <option value="date" className="bg-[var(--color-surface)]">Date</option>
+                <option value="amount" className="bg-[var(--color-surface)]">Amount</option>
+                <option value="title" className="bg-[var(--color-surface)]">Title</option>
               </select>
               <button
                 type="button"
                 onClick={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}
-                className="px-2.5 py-1.5 rounded-lg bg-[#141414] border border-[#2e2e2e] text-[#9ca3af] hover:text-white"
+                className="px-2.5 py-1.5 rounded-lg bg-[var(--color-bg)] border border-[#2e2e2e] text-[var(--color-text-muted)] hover:text-white"
                 title="Toggle sort direction"
               >
                 <ArrowUpDown className="w-3.5 h-3.5" />
@@ -273,7 +273,7 @@ const SearchPage = () => {
         <div className="flex justify-end pt-1">
           <button
             onClick={handleClearFilters}
-            className="text-[11px] text-[#808080] hover:text-white flex items-center gap-1 transition-colors"
+            className="text-[11px] text-[var(--color-text-muted)] hover:text-white flex items-center gap-1 transition-colors"
           >
             <X className="w-3 h-3" />
             <span>Reset Filters</span>
@@ -282,21 +282,21 @@ const SearchPage = () => {
       </div>
 
       {/* Results Telemetry Header */}
-      <div className="flex items-center justify-between text-xs text-[#808080] px-1">
+      <div className="flex items-center justify-between text-xs text-[var(--color-text-muted)] px-1">
         <span>Found {totalCount} matching record(s)</span>
         <span>
           Net filtered cash flow:{' '}
-          <strong className={netCashFlow >= 0 ? 'text-[#22c55e]' : 'text-[#ef4444]'}>
+          <strong className={netCashFlow >= 0 ? 'text-[#22c55e]' : 'text-[var(--color-expense)]'}>
             {formatMoney(netCashFlow, currency)}
           </strong>
         </span>
       </div>
 
       {/* Results List */}
-      <div className="p-4 sm:p-5 rounded-xl bg-[#1a1a1a] border border-[#262626] shadow-sm">
+      <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm">
         {loading ? (
-          <div className="p-12 flex justify-center text-[#808080]">
-            <Loader2 className="w-6 h-6 text-[#10b981] animate-spin" />
+          <div className="p-12 flex justify-center text-[var(--color-text-muted)]">
+            <Loader2 className="w-6 h-6 text-[var(--color-primary)] animate-spin" />
           </div>
         ) : transactions.length === 0 ? (
           <EmptyState
@@ -315,7 +315,7 @@ const SearchPage = () => {
               return (
                 <div
                   key={`${tx.type}-${tx._id}`}
-                  className="py-3 flex items-center justify-between hover:bg-[#141414] px-2 rounded-lg transition-colors"
+                  className="py-3 flex items-center justify-between hover:bg-[var(--color-bg)] px-2 rounded-lg transition-colors"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div
@@ -323,8 +323,8 @@ const SearchPage = () => {
                         isIncome
                           ? 'bg-[#142318] text-[#22c55e] border-[#22c55e]/20'
                           : isExpense
-                          ? 'bg-[#291414] text-[#ef4444] border-[#ef4444]/20'
-                          : 'bg-[#141d2e] text-[#3b82f6] border-[#3b82f6]/20'
+                          ? 'bg-[#291414] text-[var(--color-expense)] border-[var(--color-expense)]/20'
+                          : 'bg-[#141d2e] text-[var(--color-savings)] border-[var(--color-savings)]/20'
                       }`}
                     >
                       {isIncome ? (
@@ -337,7 +337,7 @@ const SearchPage = () => {
                     </div>
                     <div className="min-w-0">
                       <p className="text-xs sm:text-sm font-semibold text-white truncate">{tx.title}</p>
-                      <p className="text-[10px] text-[#808080]">
+                      <p className="text-[10px] text-[var(--color-text-muted)]">
                         {tx.category} • {formatDate(tx.date)} {tx.paymentMethod ? `• ${tx.paymentMethod}` : ''}
                       </p>
                     </div>
@@ -346,12 +346,12 @@ const SearchPage = () => {
                   <div className="text-right shrink-0">
                     <span
                       className={`text-xs sm:text-sm font-bold ${
-                        isIncome ? 'text-[#22c55e]' : isExpense ? 'text-[#ef4444]' : 'text-[#3b82f6]'
+                        isIncome ? 'text-[#22c55e]' : isExpense ? 'text-[var(--color-expense)]' : 'text-[var(--color-savings)]'
                       }`}
                     >
                       {isIncome ? '+' : isExpense ? '-' : ''} {formatMoney(tx.amount, currency)}
                     </span>
-                    <p className="text-[10px] text-[#808080] capitalize">{tx.type}</p>
+                    <p className="text-[10px] text-[var(--color-text-muted)] capitalize">{tx.type}</p>
                   </div>
                 </div>
               );
@@ -365,17 +365,17 @@ const SearchPage = () => {
             <button
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page <= 1}
-              className="px-2.5 py-1 rounded bg-[#141414] text-xs font-semibold text-[#9ca3af] disabled:opacity-40"
+              className="px-2.5 py-1 rounded bg-[var(--color-bg)] text-xs font-semibold text-[var(--color-text-muted)] disabled:opacity-40"
             >
               Previous
             </button>
-            <span className="text-xs text-[#808080]">
+            <span className="text-xs text-[var(--color-text-muted)]">
               Page {page} of {totalPages}
             </span>
             <button
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={page >= totalPages}
-              className="px-2.5 py-1 rounded bg-[#141414] text-xs font-semibold text-[#9ca3af] disabled:opacity-40"
+              className="px-2.5 py-1 rounded bg-[var(--color-bg)] text-xs font-semibold text-[var(--color-text-muted)] disabled:opacity-40"
             >
               Next
             </button>

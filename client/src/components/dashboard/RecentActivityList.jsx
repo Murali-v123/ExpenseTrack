@@ -5,22 +5,22 @@ import { formatDate } from '../../utils/currency';
 
 export const RecentActivityList = ({ recent = [], currency = 'INR', formatMoney }) => {
   return (
-    <div className="p-4 sm:p-5 rounded-xl bg-[#1a1a1a] border border-[#262626] shadow-sm">
+    <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm">
       <div className="flex items-center justify-between mb-4">
         <div>
           <h3 className="text-sm font-bold text-white tracking-tight">Recent Activity</h3>
-          <p className="text-xs text-[#808080]">Latest income, expenses, and savings records</p>
+          <p className="text-xs text-[var(--color-text-muted)]">Latest income, expenses, and savings records</p>
         </div>
         <Link
           to="/search"
-          className="text-xs font-medium px-2.5 py-1 rounded-lg bg-[#141414] hover:bg-[#222222] border border-[#2a2a2a] text-[#9ca3af] transition-colors"
+          className="text-xs font-medium px-2.5 py-1 rounded-lg bg-[var(--color-bg)] hover:bg-[var(--color-surface-2)] border border-[#2a2a2a] text-[var(--color-text-muted)] transition-colors"
         >
           Search All
         </Link>
       </div>
 
       {recent.length === 0 ? (
-        <div className="p-6 text-center text-[#808080] text-xs">
+        <div className="p-6 text-center text-[var(--color-text-muted)] text-xs">
           No transactions recorded yet. Record your income, expenses, or savings above.
         </div>
       ) : (
@@ -33,7 +33,7 @@ export const RecentActivityList = ({ recent = [], currency = 'INR', formatMoney 
             return (
               <div
                 key={`${item.type}-${item._id}`}
-                className="py-3 flex items-center justify-between hover:bg-[#141414] px-2 rounded-lg transition-colors"
+                className="py-3 flex items-center justify-between hover:bg-[var(--color-bg)] px-2 rounded-lg transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div
@@ -41,10 +41,10 @@ export const RecentActivityList = ({ recent = [], currency = 'INR', formatMoney 
                       isIncome
                         ? 'bg-[#142318] text-[#22c55e] border border-[#22c55e]/20'
                         : isExpense
-                        ? 'bg-[#291414] text-[#ef4444] border border-[#ef4444]/20'
+                        ? 'bg-[#291414] text-[var(--color-expense)] border border-[var(--color-expense)]/20'
                         : isSavingsDeposit
-                        ? 'bg-[#141d2e] text-[#3b82f6] border border-[#3b82f6]/20'
-                        : 'bg-[#261f14] text-[#f59e0b] border border-[#f59e0b]/20'
+                        ? 'bg-[#141d2e] text-[var(--color-savings)] border border-[var(--color-savings)]/20'
+                        : 'bg-[#261f14] text-[var(--color-warning)] border border-[var(--color-warning)]/20'
                     }`}
                   >
                     {isIncome ? (
@@ -57,7 +57,7 @@ export const RecentActivityList = ({ recent = [], currency = 'INR', formatMoney 
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs sm:text-sm font-semibold text-white truncate">{item.title}</p>
-                    <p className="text-[11px] text-[#808080]">
+                    <p className="text-[11px] text-[var(--color-text-muted)]">
                       {item.category} • {formatDate(item.date)}
                     </p>
                   </div>
@@ -69,10 +69,10 @@ export const RecentActivityList = ({ recent = [], currency = 'INR', formatMoney 
                       isIncome
                         ? 'text-[#22c55e]'
                         : isExpense
-                        ? 'text-[#ef4444]'
+                        ? 'text-[var(--color-expense)]'
                         : isSavingsDeposit
-                        ? 'text-[#3b82f6]'
-                        : 'text-[#f59e0b]'
+                        ? 'text-[var(--color-savings)]'
+                        : 'text-[var(--color-warning)]'
                     }`}
                   >
                     {isIncome ? '+' : isExpense ? '-' : isSavingsDeposit ? '+ ' : '- '}
