@@ -65,7 +65,7 @@ const register = async (req, res, next) => {
   try {
     const { name, email, password, confirmPassword, currency, openingBalance, timezone } = req.body;
 
-    if (!name || !email || !password) {
+    if (typeof name !== 'string' || typeof email !== 'string' || !name.trim() || !email.trim() || !password) {
       return res.status(400).json({
         success: false,
         message: 'Please provide name, email and password',
@@ -125,14 +125,14 @@ const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
 
-    if (!email || !password) {
+    if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
       return res.status(400).json({
         success: false,
         message: 'Please provide email and password',
       });
     }
 
-    const normalizedEmail = String(email).toLowerCase().trim();
+    const normalizedEmail = email.toLowerCase().trim();
     const user = await User.findOne({ email: normalizedEmail });
     if (!user) {
       return res.status(401).json({
@@ -141,7 +141,7 @@ const login = async (req, res, next) => {
       });
     }
 
-    const isMatch = await user.matchPassword(String(password));
+    const isMatch = await user.matchPassword(password);
     if (!isMatch) {
       return res.status(401).json({
         success: false,

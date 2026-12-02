@@ -4,6 +4,8 @@ const jwt = require('jsonwebtoken');
 const csrfProtection = require('../middleware/csrf');
 const { protect } = require('../middleware/auth');
 const errorHandler = require('../middleware/errorHandler');
+const appMain = require('../app');
+const { connectTestReplSet, clearDatabase, closeDatabase } = require('./helpers/dbHelper');
 
 describe('P3 - CSRF Protection & Auth Middleware Unit Tests', () => {
   const TEST_SECRET = 'a'.repeat(64);
@@ -106,6 +108,89 @@ describe('P3 - CSRF Protection & Auth Middleware Unit Tests', () => {
         .get('/protected')
         .set('Authorization', `Bearer ${noneToken}`);
       expect(res.status).toBe(401);
+    });
+  });
+
+  describe('Auth End-to-End Integration (Register -> Cookie -> Me -> Login -> Dashboard)', () => {
+    const originalJwtSecret = process.env.JWT_SECRET;
+
+    beforeAll(async () => {
+      process.env.JWT_SECRET = TEST_SECRET;
+      await connectTestReplSet();
+    });
+
+    afterEach(async () => {
+      await clearDatabase();
+    });
+
+    afterAll(async () => {
+      await closeDatabase();
+      process.env.JWT_SECRET = originalJwtSecret;
+    });
+
+    it('registers, logs in, and accesses /api/auth/me and /api/analytics/dashboard cleanly', async () => {
+      const regRes = await request(appMain)
+        .post('/api/auth/register')
+        .set('X-Requested-With', 'XMLHttpRequest')
+        .send({
+          name: 'Test User',
+          email: 'testuser@example.com',
+          password: 'Password123',
+          confirmPassword: 'Password123',
+        });
+
+      expect(regRes.status).toBe(201);
+      expect(regRes.body.success).toBe(true);
+      expect(regRes.body.token).toBeUndefined();
+      const regCookies = regRes.headers['set-cookie'];
+      expect(regCookies).toBeDefined();
+
+      const loginRes = await request(appMain)
+        .post('/api/auth/login')
+        .set('X-Requested-With', 'XMLHttpRequest')
+        .send({
+          email: 'testuser@example.com',
+          password: 'Password123',
+        });
+
+      expect(loginRes.status).toBe(200);
+      expect(loginRes.body.success).toBe(true);
+      expect(loginRes.body.token).toBeUndefined();
+      const loginCookies = loginRes.headers['set-cookie'];
+      expect(loginCookies).toBeDefined();
+
+      const meRes = await request(appMain)
+        .get('/api/auth/me')
+        .set('Cookie', loginCookies);
+      expect(meRes.status).toBe(200);
+      expect(meRes.body.user.email).toBe('testuser@example.com');
+
+      const dashRes = await request(appMain)
+        .get('/api/analytics/dashboard')
+        .set('Cookie', loginCookies);
+      expect(dashRes.status).toBe(200);
+      expect(dashRes.body.success).toBe(true);
+    });
+
+    it('returns 400 (not 500) when email is non-string object on register/login', async () => {
+      const regRes = await request(appMain)
+        .post('/api/auth/register')
+        .set('X-Requested-With', 'XMLHttpRequest')
+        .send({
+          name: 'Bad User',
+          email: {},
+          password: 'Password123',
+        });
+      expect(regRes.status).toBe(400);
+
+      const loginRes = await request(appMain)
+        .post('/api/auth/login')
+        .set('X-Requested-With', 'XMLHttpRequest')
+        .send({
+          email: {},
+          password: 'Password123',
+        });
+      expect(loginRes.status).toBe(400);
     });
   });
 });
