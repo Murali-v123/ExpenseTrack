@@ -1,26 +1,66 @@
+const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
-const bcrypt = require('bcryptjs');
 const User = require('../models/User');
+const Session = require('../models/Session');
 const { Expense } = require('../models/Expense');
 const { Income } = require('../models/Income');
 const { Savings } = require('../models/Savings');
 const { SavingsGoal } = require('../models/SavingsGoal');
+const { SavingsControl } = require('../models/SavingsControl');
 const { Budget } = require('../models/Budget');
 const { Recurring } = require('../models/Recurring');
 const { Category } = require('../models/Category');
+const csrfProtection = require('../middleware/csrf');
 
-// Helper to generate JWT and set secure HTTP-only cookie
-// Phase 1.8 & Addendum 13: Tokens are never sent in response body
-const sendTokenResponse = (user, statusCode, res, message = 'Success') => {
+const MAX_FAILED_LOGIN_ATTEMPTS = 5;
+const LOCK_DURATION_MS = 15 * 60 * 1000;
+const SESSION_DURATION_MS = 30 * 24 * 60 * 60 * 1000;
+
+const getCookieFlags = () => {
+  const isProduction = process.env.NODE_ENV === 'production';
+  return {
+    httpOnly: true,
+    secure: process.env.COOKIE_SECURE === 'true' || isProduction,
+    sameSite: process.env.COOKIE_SAMESITE || 'lax',
+    path: '/',
+  };
+};
+
+const serializeUser = (user) => ({
+  id: user._id,
+  name: user.name,
+  email: user.email,
+  currency: user.currency || 'INR',
+  timezone: user.timezone || 'Asia/Kolkata',
+  openingBalance: user.openingBalance || 0,
+  dashboardPreferences: user.dashboardPreferences,
+  reminders: user.reminders,
+  createdAt: user.createdAt,
+});
+
+// Helper to create a server-side session, generate JWT with jti, and set secure cookies
+const sendTokenResponse = async (user, statusCode, req, res, message = 'Success') => {
   const jwtSecret = process.env.JWT_SECRET;
   if (!jwtSecret || jwtSecret.length < 32) {
     throw new Error('JWT_SECRET must be at least 32 characters');
   }
 
+  const jti = crypto.randomUUID();
+  const expiresAt = new Date(Date.now() + SESSION_DURATION_MS);
+
+  await Session.create({
+    userId: user._id,
+    jti,
+    userAgent: typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'].slice(0, 256) : '',
+    isRevoked: false,
+    expiresAt,
+  });
+
   const token = jwt.sign(
     {
       id: user._id,
       tokenVersion: user.tokenVersion !== undefined ? user.tokenVersion : 0,
+      jti,
     },
     jwtSecret,
     {
@@ -29,33 +69,26 @@ const sendTokenResponse = (user, statusCode, res, message = 'Success') => {
     }
   );
 
-  const isProduction = process.env.NODE_ENV === 'production';
-  const cookieSameSite = process.env.COOKIE_SAMESITE || (isProduction ? 'lax' : 'lax');
-  const cookieSecure = process.env.COOKIE_SECURE === 'true' || isProduction;
-
   const cookieOptions = {
-    expires: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days
-    httpOnly: true,
-    secure: cookieSecure,
-    sameSite: cookieSameSite,
-    path: '/',
+    expires: expiresAt,
+    ...getCookieFlags(),
   };
+
+  csrfProtection.issueCsrfCookie(res);
 
   res.status(statusCode).cookie('token', token, cookieOptions).json({
     success: true,
     message,
-    user: {
-      id: user._id,
-      name: user.name,
-      email: user.email,
-      currency: user.currency || 'INR',
-      timezone: user.timezone || 'Asia/Kolkata',
-      openingBalance: user.openingBalance || 0,
-      dashboardPreferences: user.dashboardPreferences,
-      reminders: user.reminders,
-      createdAt: user.createdAt,
-    },
+    user: serializeUser(user),
   });
+};
+
+// @desc    Issue CSRF double-submit cookie
+// @route   GET /api/auth/csrf-token
+// @access  Public
+const getCsrfToken = (req, res) => {
+  csrfProtection.issueCsrfCookie(res);
+  res.status(200).json({ success: true });
 };
 
 // @desc    Register a new user
@@ -72,7 +105,6 @@ const register = async (req, res, next) => {
       });
     }
 
-    // Phase 1.4: Registration password policy: min 8, max 128 characters
     if (typeof password !== 'string' || password.length < 8 || password.length > 128) {
       return res.status(400).json({
         success: false,
@@ -80,7 +112,7 @@ const register = async (req, res, next) => {
       });
     }
 
-    if (confirmPassword && password !== confirmPassword) {
+    if (confirmPassword !== undefined && confirmPassword !== '' && password !== confirmPassword) {
       return res.status(400).json({
         success: false,
         message: 'Passwords do not match',
@@ -90,9 +122,10 @@ const register = async (req, res, next) => {
     const normalizedEmail = email.toLowerCase().trim();
     const existingUser = await User.findOne({ email: normalizedEmail });
     if (existingUser) {
+      // Non-disclosing conflict response to prevent account enumeration
       return res.status(400).json({
         success: false,
-        message: 'An account with this email already exists',
+        message: 'Unable to complete registration with the provided details.',
       });
     }
 
@@ -111,16 +144,21 @@ const register = async (req, res, next) => {
       openingBalance: initialOpeningBalance,
     });
 
-    sendTokenResponse(user, 201, res, 'Account registered successfully');
+    await sendTokenResponse(user, 201, req, res, 'Account registered successfully');
   } catch (error) {
+    if (error && error.code === 11000) {
+      return res.status(400).json({
+        success: false,
+        message: 'Unable to complete registration with the provided details.',
+      });
+    }
     next(error);
   }
 };
 
-// @desc    Log in existing user
+// @desc    Log in existing user (with account lockout throttling)
 // @route   POST /api/auth/login
 // @access  Public
-// Note: Does NOT impose new registration password rules so legacy accounts are not locked out
 const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
@@ -141,35 +179,69 @@ const login = async (req, res, next) => {
       });
     }
 
+    if (user.lockUntil && user.lockUntil > new Date()) {
+      return res.status(429).json({
+        success: false,
+        message: 'Account temporarily locked due to repeated failed login attempts. Please try again later.',
+      });
+    }
+
     const isMatch = await user.matchPassword(password);
     if (!isMatch) {
+      const nextAttempts = (user.failedLoginAttempts || 0) + 1;
+      const updates = { failedLoginAttempts: nextAttempts };
+      if (nextAttempts >= MAX_FAILED_LOGIN_ATTEMPTS) {
+        updates.lockUntil = new Date(Date.now() + LOCK_DURATION_MS);
+      }
+      await User.updateOne({ _id: user._id }, { $set: updates });
+
       return res.status(401).json({
         success: false,
         message: 'Invalid email or password',
       });
     }
 
-    sendTokenResponse(user, 200, res, 'Logged in successfully');
+    if (user.failedLoginAttempts > 0 || user.lockUntil) {
+      user.failedLoginAttempts = 0;
+      user.lockUntil = null;
+      await user.save();
+    }
+
+    await sendTokenResponse(user, 200, req, res, 'Logged in successfully');
   } catch (error) {
     next(error);
   }
 };
 
-// @desc    Log out user & clear cookie (Addendum 5: clears cookie only)
+// @desc    Log out current session (revokes per-device jti and clears cookies)
 // @route   POST /api/auth/logout
 // @access  Public
 const logout = async (req, res) => {
-  const isProduction = process.env.NODE_ENV === 'production';
-  const cookieSameSite = process.env.COOKIE_SAMESITE || (isProduction ? 'lax' : 'lax');
-  const cookieSecure = process.env.COOKIE_SECURE === 'true' || isProduction;
+  let token = req.cookies && req.cookies.token;
+  if (!token && req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
+    token = req.headers.authorization.split(' ')[1];
+  }
 
-  res.cookie('token', 'none', {
-    expires: new Date(Date.now() + 1000),
-    httpOnly: true,
-    secure: cookieSecure,
-    sameSite: cookieSameSite,
-    path: '/',
-  });
+  if (token && process.env.JWT_SECRET && process.env.JWT_SECRET.length >= 32) {
+    try {
+      const decoded = jwt.verify(token, process.env.JWT_SECRET, {
+        algorithms: ['HS256'],
+        ignoreExpiration: true,
+      });
+      if (decoded && decoded.jti) {
+        await Session.updateOne(
+          { jti: decoded.jti, isRevoked: false },
+          { $set: { isRevoked: true, revokedAt: new Date() } }
+        );
+      }
+    } catch {
+      // Ignore invalid/forged tokens during logout cleanup
+    }
+  }
+
+  const cookieFlags = getCookieFlags();
+  res.cookie('token', 'none', { expires: new Date(Date.now() + 1000), ...cookieFlags });
+  res.cookie('XSRF-TOKEN', '', { expires: new Date(Date.now() + 1000), ...cookieFlags, httpOnly: false });
 
   res.status(200).json({
     success: true,
@@ -177,28 +249,23 @@ const logout = async (req, res) => {
   });
 };
 
-// @desc    Log out of all devices (Addendum 5: increments tokenVersion)
+// @desc    Log out of all devices (increments tokenVersion + revokes all sessions)
 // @route   POST /api/auth/logout-all
 // @access  Private
 const logoutAll = async (req, res, next) => {
   try {
-    const user = await User.findById(req.user._id);
-    if (user) {
-      user.tokenVersion = (user.tokenVersion || 0) + 1;
-      await user.save();
-    }
+    const userId = req.user._id;
+    await Promise.all([
+      User.updateOne({ _id: userId }, { $inc: { tokenVersion: 1 } }),
+      Session.updateMany(
+        { userId, isRevoked: false },
+        { $set: { isRevoked: true, revokedAt: new Date() } }
+      ),
+    ]);
 
-    const isProduction = process.env.NODE_ENV === 'production';
-    const cookieSameSite = process.env.COOKIE_SAMESITE || (isProduction ? 'lax' : 'lax');
-    const cookieSecure = process.env.COOKIE_SECURE === 'true' || isProduction;
-
-    res.cookie('token', 'none', {
-      expires: new Date(Date.now() + 1000),
-      httpOnly: true,
-      secure: cookieSecure,
-      sameSite: cookieSameSite,
-      path: '/',
-    });
+    const cookieFlags = getCookieFlags();
+    res.cookie('token', 'none', { expires: new Date(Date.now() + 1000), ...cookieFlags });
+    res.cookie('XSRF-TOKEN', '', { expires: new Date(Date.now() + 1000), ...cookieFlags, httpOnly: false });
 
     res.status(200).json({
       success: true,
@@ -213,6 +280,9 @@ const logoutAll = async (req, res, next) => {
 // @route   GET /api/auth/me
 // @access  Private
 const getMe = async (req, res) => {
+  if (!req.cookies || !req.cookies['XSRF-TOKEN']) {
+    csrfProtection.issueCsrfCookie(res);
+  }
   res.status(200).json({
     success: true,
     user: req.user,
@@ -231,9 +301,9 @@ const updateProfile = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
 
-    if (name) user.name = name.trim();
-    if (currency) user.currency = currency.toUpperCase();
-    if (timezone) user.timezone = timezone.trim();
+    if (typeof name === 'string' && name.trim()) user.name = name.trim();
+    if (typeof currency === 'string' && currency.trim()) user.currency = currency.toUpperCase().trim();
+    if (typeof timezone === 'string' && timezone.trim()) user.timezone = timezone.trim();
 
     if (openingBalance !== undefined) {
       const num = Number(openingBalance);
@@ -246,13 +316,13 @@ const updateProfile = async (req, res, next) => {
       user.openingBalance = Math.round(num * 100) / 100;
     }
 
-    if (email && email.toLowerCase() !== user.email) {
+    if (typeof email === 'string' && email.toLowerCase().trim() !== user.email) {
       const normalizedEmail = email.toLowerCase().trim();
       const emailExists = await User.findOne({ email: normalizedEmail, _id: { $ne: user._id } });
       if (emailExists) {
         return res.status(400).json({
           success: false,
-          message: 'This email is already in use by another account',
+          message: 'Unable to update email with the provided value.',
         });
       }
       user.email = normalizedEmail;
@@ -263,17 +333,7 @@ const updateProfile = async (req, res, next) => {
     res.status(200).json({
       success: true,
       message: 'Profile updated successfully',
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        currency: user.currency,
-        timezone: user.timezone || 'Asia/Kolkata',
-        openingBalance: user.openingBalance || 0,
-        dashboardPreferences: user.dashboardPreferences,
-        reminders: user.reminders,
-        createdAt: user.createdAt,
-      },
+      user: serializeUser(user),
     });
   } catch (error) {
     next(error);
@@ -306,17 +366,7 @@ const updateOpeningBalance = async (req, res, next) => {
       success: true,
       message: 'Opening balance updated successfully',
       openingBalance: user.openingBalance,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        currency: user.currency,
-        timezone: user.timezone || 'Asia/Kolkata',
-        openingBalance: user.openingBalance,
-        dashboardPreferences: user.dashboardPreferences,
-        reminders: user.reminders,
-        createdAt: user.createdAt,
-      },
+      user: serializeUser(user),
     });
   } catch (error) {
     next(error);
@@ -335,14 +385,14 @@ const updatePreferences = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
 
-    if (dashboardPreferences) {
+    if (dashboardPreferences && typeof dashboardPreferences === 'object') {
       user.dashboardPreferences = {
         ...user.dashboardPreferences.toObject(),
         ...dashboardPreferences,
       };
     }
 
-    if (reminders) {
+    if (reminders && typeof reminders === 'object') {
       user.reminders = {
         ...user.reminders.toObject(),
         ...reminders,
@@ -362,21 +412,21 @@ const updatePreferences = async (req, res, next) => {
   }
 };
 
-// @desc    Change user password (Addendum 5: increments tokenVersion)
+// @desc    Change user password (revokes all prior sessions + re-issues current session)
 // @route   PUT /api/auth/change-password
 // @access  Private
 const changePassword = async (req, res, next) => {
   try {
     const { currentPassword, newPassword, confirmNewPassword } = req.body;
 
-    if (!currentPassword || !newPassword) {
+    if (typeof currentPassword !== 'string' || typeof newPassword !== 'string' || !currentPassword || !newPassword) {
       return res.status(400).json({
         success: false,
         message: 'Please provide current and new password',
       });
     }
 
-    if (typeof newPassword !== 'string' || newPassword.length < 8 || newPassword.length > 128) {
+    if (newPassword.length < 8 || newPassword.length > 128) {
       return res.status(400).json({
         success: false,
         message: 'New password must be between 8 and 128 characters',
@@ -400,12 +450,15 @@ const changePassword = async (req, res, next) => {
     }
 
     user.passwordHash = newPassword;
-    // Invalidate existing sessions across other devices
     user.tokenVersion = (user.tokenVersion || 0) + 1;
     await user.save();
 
-    // Re-issue cookie for current session
-    sendTokenResponse(user, 200, res, 'Password changed successfully');
+    await Session.updateMany(
+      { userId: user._id, isRevoked: false },
+      { $set: { isRevoked: true, revokedAt: new Date() } }
+    );
+
+    await sendTokenResponse(user, 200, req, res, 'Password changed successfully');
   } catch (error) {
     next(error);
   }
@@ -426,33 +479,24 @@ const deleteAccount = async (req, res, next) => {
       });
     }
 
-    // Invalidate tokens immediately
     await User.updateOne({ _id: userId }, { $inc: { tokenVersion: 1 } });
 
-    // Cascade deletion of all financial records
     await Promise.all([
       Expense.deleteMany({ userId }),
       Income.deleteMany({ userId }),
       Savings.deleteMany({ userId }),
       SavingsGoal.deleteMany({ userId }),
+      SavingsControl.deleteMany({ userId }),
       Budget.deleteMany({ userId }),
       Recurring.deleteMany({ userId }),
       Category.deleteMany({ userId }),
+      Session.deleteMany({ userId }),
       User.deleteOne({ _id: userId }),
     ]);
 
-    // Clear session cookie
-    const isProduction = process.env.NODE_ENV === 'production';
-    const cookieSameSite = process.env.COOKIE_SAMESITE || (isProduction ? 'lax' : 'lax');
-    const cookieSecure = process.env.COOKIE_SECURE === 'true' || isProduction;
-
-    res.cookie('token', 'none', {
-      expires: new Date(Date.now() + 1000),
-      httpOnly: true,
-      secure: cookieSecure,
-      sameSite: cookieSameSite,
-      path: '/',
-    });
+    const cookieFlags = getCookieFlags();
+    res.cookie('token', 'none', { expires: new Date(Date.now() + 1000), ...cookieFlags });
+    res.cookie('XSRF-TOKEN', '', { expires: new Date(Date.now() + 1000), ...cookieFlags, httpOnly: false });
 
     res.status(200).json({
       success: true,
@@ -464,6 +508,7 @@ const deleteAccount = async (req, res, next) => {
 };
 
 module.exports = {
+  getCsrfToken,
   register,
   login,
   logout,

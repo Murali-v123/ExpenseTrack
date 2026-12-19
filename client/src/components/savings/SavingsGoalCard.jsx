@@ -18,8 +18,8 @@ export const SavingsGoalCard = ({
     <div
       className={`p-4 rounded-xl border transition-colors flex flex-col justify-between ${
         isCompleted
-          ? 'bg-[#141d18] border-[#22c55e]/30'
-          : 'bg-[var(--color-surface)] border-[#262626] hover:border-[#383838]'
+          ? 'bg-[var(--color-success-bg)] border-[var(--color-success)]/30'
+          : 'bg-[var(--color-surface)] border-[var(--color-border-subtle)] hover:border-[var(--color-border)]'
       }`}
     >
       <div>
@@ -29,8 +29,8 @@ export const SavingsGoalCard = ({
             <div
               className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 border ${
                 isCompleted
-                  ? 'bg-[#192b1f] border-[#22c55e]/30 text-[#22c55e]'
-                  : 'bg-[var(--color-bg)] border-[#2e2e2e] text-[var(--color-text-muted)]'
+                  ? 'bg-[var(--color-success-bg)] border-[var(--color-success)]/30 text-[var(--color-success)]'
+                  : 'bg-[var(--color-bg)] border-[var(--color-border-muted)] text-[var(--color-text-muted)]'
               }`}
             >
               {GoalIcon && <GoalIcon className="w-4 h-4" />}
@@ -46,8 +46,8 @@ export const SavingsGoalCard = ({
               onClick={() => onToggleStatus(goal._id)}
               className={`p-1 rounded transition-colors ${
                 isCompleted
-                  ? 'text-[#22c55e] hover:bg-[#22c55e]/10'
-                  : 'text-[var(--color-text-muted)] hover:text-white hover:bg-[#262626]'
+                  ? 'text-[var(--color-success)] hover:bg-[var(--color-success)]/10'
+                  : 'text-[var(--color-text-muted)] hover:text-white hover:bg-[var(--color-border-subtle)]'
               }`}
               title={isCompleted ? 'Mark Active' : 'Mark Completed'}
             >
@@ -55,7 +55,7 @@ export const SavingsGoalCard = ({
             </button>
             <button
               onClick={() => onEdit(goal)}
-              className="p-1 rounded text-[var(--color-text-muted)] hover:text-white hover:bg-[#262626] transition-colors"
+              className="p-1 rounded text-[var(--color-text-muted)] hover:text-white hover:bg-[var(--color-border-subtle)] transition-colors"
               title="Edit Goal"
             >
               <Edit2 className="w-3.5 h-3.5" />
@@ -93,20 +93,20 @@ export const SavingsGoalCard = ({
           </div>
         </div>
 
-        <div className="w-full h-1.5 rounded-full bg-[#262626] overflow-hidden mb-3">
+        <div className="w-full h-1.5 rounded-full bg-[var(--color-border-subtle)] overflow-hidden mb-3">
           <div
             className={`h-full rounded-full ${
-              isCompleted ? 'bg-[#22c55e]' : 'bg-[var(--color-savings)]'
+              isCompleted ? 'bg-[var(--color-success)]' : 'bg-[var(--color-savings)]'
             }`}
             style={{ width: `${Math.min(100, goal.progressPercentage)}%` }}
           />
         </div>
       </div>
 
-      <div className="pt-2 border-t border-[#262626] flex gap-2">
+      <div className="pt-2 border-t border-[var(--color-border-subtle)] flex gap-2">
         <button
           onClick={() => onAddMoney(goal._id)}
-          className="flex-1 py-1 px-2 rounded-md text-xs font-semibold bg-[var(--color-bg)] hover:bg-[var(--color-surface-2)] border border-[#2e2e2e] text-[var(--color-text)] transition-colors flex items-center justify-center gap-1 cursor-pointer"
+          className="flex-1 py-1 px-2 rounded-md text-xs font-semibold bg-[var(--color-bg)] hover:bg-[var(--color-surface-2)] border border-[var(--color-border-muted)] text-[var(--color-text)] transition-colors flex items-center justify-center gap-1 cursor-pointer"
         >
           <Plus className="w-3 h-3 text-[var(--color-primary)]" />
           <span>Add Money</span>
@@ -114,7 +114,7 @@ export const SavingsGoalCard = ({
         <button
           onClick={() => onWithdraw(goal._id)}
           disabled={goal.currentAmount <= 0}
-          className="py-1 px-2.5 rounded-md text-xs font-semibold text-[var(--color-text-muted)] hover:text-white bg-[var(--color-bg)] hover:bg-[var(--color-surface-2)] border border-[#2e2e2e] transition-colors disabled:opacity-40"
+          className="py-1 px-2.5 rounded-md text-xs font-semibold text-[var(--color-text-muted)] hover:text-white bg-[var(--color-bg)] hover:bg-[var(--color-surface-2)] border border-[var(--color-border-muted)] transition-colors disabled:opacity-40"
         >
           Withdraw
         </button>

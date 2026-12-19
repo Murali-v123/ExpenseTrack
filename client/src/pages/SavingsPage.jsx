@@ -27,6 +27,7 @@ import Modal from '../components/common/Modal';
 import EmptyState from '../components/common/EmptyState';
 import ConfirmModal from '../components/common/ConfirmModal';
 import SavingsGoalCard from '../components/savings/SavingsGoalCard';
+import { useSavingsData } from '../hooks/useSavingsData';
 
 const GOAL_ICONS = [
   { id: 'piggy-bank', label: 'Piggy Bank', icon: PiggyBank },
@@ -61,18 +62,15 @@ const SavingsPage = () => {
   const { formatMoney } = usePrivacy();
   const { showSuccess, showError } = useToast();
 
-  const [loading, setLoading] = useState(true);
-  const [balanceData, setBalanceData] = useState({
-    balance: 0,
-    totalDeposits: 0,
-    totalWithdrawals: 0,
-    totalGoalAllocated: 0,
-    generalSavings: 0,
-    goalsCount: 0,
-  });
-  const [goals, setGoals] = useState([]);
-  const [history, setHistory] = useState([]);
-  const [historyFilter, setHistoryFilter] = useState('all');
+  const {
+    loading,
+    balanceData,
+    goals,
+    history,
+    historyFilter,
+    setHistoryFilter,
+    fetchData,
+  } = useSavingsData();
 
   const [hideGoalPromo, setHideGoalPromo] = useState(() => {
     return localStorage.getItem('hide_savings_goal_promo') === 'true';
@@ -112,33 +110,6 @@ const SavingsPage = () => {
   const [formSubmitting, setFormSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
   const [confirmModal, setConfirmModal] = useState({ isOpen: false, type: '', data: null, title: '', message: '' });
-
-  const fetchData = async () => {
-    try {
-      setLoading(true);
-      const [balRes, goalsRes, histRes] = await Promise.all([
-        api.get('/savings/balance'),
-        api.get('/savings/goals'),
-        api.get('/savings/history', {
-          params: {
-            type: historyFilter !== 'all' ? historyFilter : undefined,
-          },
-        }),
-      ]);
-
-      setBalanceData(balRes.data);
-      setGoals(goalsRes.data.goals || []);
-      setHistory(histRes.data.transactions || []);
-    } catch (err) {
-      console.error('Failed to fetch savings data:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchData();
-  }, [historyFilter]);
 
   const dismissPromo = () => {
     setHideGoalPromo(true);
@@ -352,7 +323,7 @@ const SavingsPage = () => {
           <button
             onClick={() => handleOpenWithdraw()}
             disabled={balanceData.balance <= 0}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--color-surface)] hover:bg-[var(--color-surface-2)] text-[var(--color-text)] border border-[#2e2e2e] font-semibold text-xs tracking-wide transition-colors disabled:opacity-40 cursor-pointer"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--color-surface)] hover:bg-[var(--color-surface-2)] text-[var(--color-text)] border border-[var(--color-border-muted)] font-semibold text-xs tracking-wide transition-colors disabled:opacity-40 cursor-pointer"
           >
             <ArrowUpRight className="w-4 h-4 text-[var(--color-expense)]" />
             <span>Withdraw</span>
@@ -360,7 +331,7 @@ const SavingsPage = () => {
 
           <button
             onClick={handleOpenCreateGoal}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--color-bg)] hover:bg-[var(--color-surface-2)] text-[var(--color-text-muted)] hover:text-white border border-[#2e2e2e] text-xs font-semibold transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--color-bg)] hover:bg-[var(--color-surface-2)] text-[var(--color-text-muted)] hover:text-white border border-[var(--color-border-muted)] text-xs font-semibold transition-colors cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 text-[var(--color-primary)]" />
             <span>Create Goal</span>
@@ -403,9 +374,9 @@ const SavingsPage = () => {
       {/* SECTION: SAVINGS GOALS (OPTIONAL) */}
       {goals.length === 0 ? (
         !hideGoalPromo && (
-          <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[#2a2a2a] shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-surface-hover)] shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
-              <div className="w-9 h-9 rounded-lg bg-[var(--color-bg)] border border-[#2e2e2e] flex items-center justify-center text-[var(--color-primary)] shrink-0 mt-0.5">
+              <div className="w-9 h-9 rounded-lg bg-[var(--color-bg)] border border-[var(--color-border-muted)] flex items-center justify-center text-[var(--color-primary)] shrink-0 mt-0.5">
                 <Target className="w-4 h-4" />
               </div>
               <div>
@@ -467,7 +438,7 @@ const SavingsPage = () => {
       )}
 
       {/* SAVINGS TRANSACTION HISTORY */}
-      <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm space-y-4">
+      <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] shadow-sm space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-bold text-white tracking-tight">
@@ -486,7 +457,7 @@ const SavingsPage = () => {
                 className={`px-2.5 py-1 rounded-md text-xs font-semibold capitalize transition-colors cursor-pointer ${
                   historyFilter === filterKey
                     ? 'bg-[var(--color-primary)] text-[var(--color-primary-text)]'
-                    : 'bg-[var(--color-bg)] text-[var(--color-text-muted)] hover:text-white border border-[#2a2a2a]'
+                    : 'bg-[var(--color-bg)] text-[var(--color-text-muted)] hover:text-white border border-[var(--color-surface-hover)]'
                 }`}
               >
                 {filterKey}
@@ -504,7 +475,7 @@ const SavingsPage = () => {
             onAction={() => handleOpenDeposit()}
           />
         ) : (
-          <div className="divide-y divide-[#262626]">
+          <div className="divide-y divide-[var(--color-border-subtle)]">
             {history.map((tx) => {
               const isDeposit = tx.type === 'deposit';
 
@@ -517,8 +488,8 @@ const SavingsPage = () => {
                     <div
                       className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
                         isDeposit
-                          ? 'bg-[#142318] text-[#22c55e] border-[#22c55e]/20'
-                          : 'bg-[#291414] text-[var(--color-expense)] border-[var(--color-expense)]/20'
+                          ? 'bg-[var(--color-success-bg)] text-[var(--color-success)] border-[var(--color-success)]/20'
+                          : 'bg-[var(--color-danger-bg)] text-[var(--color-expense)] border-[var(--color-expense)]/20'
                       }`}
                     >
                       {isDeposit ? (
@@ -540,14 +511,14 @@ const SavingsPage = () => {
                   <div className="flex items-center gap-3 shrink-0">
                     <span
                       className={`text-xs sm:text-sm font-bold ${
-                        isDeposit ? 'text-[#22c55e]' : 'text-[var(--color-expense)]'
+                        isDeposit ? 'text-[var(--color-success)]' : 'text-[var(--color-expense)]'
                       }`}
                     >
                       {isDeposit ? '+' : '-'} {formatMoney(tx.amount, currency)}
                     </span>
                     <button
                       onClick={() => handleDeleteTransaction(tx._id)}
-                      className="p-1 rounded text-[#6b7280] hover:text-[var(--color-expense)] transition-colors"
+                      className="p-1 rounded text-[var(--color-text-subtle)] hover:text-[var(--color-expense)] transition-colors"
                       title="Delete record"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -568,7 +539,7 @@ const SavingsPage = () => {
         subtitle="Deposit funds into General Savings or an optional Goal"
       >
         {formError && (
-          <div className="mb-4 p-2.5 rounded-lg bg-[#241414] border border-[var(--color-expense)]/30 text-[var(--color-expense)] text-xs">
+          <div className="mb-4 p-2.5 rounded-lg bg-[var(--color-danger-surface)] border border-[var(--color-expense)]/30 text-[var(--color-expense)] text-xs">
             {formError}
           </div>
         )}
@@ -661,7 +632,7 @@ const SavingsPage = () => {
         subtitle={`Available savings: ${formatMoney(balanceData.balance, currency)}`}
       >
         {formError && (
-          <div className="mb-4 p-2.5 rounded-lg bg-[#241414] border border-[var(--color-expense)]/30 text-[var(--color-expense)] text-xs">
+          <div className="mb-4 p-2.5 rounded-lg bg-[var(--color-danger-surface)] border border-[var(--color-expense)]/30 text-[var(--color-expense)] text-xs">
             {formError}
           </div>
         )}
@@ -741,7 +712,7 @@ const SavingsPage = () => {
             <button
               type="submit"
               disabled={formSubmitting}
-              className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[var(--color-expense)] hover:bg-[#dc2626] text-white transition-colors cursor-pointer"
+              className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[var(--color-expense)] hover:bg-[var(--color-expense-hover)] text-white transition-colors cursor-pointer"
             >
               {formSubmitting ? 'Processing...' : 'Confirm Withdrawal'}
             </button>
@@ -757,7 +728,7 @@ const SavingsPage = () => {
         subtitle="Define a target for your purchases or safety funds"
       >
         {formError && (
-          <div className="mb-4 p-2.5 rounded-lg bg-[#241414] border border-[var(--color-expense)]/30 text-[var(--color-expense)] text-xs">
+          <div className="mb-4 p-2.5 rounded-lg bg-[var(--color-danger-surface)] border border-[var(--color-expense)]/30 text-[var(--color-expense)] text-xs">
             {formError}
           </div>
         )}

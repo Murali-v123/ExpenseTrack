@@ -242,16 +242,16 @@ const IncomePage = () => {
       </div>
 
       {/* Filters */}
-      <div className="p-3.5 sm:p-4 rounded-xl bg-[var(--color-surface)] border border-[#262626] space-y-3">
+      <div className="p-3.5 sm:p-4 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-[#6b7280] absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-[var(--color-text-subtle)] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search income receipts..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder-[#6b7280] focus:outline-none focus:border-[var(--color-primary)] transition-colors"
+              className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder-[var(--color-text-subtle)] focus:outline-none focus:border-[var(--color-primary)] transition-colors"
             />
           </div>
 
@@ -282,7 +282,7 @@ const IncomePage = () => {
             </select>
             <button
               onClick={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}
-              className="px-2.5 py-1.5 rounded-lg bg-[var(--color-bg)] border border-[#2e2e2e] text-[var(--color-text-muted)] hover:text-white transition-colors"
+              className="px-2.5 py-1.5 rounded-lg bg-[var(--color-bg)] border border-[var(--color-border-muted)] text-[var(--color-text-muted)] hover:text-white transition-colors"
               title="Toggle sort direction"
             >
               <ArrowUpDown className="w-3.5 h-3.5" />
@@ -292,7 +292,7 @@ const IncomePage = () => {
       </div>
 
       {/* Income Records List */}
-      <div className="rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm overflow-hidden">
+      <div className="rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] shadow-sm overflow-hidden">
         {loading && incomes.length === 0 ? (
           <div className="p-10 flex justify-center text-[var(--color-text-muted)]">
             <Loader2 className="w-6 h-6 text-[var(--color-primary)] animate-spin" />
@@ -314,7 +314,7 @@ const IncomePage = () => {
             {/* Desktop Table View */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[var(--color-bg)] text-[var(--color-text-muted)] font-semibold border-b border-[#262626]">
+                <thead className="bg-[var(--color-bg)] text-[var(--color-text-muted)] font-semibold border-b border-[var(--color-border-subtle)]">
                   <tr>
                     <th className="py-3 px-5">Source / Title</th>
                     <th className="py-3 px-4">Category</th>
@@ -323,7 +323,7 @@ const IncomePage = () => {
                     <th className="py-3 px-5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#262626]">
+                <tbody className="divide-y divide-[var(--color-border-subtle)]">
                   {incomes.map((inc) => (
                     <tr key={inc._id} className="hover:bg-[var(--color-bg)] transition-colors">
                       <td className="py-3 px-5">
@@ -335,12 +335,12 @@ const IncomePage = () => {
                         )}
                       </td>
                       <td className="py-3 px-4">
-                        <span className="inline-block px-2 py-0.5 rounded text-[10px] font-medium bg-[var(--color-bg)] text-[var(--color-text-muted)] border border-[#2e2e2e]">
+                        <span className="inline-block px-2 py-0.5 rounded text-[10px] font-medium bg-[var(--color-bg)] text-[var(--color-text-muted)] border border-[var(--color-border-muted)]">
                           {inc.category}
                         </span>
                       </td>
                       <td className="py-3 px-4 text-[var(--color-text-muted)]">{formatDate(inc.date)}</td>
-                      <td className="py-3 px-5 text-right font-bold text-[#22c55e] text-xs sm:text-sm">
+                      <td className="py-3 px-5 text-right font-bold text-[var(--color-success)] text-xs sm:text-sm">
                         +{formatMoney(inc.amount, currency)}
                       </td>
                       <td className="py-3 px-5 text-right">
@@ -375,7 +375,7 @@ const IncomePage = () => {
             </div>
 
             {/* Mobile Card View */}
-            <div className="md:hidden divide-y divide-[#262626] p-2">
+            <div className="md:hidden divide-y divide-[var(--color-border-subtle)] p-2">
               {incomes.map((inc) => (
                 <div key={inc._id} className="p-3 space-y-1.5">
                   <div className="flex items-start justify-between">
@@ -383,13 +383,13 @@ const IncomePage = () => {
                       <h4 className="text-xs sm:text-sm font-semibold text-white">{inc.title}</h4>
                       <p className="text-[11px] text-[var(--color-text-muted)]">{formatDate(inc.date)}</p>
                     </div>
-                    <span className="text-xs sm:text-sm font-bold text-[#22c55e]">
+                    <span className="text-xs sm:text-sm font-bold text-[var(--color-success)]">
                       +{formatMoney(inc.amount, currency)}
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between pt-1">
-                    <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-medium bg-[var(--color-bg)] text-[var(--color-text-muted)] border border-[#2e2e2e]">
+                    <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-medium bg-[var(--color-bg)] text-[var(--color-text-muted)] border border-[var(--color-border-muted)]">
                       {inc.category}
                     </span>
 
@@ -423,7 +423,7 @@ const IncomePage = () => {
         subtitle="Log income into your account"
       >
         {formError && (
-          <div className="mb-4 p-2.5 rounded-lg bg-[#241414] border border-[var(--color-expense)]/30 text-[var(--color-expense)] text-xs">
+          <div className="mb-4 p-2.5 rounded-lg bg-[var(--color-danger-surface)] border border-[var(--color-expense)]/30 text-[var(--color-expense)] text-xs">
             {formError}
           </div>
         )}

@@ -31,19 +31,19 @@ const Modal = ({ isOpen, onClose, title, subtitle, children, maxWidth = 'max-w-m
 
       {/* Modal Dialog */}
       <div
-        className={`relative w-full ${maxWidth} bg-[var(--color-surface)] border border-[#2e2e2e] rounded-xl shadow-2xl overflow-hidden z-10 my-8`}
+        className={`relative w-full ${maxWidth} bg-[var(--color-surface)] border border-[var(--color-border-muted)] rounded-xl shadow-2xl overflow-hidden z-10 my-8`}
         role="dialog"
         aria-modal="true"
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#262626] bg-[var(--color-bg)]">
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--color-border-subtle)] bg-[var(--color-bg)]">
           <div>
             <h3 className="text-sm sm:text-base font-bold text-white tracking-tight">{title}</h3>
             {subtitle && <p className="text-xs text-[var(--color-text-muted)] mt-0.5">{subtitle}</p>}
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-[var(--color-text-muted)] hover:text-white hover:bg-[#262626] transition-colors"
+            className="p-1.5 rounded-lg text-[var(--color-text-muted)] hover:text-white hover:bg-[var(--color-border-subtle)] transition-colors"
             aria-label="Close modal"
           >
             <X className="w-4 h-4" />

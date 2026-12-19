@@ -11,18 +11,18 @@ const StatCard = ({
   className = '',
 }) => {
   const variantStyles = {
-    default: 'bg-[var(--color-surface)] border-[#262626]',
-    emerald: 'bg-[#141b16] border-[#203325]',
-    amber: 'bg-[#1b1712] border-[#382b1d]',
-    blue: 'bg-[#121824] border-[#1d2b42]',
-    accent: 'bg-[#1a1313] border-[#381a1a]',
+    default: 'bg-[var(--color-surface)] border-[var(--color-border-subtle)]',
+    emerald: 'bg-[var(--color-success-surface)] border-[var(--color-success-bg)]',
+    amber: 'bg-[var(--color-warning-bg)] border-[var(--color-warning-bg)]',
+    blue: 'bg-[var(--color-savings-bg)] border-[var(--color-savings-bg)]',
+    accent: 'bg-[var(--color-danger-surface)] border-[var(--color-danger-border)]',
   };
 
   const iconStyles = {
     default: 'bg-[var(--color-surface-2)] text-[var(--color-text-muted)]',
-    emerald: 'bg-[#1e2e21] text-[#22c55e] border border-[#22c55e]/20',
-    amber: 'bg-[#2e2417] text-[var(--color-warning)] border border-[var(--color-warning)]/20',
-    blue: 'bg-[#1a2538] text-[var(--color-savings)] border border-[var(--color-savings)]/20',
+    emerald: 'bg-[var(--color-success-bg)] text-[var(--color-success)] border border-[var(--color-success)]/20',
+    amber: 'bg-[var(--color-warning-bg)] text-[var(--color-warning)] border border-[var(--color-warning)]/20',
+    blue: 'bg-[var(--color-savings-bg)] text-[var(--color-savings)] border border-[var(--color-savings)]/20',
     accent: 'bg-[var(--color-primary)]/10 text-[var(--color-primary)] border border-[var(--color-primary)]/30',
   };
 
@@ -45,13 +45,13 @@ const StatCard = ({
       </div>
 
       {(subtitle || trend) && (
-        <div className="mt-3 pt-2.5 border-t border-[#262626] flex items-center justify-between text-[11px]">
+        <div className="mt-3 pt-2.5 border-t border-[var(--color-border-subtle)] flex items-center justify-between text-[11px]">
           {subtitle && <span className="text-[var(--color-text-muted)] truncate mr-2">{subtitle}</span>}
           {trend && (
             <span
               className={`font-semibold shrink-0 ${
                 trendType === 'positive'
-                  ? 'text-[#22c55e]'
+                  ? 'text-[var(--color-success)]'
                   : trendType === 'negative'
                   ? 'text-[var(--color-expense)]'
                   : 'text-[var(--color-text-muted)]'

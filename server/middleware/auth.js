@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const Session = require('../models/Session');
 
 const protect = async (req, res, next) => {
   let token;
@@ -23,7 +24,6 @@ const protect = async (req, res, next) => {
     });
   }
 
-  // Ensure JWT_SECRET is configured with no insecure fallback
   const jwtSecret = process.env.JWT_SECRET;
   if (!jwtSecret || jwtSecret.length < 32) {
     return res.status(500).json({
@@ -37,7 +37,17 @@ const protect = async (req, res, next) => {
       algorithms: ['HS256'],
     });
 
-    const user = await User.findById(decoded.id).select('-passwordHash');
+    if (!decoded.id || !decoded.jti) {
+      return res.status(401).json({
+        success: false,
+        message: 'Not authorized. Invalid session token.',
+      });
+    }
+
+    const [user, session] = await Promise.all([
+      User.findById(decoded.id).select('-passwordHash'),
+      Session.findOne({ jti: decoded.jti, userId: decoded.id }),
+    ]);
 
     if (!user) {
       return res.status(401).json({
@@ -46,10 +56,9 @@ const protect = async (req, res, next) => {
       });
     }
 
-    // Token Version Invalidation Check (Phase 1.2 & Addendum 5)
+    // Global revocation check via tokenVersion (logout-all / password change)
     const tokenVersion = decoded.tokenVersion !== undefined ? decoded.tokenVersion : 0;
     const userVersion = user.tokenVersion !== undefined ? user.tokenVersion : 0;
-
     if (tokenVersion !== userVersion) {
       return res.status(401).json({
         success: false,
@@ -57,7 +66,16 @@ const protect = async (req, res, next) => {
       });
     }
 
+    // Per-device session revocation check (single-device logout)
+    if (!session || session.isRevoked || session.expiresAt <= new Date()) {
+      return res.status(401).json({
+        success: false,
+        message: 'Session has been revoked or expired. Please log in again.',
+      });
+    }
+
     req.user = user;
+    req.session = session;
     next();
   } catch (error) {
     return res.status(401).json({

@@ -1,37 +1,11 @@
 const { Recurring } = require('../models/Recurring');
 const { Expense } = require('../models/Expense');
-const { validateAmount, isValidObjectId, parseValidDate } = require('../utils/money');
+const { validateAmount, isValidObjectId, parseValidDate, toPaise, fromPaise } = require('../utils/money');
+const { calculateNextRecurringDate, getZonedDateString, getZonedDateParts } = require('../utils/dateUtils');
 
-// Helper to compute next due date based on frequency and anchorDay (standardized in Phase 5)
-const calculateNextDueDate = (fromDate, frequency, anchorDay = null) => {
-  const next = new Date(fromDate);
-  switch (frequency) {
-    case 'daily':
-      next.setDate(next.getDate() + 1);
-      break;
-    case 'weekly':
-      next.setDate(next.getDate() + 7);
-      break;
-    case 'monthly': {
-      const currentMonth = next.getMonth();
-      const currentYear = next.getFullYear();
-      const targetMonth = currentMonth + 1;
-      const intendedDay = anchorDay || next.getDate();
-
-      // Days in target month
-      const daysInTarget = new Date(currentYear, targetMonth + 1, 0).getDate();
-      const actualDay = Math.min(intendedDay, daysInTarget);
-
-      next.setFullYear(currentYear, targetMonth, actualDay);
-      break;
-    }
-    case 'yearly':
-      next.setFullYear(next.getFullYear() + 1);
-      break;
-    default:
-      next.setMonth(next.getMonth() + 1);
-  }
-  return next;
+// Timezone-aware next due date helper delegating to centralized dateUtils
+const calculateNextDueDate = (fromDate, frequency, anchorDay = null, timezone = 'Asia/Kolkata') => {
+  return calculateNextRecurringDate(fromDate, frequency, anchorDay, timezone);
 };
 
 // @desc    Create new recurring schedule
@@ -57,9 +31,10 @@ const createRecurring = async (req, res, next) => {
     const validFreqs = ['daily', 'weekly', 'monthly', 'yearly'];
     const cleanFreq = frequency && validFreqs.includes(frequency.toLowerCase()) ? frequency.toLowerCase() : 'monthly';
 
+    const userTimezone = req.user?.timezone || 'Asia/Kolkata';
     const validStartDate = parseValidDate(startDate) || new Date();
-    const anchorDay = validStartDate.getDate();
-    const nextDue = calculateNextDueDate(validStartDate, cleanFreq, anchorDay);
+    const anchorDay = getZonedDateParts(validStartDate, userTimezone).day;
+    const nextDue = calculateNextDueDate(validStartDate, cleanFreq, anchorDay, userTimezone);
 
     const recurring = await Recurring.create({
       userId: req.user._id,
@@ -82,6 +57,12 @@ const createRecurring = async (req, res, next) => {
       recurring,
     });
   } catch (error) {
+    if (error && error.code === 11000) {
+      return res.status(400).json({
+        success: false,
+        message: `A payment for "${req.body?.title || 'this schedule'}" was already recorded for this cycle. Duplicate prevented.`,
+      });
+    }
     next(error);
   }
 };
@@ -94,24 +75,31 @@ const getRecurring = async (req, res, next) => {
     const schedules = await Recurring.find({ userId: req.user._id }).sort({ nextDueDate: 1 });
 
     const activeCount = schedules.filter((s) => s.status === 'active').length;
-    const monthlyCommitment = schedules
+    const monthlyCommitmentPaise = schedules
       .filter((s) => s.status === 'active')
       .reduce((sum, s) => {
-        if (s.frequency === 'daily') return sum + s.amount * 30;
-        if (s.frequency === 'weekly') return sum + s.amount * 4;
-        if (s.frequency === 'monthly') return sum + s.amount;
-        if (s.frequency === 'yearly') return sum + Math.round((s.amount / 12) * 100) / 100;
-        return sum + s.amount;
+        const p = toPaise(s.amount);
+        if (s.frequency === 'daily') return sum + p * 30;
+        if (s.frequency === 'weekly') return sum + p * 4;
+        if (s.frequency === 'monthly') return sum + p;
+        if (s.frequency === 'yearly') return sum + Math.round(p / 12);
+        return sum + p;
       }, 0);
 
     res.status(200).json({
       success: true,
       count: schedules.length,
       activeCount,
-      monthlyCommitment: Math.round(monthlyCommitment * 100) / 100,
+      monthlyCommitment: fromPaise(monthlyCommitmentPaise),
       schedules,
     });
   } catch (error) {
+    if (error && error.code === 11000) {
+      return res.status(400).json({
+        success: false,
+        message: `A payment for "${req.body?.title || 'this schedule'}" was already recorded for this cycle. Duplicate prevented.`,
+      });
+    }
     next(error);
   }
 };
@@ -153,11 +141,12 @@ const updateRecurring = async (req, res, next) => {
       recurring.frequency = frequency.toLowerCase();
     }
 
+    const userTimezone = req.user?.timezone || 'Asia/Kolkata';
     if (nextDueDate) {
       const validNextDue = parseValidDate(nextDueDate);
       if (validNextDue) {
         recurring.nextDueDate = validNextDue;
-        recurring.anchorDay = validNextDue.getDate();
+        recurring.anchorDay = getZonedDateParts(validNextDue, userTimezone).day;
       }
     }
 
@@ -174,6 +163,12 @@ const updateRecurring = async (req, res, next) => {
       recurring,
     });
   } catch (error) {
+    if (error && error.code === 11000) {
+      return res.status(400).json({
+        success: false,
+        message: `A payment for "${req.body?.title || 'this schedule'}" was already recorded for this cycle. Duplicate prevented.`,
+      });
+    }
     next(error);
   }
 };
@@ -206,6 +201,12 @@ const toggleRecurringStatus = async (req, res, next) => {
       recurring,
     });
   } catch (error) {
+    if (error && error.code === 11000) {
+      return res.status(400).json({
+        success: false,
+        message: `A payment for "${req.body?.title || 'this schedule'}" was already recorded for this cycle. Duplicate prevented.`,
+      });
+    }
     next(error);
   }
 };
@@ -234,6 +235,12 @@ const deleteRecurring = async (req, res, next) => {
       id: req.params.id,
     });
   } catch (error) {
+    if (error && error.code === 11000) {
+      return res.status(400).json({
+        success: false,
+        message: `A payment for "${req.body?.title || 'this schedule'}" was already recorded for this cycle. Duplicate prevented.`,
+      });
+    }
     next(error);
   }
 };
@@ -265,25 +272,21 @@ const recordRecurringPayment = async (req, res, next) => {
       });
     }
 
+    const userTimezone = req.user?.timezone || 'Asia/Kolkata';
     const validPaymentDate = parseValidDate(req.body && req.body.date) || new Date();
-
-    // Duplicate check: within same calendar day
-    const startOfDay = new Date(validPaymentDate);
-    startOfDay.setHours(0, 0, 0, 0);
-    const endOfDay = new Date(validPaymentDate);
-    endOfDay.setHours(23, 59, 59, 999);
+    const cycleDay = getZonedDateString(validPaymentDate, userTimezone);
 
     const existingExpense = await Expense.findOne({
       userId: req.user._id,
       recurringId: recurring._id,
       isDeleted: { $ne: true },
-      date: { $gte: startOfDay, $lte: endOfDay },
+      recurringCycleDay: cycleDay,
     });
 
     if (existingExpense) {
       return res.status(400).json({
         success: false,
-        message: `A payment for "${recurring.title}" was already recorded for this date (${validPaymentDate.toDateString()}). Duplicate prevented.`,
+        message: `A payment for "${recurring.title}" was already recorded for this date (${cycleDay}). Duplicate prevented.`,
         existingExpense,
       });
     }
@@ -297,12 +300,12 @@ const recordRecurringPayment = async (req, res, next) => {
       date: validPaymentDate,
       notes: `Recurring payment (${recurring.frequency})` + (recurring.notes ? ` - ${recurring.notes}` : ''),
       recurringId: recurring._id,
-      recurringCycleDay: validPaymentDate.toISOString().split('T')[0],
+      recurringCycleDay: cycleDay,
     });
 
     // Advance next due date safely with anchor day preservation
     recurring.lastProcessedDate = validPaymentDate;
-    recurring.nextDueDate = calculateNextDueDate(recurring.nextDueDate, recurring.frequency, recurring.anchorDay);
+    recurring.nextDueDate = calculateNextDueDate(recurring.nextDueDate, recurring.frequency, recurring.anchorDay, userTimezone);
     await recurring.save();
 
     // Server messages must not hard-code the rupee symbol (Addendum 4)
@@ -313,6 +316,12 @@ const recordRecurringPayment = async (req, res, next) => {
       recurring,
     });
   } catch (error) {
+    if (error && error.code === 11000) {
+      return res.status(400).json({
+        success: false,
+        message: `A payment for "${req.body?.title || 'this schedule'}" was already recorded for this cycle. Duplicate prevented.`,
+      });
+    }
     next(error);
   }
 };

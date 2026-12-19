@@ -17,10 +17,14 @@ const envConfig = validateEnv();
 // Connect to MongoDB
 connectDB();
 
-// Automated recurring schedule worker
+// Automated recurring & reconciliation schedule workers
 if (process.env.RECURRING_AUTORUN === 'true') {
   const { startRecurringCron } = require('./services/recurringJob');
   startRecurringCron();
+}
+if (process.env.RECONCILE_AUTORUN === 'true') {
+  const { startReconcileCron } = require('./services/reconcileScheduler');
+  startReconcileCron();
 }
 
 const PORT = process.env.PORT || 5000;

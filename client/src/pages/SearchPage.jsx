@@ -128,17 +128,17 @@ const SearchPage = () => {
       </div>
 
       {/* Filter Box */}
-      <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm space-y-3.5">
+      <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] shadow-sm space-y-3.5">
         {/* Search bar */}
         <form onSubmit={handleSearchSubmit} className="flex gap-2">
           <div className="relative flex-1">
-            <Search className="w-3.5 h-3.5 text-[#6b7280] absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-[var(--color-text-subtle)] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search across titles, notes, and recipients..."
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg pl-8 pr-3 py-2 text-xs sm:text-sm text-white placeholder-[#6b7280] focus:outline-none focus:border-[var(--color-primary)]"
+              className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg pl-8 pr-3 py-2 text-xs sm:text-sm text-white placeholder-[var(--color-text-subtle)] focus:outline-none focus:border-[var(--color-primary)]"
             />
           </div>
           <button
@@ -162,7 +162,7 @@ const SearchPage = () => {
               className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
                 type === t.id
                   ? 'bg-[var(--color-primary)] text-[var(--color-primary-text)]'
-                  : 'bg-[var(--color-bg)] text-[var(--color-text-muted)] hover:text-white border border-[#262626]'
+                  : 'bg-[var(--color-bg)] text-[var(--color-text-muted)] hover:text-white border border-[var(--color-border-subtle)]'
               }`}
             >
               {t.label}
@@ -171,7 +171,7 @@ const SearchPage = () => {
         </div>
 
         {/* Detailed Filters Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2 border-t border-[#262626]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2 border-t border-[var(--color-border-subtle)]">
           {/* Category */}
           <div>
             <label className="block text-[10px] font-semibold text-[var(--color-text-muted)] uppercase mb-1">Category</label>
@@ -206,7 +206,7 @@ const SearchPage = () => {
                 onBlur={fetchResults}
                 className="w-1/2 bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[var(--color-primary)]"
               />
-              <span className="text-[#6b7280] text-xs">-</span>
+              <span className="text-[var(--color-text-subtle)] text-xs">-</span>
               <input
                 type="number"
                 placeholder="Max"
@@ -231,7 +231,7 @@ const SearchPage = () => {
                 }}
                 className="w-1/2 bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg px-2 py-1.5 text-[11px] text-white focus:outline-none focus:border-[var(--color-primary)]"
               />
-              <span className="text-[#6b7280] text-xs">to</span>
+              <span className="text-[var(--color-text-subtle)] text-xs">to</span>
               <input
                 type="date"
                 value={endDate}
@@ -260,7 +260,7 @@ const SearchPage = () => {
               <button
                 type="button"
                 onClick={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}
-                className="px-2.5 py-1.5 rounded-lg bg-[var(--color-bg)] border border-[#2e2e2e] text-[var(--color-text-muted)] hover:text-white"
+                className="px-2.5 py-1.5 rounded-lg bg-[var(--color-bg)] border border-[var(--color-border-muted)] text-[var(--color-text-muted)] hover:text-white"
                 title="Toggle sort direction"
               >
                 <ArrowUpDown className="w-3.5 h-3.5" />
@@ -286,14 +286,14 @@ const SearchPage = () => {
         <span>Found {totalCount} matching record(s)</span>
         <span>
           Net filtered cash flow:{' '}
-          <strong className={netCashFlow >= 0 ? 'text-[#22c55e]' : 'text-[var(--color-expense)]'}>
+          <strong className={netCashFlow >= 0 ? 'text-[var(--color-success)]' : 'text-[var(--color-expense)]'}>
             {formatMoney(netCashFlow, currency)}
           </strong>
         </span>
       </div>
 
       {/* Results List */}
-      <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm">
+      <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] shadow-sm">
         {loading ? (
           <div className="p-12 flex justify-center text-[var(--color-text-muted)]">
             <Loader2 className="w-6 h-6 text-[var(--color-primary)] animate-spin" />
@@ -307,7 +307,7 @@ const SearchPage = () => {
             onAction={handleClearFilters}
           />
         ) : (
-          <div className="divide-y divide-[#262626]">
+          <div className="divide-y divide-[var(--color-border-subtle)]">
             {transactions.map((tx) => {
               const isExpense = tx.type === 'expense';
               const isIncome = tx.type === 'income';
@@ -321,10 +321,10 @@ const SearchPage = () => {
                     <div
                       className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border ${
                         isIncome
-                          ? 'bg-[#142318] text-[#22c55e] border-[#22c55e]/20'
+                          ? 'bg-[var(--color-success-bg)] text-[var(--color-success)] border-[var(--color-success)]/20'
                           : isExpense
-                          ? 'bg-[#291414] text-[var(--color-expense)] border-[var(--color-expense)]/20'
-                          : 'bg-[#141d2e] text-[var(--color-savings)] border-[var(--color-savings)]/20'
+                          ? 'bg-[var(--color-danger-bg)] text-[var(--color-expense)] border-[var(--color-expense)]/20'
+                          : 'bg-[var(--color-savings-bg)] text-[var(--color-savings)] border-[var(--color-savings)]/20'
                       }`}
                     >
                       {isIncome ? (
@@ -346,7 +346,7 @@ const SearchPage = () => {
                   <div className="text-right shrink-0">
                     <span
                       className={`text-xs sm:text-sm font-bold ${
-                        isIncome ? 'text-[#22c55e]' : isExpense ? 'text-[var(--color-expense)]' : 'text-[var(--color-savings)]'
+                        isIncome ? 'text-[var(--color-success)]' : isExpense ? 'text-[var(--color-expense)]' : 'text-[var(--color-savings)]'
                       }`}
                     >
                       {isIncome ? '+' : isExpense ? '-' : ''} {formatMoney(tx.amount, currency)}
@@ -361,7 +361,7 @@ const SearchPage = () => {
 
         {/* Pagination */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-center gap-2 pt-4 border-t border-[#262626] mt-3">
+          <div className="flex items-center justify-center gap-2 pt-4 border-t border-[var(--color-border-subtle)] mt-3">
             <button
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page <= 1}

@@ -67,12 +67,12 @@ const ConfirmModal = ({
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-[#262626]">
+          <div className="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-[var(--color-border-subtle)]">
             <button
               type="button"
               onClick={onClose}
               disabled={isLoading}
-              className="px-4 py-2 rounded-lg text-xs font-medium text-[var(--color-text-muted)] hover:text-white bg-[var(--color-surface-2)] hover:bg-[#2a2a2a] transition-colors disabled:opacity-50"
+              className="px-4 py-2 rounded-lg text-xs font-medium text-[var(--color-text-muted)] hover:text-white bg-[var(--color-surface-2)] hover:bg-[var(--color-surface-hover)] transition-colors disabled:opacity-50"
             >
               {cancelText}
             </button>

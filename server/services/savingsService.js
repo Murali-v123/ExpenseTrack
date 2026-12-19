@@ -2,19 +2,96 @@ const mongoose = require('mongoose');
 const { Savings } = require('../models/Savings');
 const { SavingsGoal } = require('../models/SavingsGoal');
 const { SavingsControl } = require('../models/SavingsControl');
+const { toPaise, fromPaise, validateAmount } = require('../utils/money');
 
 class SavingsService {
   /**
-   * Ensure SavingsControl exists for the user. Creates it if missing.
+   * Ensure SavingsControl exists for the user.
+   * Safe under concurrent first-request races: catches duplicate-key (11000)
+   * and re-reads the winning control document.
+   * Never silently clamps negative or over-allocated ledger states to 0.
    */
   async getOrCreateControl(userId, session = null) {
     let query = SavingsControl.findOne({ userId });
     if (session) query = query.session(session);
     let control = await query;
 
-    if (!control) {
-      // If control document doesn't exist, compute from existing records (for backward compatibility)
-      const agg = await Savings.aggregate([
+    if (control) {
+      return control;
+    }
+
+    const aggPipe = Savings.aggregate([
+      { $match: { userId: new mongoose.Types.ObjectId(userId) } },
+      {
+        $group: {
+          _id: null,
+          totalDeposits: {
+            $sum: { $cond: [{ $eq: ['$type', 'deposit'] }, '$amount', 0] },
+          },
+          totalWithdrawals: {
+            $sum: { $cond: [{ $eq: ['$type', 'withdrawal'] }, '$amount', 0] },
+          },
+        },
+      },
+    ]);
+    if (session) aggPipe.session(session);
+    const agg = await aggPipe;
+
+    const goalsQuery = SavingsGoal.find({ userId });
+    if (session) goalsQuery.session(session);
+    const goals = await goalsQuery;
+
+    const depositsPaise = agg.length > 0 ? toPaise(agg[0].totalDeposits || 0) : 0;
+    const withdrawalsPaise = agg.length > 0 ? toPaise(agg[0].totalWithdrawals || 0) : 0;
+    const totalPaise = depositsPaise - withdrawalsPaise;
+    const allocatedPaise = goals.reduce((sum, g) => sum + toPaise(g.currentAmount || 0), 0);
+
+    let inconsistent = false;
+    let inconsistentReason = '';
+    if (totalPaise < 0) {
+      inconsistent = true;
+      inconsistentReason = `Negative savings ledger balance (${totalPaise} paise)`;
+    } else if (allocatedPaise < 0) {
+      inconsistent = true;
+      inconsistentReason = `Negative goal allocation sum (${allocatedPaise} paise)`;
+    } else if (totalPaise < allocatedPaise) {
+      inconsistent = true;
+      inconsistentReason = `Goal allocations (${allocatedPaise} paise) exceed total savings (${totalPaise} paise)`;
+    }
+
+    try {
+      const [newControl] = await SavingsControl.create(
+        [
+          {
+            userId,
+            totalPaise,
+            allocatedPaise,
+            inconsistent,
+            inconsistentReason,
+          },
+        ],
+        session ? { session } : {}
+      );
+      return newControl;
+    } catch (err) {
+      // Handle concurrent first-write duplicate key race
+      if (err && (err.code === 11000 || err.code === 11001)) {
+        let retryQuery = SavingsControl.findOne({ userId });
+        if (session) retryQuery = retryQuery.session(session);
+        const existing = await retryQuery;
+        if (existing) return existing;
+      }
+      throw err;
+    }
+  }
+
+  /**
+   * Return real-time savings summary in exact integer paise + Rupees
+   */
+  async getSummary(userId) {
+    const [control, agg] = await Promise.all([
+      this.getOrCreateControl(userId),
+      Savings.aggregate([
         { $match: { userId: new mongoose.Types.ObjectId(userId) } },
         {
           $group: {
@@ -27,81 +104,53 @@ class SavingsService {
             },
           },
         },
-      ]).session(session);
+      ]),
+    ]);
 
-      const goals = await SavingsGoal.find({ userId }).session(session);
-      const allocatedSum = goals.reduce((sum, g) => sum + (g.currentAmount || 0), 0);
-
-      const deposits = agg.length > 0 ? agg[0].totalDeposits || 0 : 0;
-      const withdrawals = agg.length > 0 ? agg[0].totalWithdrawals || 0 : 0;
-      const netTotal = Math.max(0, deposits - withdrawals);
-
-      const totalPaise = Math.round(netTotal * 100);
-      const allocatedPaise = Math.min(totalPaise, Math.round(allocatedSum * 100));
-
-      const [newControl] = await SavingsControl.create(
-        [
-          {
-            userId,
-            totalPaise,
-            allocatedPaise,
-          },
-        ],
-        session ? { session } : {}
-      );
-      control = newControl;
-    }
-
-    return control;
-  }
-
-  /**
-   * Return real-time savings summary in Rupees
-   */
-  async getSummary(userId) {
-    const control = await this.getOrCreateControl(userId);
     const totalPaise = control.totalPaise;
     const allocatedPaise = control.allocatedPaise;
     const generalPaise = totalPaise - allocatedPaise;
+    const totalDepositsPaise = agg.length > 0 ? toPaise(agg[0].totalDeposits || 0) : 0;
+    const totalWithdrawalsPaise = agg.length > 0 ? toPaise(agg[0].totalWithdrawals || 0) : 0;
+
+    const isInconsistent =
+      Boolean(control.inconsistent) ||
+      totalPaise < 0 ||
+      allocatedPaise < 0 ||
+      generalPaise < 0;
 
     return {
       totalPaise,
       allocatedPaise,
       generalPaise,
-      totalDeposits: totalPaise / 100,
-      totalWithdrawals: 0, // aggregate detail if needed
-      balance: totalPaise / 100,
-      totalGoalAllocated: allocatedPaise / 100,
-      generalSavings: generalPaise / 100,
-      inconsistent: totalPaise < 0 || generalPaise < 0,
+      totalDeposits: fromPaise(totalDepositsPaise),
+      totalWithdrawals: fromPaise(totalWithdrawalsPaise),
+      balance: fromPaise(totalPaise),
+      totalGoalAllocated: fromPaise(allocatedPaise),
+      generalSavings: fromPaise(generalPaise),
+      inconsistent: isInconsistent,
+      inconsistentReason: control.inconsistentReason || (isInconsistent ? 'Savings balance invariant mismatch detected' : ''),
     };
   }
 
   /**
-   * Execute financial operations within a MongoDB transaction.
-   * In local/isolated test environments without replica sets, wraps in a safe session block.
+   * Execute financial operations strictly within a MongoDB replica-set transaction.
+   * Fails closed if transactions are unsupported (no non-transactional fallback).
    */
   async runInTransaction(fn) {
     const session = await mongoose.startSession();
     try {
-      let result;
-      // Use withTransaction if replica set transactions are supported
-      if (session.client && session.client.topology && session.client.topology.description && session.client.topology.description.type !== 'Single') {
-        await session.withTransaction(async () => {
-          result = await fn(session);
-        });
-      } else {
-        try {
-          session.startTransaction();
-          result = await fn(session);
-          await session.commitTransaction();
-        } catch (err) {
-          if (session.inTransaction()) {
-            await session.abortTransaction();
-          }
-          throw err;
-        }
+      const topologyType = session.client?.topology?.description?.type;
+      if (topologyType === 'Single') {
+        const err = new Error('MongoDB transactions require a replica set. Operation aborted safely.');
+        err.status = 503;
+        throw err;
       }
+
+      let result;
+      await session.withTransaction(async () => {
+        result = await fn(session);
+      });
       return result;
     } finally {
       await session.endSession();
@@ -109,16 +158,35 @@ class SavingsService {
   }
 
   /**
+   * Assert control document is consistent before permitting withdrawals/allocations.
+   */
+  assertConsistentControl(control) {
+    if (
+      control.inconsistent ||
+      control.totalPaise < 0 ||
+      control.allocatedPaise < 0 ||
+      control.totalPaise < control.allocatedPaise
+    ) {
+      const err = new Error(
+        `Savings ledger is inconsistent: ${control.inconsistentReason || 'Run reconciliation before performing this operation.'}`
+      );
+      err.status = 409;
+      throw err;
+    }
+  }
+
+  /**
    * Deposit funds into general savings or directly allocated to a goal.
    */
   async recordDeposit(userId, { amount, note = '', date = new Date(), goalId = null }) {
-    const numAmount = Number(amount);
-    if (isNaN(numAmount) || numAmount <= 0) {
-      const err = new Error('Deposit amount must be greater than 0');
+    const amountCheck = validateAmount(amount);
+    if (!amountCheck.valid) {
+      const err = new Error(amountCheck.error);
       err.status = 400;
       throw err;
     }
-    const amountPaise = Math.round(numAmount * 100);
+    const amountPaise = amountCheck.paise;
+    const normalizedRupees = amountCheck.amount;
 
     return this.runInTransaction(async (session) => {
       const control = await this.getOrCreateControl(userId, session);
@@ -132,10 +200,10 @@ class SavingsService {
           throw err;
         }
 
-        const goalPaise = Math.round((goal.currentAmount || 0) * 100);
+        const goalPaise = toPaise(goal.currentAmount || 0);
         const newGoalPaise = goalPaise + amountPaise;
-        goal.currentAmount = newGoalPaise / 100;
-        if (goal.targetAmount && goal.currentAmount >= goal.targetAmount) {
+        goal.currentAmount = fromPaise(newGoalPaise);
+        if (goal.targetAmount && newGoalPaise >= toPaise(goal.targetAmount)) {
           goal.status = 'completed';
         }
         await goal.save({ session });
@@ -144,13 +212,17 @@ class SavingsService {
       }
 
       control.totalPaise += amountPaise;
+      if (control.inconsistent && control.totalPaise >= 0 && control.allocatedPaise >= 0 && control.totalPaise >= control.allocatedPaise) {
+        control.inconsistent = false;
+        control.inconsistentReason = '';
+      }
       await control.save({ session });
 
       const [savings] = await Savings.create(
         [
           {
             userId,
-            amount: numAmount,
+            amount: normalizedRupees,
             type: 'deposit',
             note: (note || '').trim(),
             date: date || new Date(),
@@ -168,20 +240,21 @@ class SavingsService {
    * Withdraw funds from general savings or from a specific goal.
    */
   async recordWithdrawal(userId, { amount, note = '', date = new Date(), goalId = null }) {
-    const numAmount = Number(amount);
-    if (isNaN(numAmount) || numAmount <= 0) {
-      const err = new Error('Withdrawal amount must be greater than 0');
+    const amountCheck = validateAmount(amount);
+    if (!amountCheck.valid) {
+      const err = new Error(amountCheck.error);
       err.status = 400;
       throw err;
     }
-    const amountPaise = Math.round(numAmount * 100);
+    const amountPaise = amountCheck.paise;
+    const normalizedRupees = amountCheck.amount;
 
     return this.runInTransaction(async (session) => {
       const control = await this.getOrCreateControl(userId, session);
+      this.assertConsistentControl(control);
 
       let goal = null;
       if (goalId) {
-        // Goal withdrawal: cannot exceed goal's allocated amount or total savings
         goal = await SavingsGoal.findOne({ _id: goalId, userId }).session(session);
         if (!goal) {
           const err = new Error('Savings goal not found');
@@ -189,24 +262,24 @@ class SavingsService {
           throw err;
         }
 
-        const goalPaise = Math.round((goal.currentAmount || 0) * 100);
+        const goalPaise = toPaise(goal.currentAmount || 0);
         if (goalPaise < amountPaise) {
           const err = new Error(
-            `Withdrawal amount (₹${numAmount}) exceeds current goal balance (₹${goal.currentAmount})`
+            `Withdrawal amount (₹${normalizedRupees}) exceeds current goal balance (₹${fromPaise(goalPaise)})`
           );
           err.status = 400;
           throw err;
         }
 
-        if (control.totalPaise < amountPaise) {
-          const err = new Error('Withdrawal exceeds total savings balance');
+        if (control.totalPaise < amountPaise || control.allocatedPaise < amountPaise) {
+          const err = new Error('Withdrawal exceeds total or allocated savings balance');
           err.status = 400;
           throw err;
         }
 
         const newGoalPaise = goalPaise - amountPaise;
-        goal.currentAmount = newGoalPaise / 100;
-        if (goal.targetAmount && goal.currentAmount < goal.targetAmount) {
+        goal.currentAmount = fromPaise(newGoalPaise);
+        if (goal.targetAmount && newGoalPaise < toPaise(goal.targetAmount)) {
           goal.status = 'active';
         }
         await goal.save({ session });
@@ -214,12 +287,10 @@ class SavingsService {
         control.allocatedPaise -= amountPaise;
         control.totalPaise -= amountPaise;
       } else {
-        // General withdrawal: cannot exceed unallocated general savings
         const generalPaise = control.totalPaise - control.allocatedPaise;
         if (generalPaise < amountPaise) {
-          const generalRupees = generalPaise / 100;
           const err = new Error(
-            `Insufficient unallocated savings. Available for general withdrawal: ₹${generalRupees}`
+            `Insufficient unallocated savings. Available for general withdrawal: ₹${fromPaise(generalPaise)}`
           );
           err.status = 400;
           throw err;
@@ -234,7 +305,7 @@ class SavingsService {
         [
           {
             userId,
-            amount: numAmount,
+            amount: normalizedRupees,
             type: 'withdrawal',
             note: (note || '').trim(),
             date: date || new Date(),
@@ -252,21 +323,23 @@ class SavingsService {
    * Allocate funds from general unallocated savings to a goal.
    */
   async allocateToGoal(userId, goalId, amount) {
-    const numAmount = Number(amount);
-    if (isNaN(numAmount) || numAmount <= 0) {
-      const err = new Error('Allocation amount must be greater than 0');
+    const amountCheck = validateAmount(amount);
+    if (!amountCheck.valid) {
+      const err = new Error(amountCheck.error);
       err.status = 400;
       throw err;
     }
-    const amountPaise = Math.round(numAmount * 100);
+    const amountPaise = amountCheck.paise;
+    const normalizedRupees = amountCheck.amount;
 
     return this.runInTransaction(async (session) => {
       const control = await this.getOrCreateControl(userId, session);
-      const generalPaise = control.totalPaise - control.allocatedPaise;
+      this.assertConsistentControl(control);
 
+      const generalPaise = control.totalPaise - control.allocatedPaise;
       if (generalPaise < amountPaise) {
         const err = new Error(
-          `Insufficient unallocated savings to allocate ₹${numAmount}. Available: ₹${generalPaise / 100}`
+          `Insufficient unallocated savings to allocate ₹${normalizedRupees}. Available: ₹${fromPaise(generalPaise)}`
         );
         err.status = 400;
         throw err;
@@ -279,9 +352,10 @@ class SavingsService {
         throw err;
       }
 
-      const goalPaise = Math.round((goal.currentAmount || 0) * 100);
-      goal.currentAmount = (goalPaise + amountPaise) / 100;
-      if (goal.targetAmount && goal.currentAmount >= goal.targetAmount) {
+      const goalPaise = toPaise(goal.currentAmount || 0);
+      const newGoalPaise = goalPaise + amountPaise;
+      goal.currentAmount = fromPaise(newGoalPaise);
+      if (goal.targetAmount && newGoalPaise >= toPaise(goal.targetAmount)) {
         goal.status = 'completed';
       }
       await goal.save({ session });
@@ -297,13 +371,14 @@ class SavingsService {
    * Deallocate funds from a goal back to general unallocated savings.
    */
   async deallocateFromGoal(userId, goalId, amount) {
-    const numAmount = Number(amount);
-    if (isNaN(numAmount) || numAmount <= 0) {
-      const err = new Error('Deallocation amount must be greater than 0');
+    const amountCheck = validateAmount(amount);
+    if (!amountCheck.valid) {
+      const err = new Error(amountCheck.error);
       err.status = 400;
       throw err;
     }
-    const amountPaise = Math.round(numAmount * 100);
+    const amountPaise = amountCheck.paise;
+    const normalizedRupees = amountCheck.amount;
 
     return this.runInTransaction(async (session) => {
       const goal = await SavingsGoal.findOne({ _id: goalId, userId }).session(session);
@@ -313,24 +388,30 @@ class SavingsService {
         throw err;
       }
 
-      const goalPaise = Math.round((goal.currentAmount || 0) * 100);
+      const goalPaise = toPaise(goal.currentAmount || 0);
       if (goalPaise < amountPaise) {
         const err = new Error(
-          `Cannot deallocate ₹${numAmount}. Goal current balance is ₹${goal.currentAmount}`
+          `Cannot deallocate ₹${normalizedRupees}. Goal current balance is ₹${fromPaise(goalPaise)}`
         );
         err.status = 400;
         throw err;
       }
 
       const control = await this.getOrCreateControl(userId, session);
+      if (control.allocatedPaise < amountPaise) {
+        const err = new Error('Invariant violation: allocated savings balance is less than deallocation amount');
+        err.status = 409;
+        throw err;
+      }
 
-      goal.currentAmount = (goalPaise - amountPaise) / 100;
-      if (goal.targetAmount && goal.currentAmount < goal.targetAmount) {
+      const newGoalPaise = goalPaise - amountPaise;
+      goal.currentAmount = fromPaise(newGoalPaise);
+      if (goal.targetAmount && newGoalPaise < toPaise(goal.targetAmount)) {
         goal.status = 'active';
       }
       await goal.save({ session });
 
-      control.allocatedPaise = Math.max(0, control.allocatedPaise - amountPaise);
+      control.allocatedPaise -= amountPaise;
       await control.save({ session });
 
       return { control, goal };
@@ -338,9 +419,7 @@ class SavingsService {
   }
 
   /**
-   * Delete a goal safely:
-   * Allocated funds in this goal return to general unallocated savings.
-   * Total savings balance remains completely preserved!
+   * Delete a goal safely: allocated funds in this goal return to general savings.
    */
   async deleteGoal(userId, goalId) {
     return this.runInTransaction(async (session) => {
@@ -351,16 +430,19 @@ class SavingsService {
         throw err;
       }
 
-      const goalPaise = Math.round((goal.currentAmount || 0) * 100);
+      const goalPaise = toPaise(goal.currentAmount || 0);
       const control = await this.getOrCreateControl(userId, session);
 
-      // Return allocated portion to general savings
-      control.allocatedPaise = Math.max(0, control.allocatedPaise - goalPaise);
+      if (control.allocatedPaise < goalPaise) {
+        const err = new Error('Invariant violation: control allocated balance is less than goal balance');
+        err.status = 409;
+        throw err;
+      }
+
+      control.allocatedPaise -= goalPaise;
       await control.save({ session });
 
-      // Unlink any savings transactions that referenced this goal so history is preserved
       await Savings.updateMany({ userId, goalId }, { $set: { goalId: null } }).session(session);
-
       await SavingsGoal.deleteOne({ _id: goalId, userId }).session(session);
 
       return { control, deletedGoalId: goalId };
@@ -380,10 +462,9 @@ class SavingsService {
       }
 
       const control = await this.getOrCreateControl(userId, session);
-      const amountPaise = Math.round(savings.amount * 100);
+      const amountPaise = toPaise(savings.amount);
 
       if (savings.type === 'deposit') {
-        // Reversing deposit decreases totalPaise (and allocatedPaise if linked to goal)
         if (control.totalPaise < amountPaise) {
           const err = new Error('Cannot delete deposit: would result in negative savings balance');
           err.status = 409;
@@ -393,21 +474,26 @@ class SavingsService {
         if (savings.goalId) {
           const goal = await SavingsGoal.findOne({ _id: savings.goalId, userId }).session(session);
           if (goal) {
-            const goalPaise = Math.round((goal.currentAmount || 0) * 100);
+            const goalPaise = toPaise(goal.currentAmount || 0);
             if (goalPaise < amountPaise) {
               const err = new Error('Cannot delete deposit: would result in negative goal balance');
               err.status = 409;
               throw err;
             }
-            goal.currentAmount = (goalPaise - amountPaise) / 100;
-            if (goal.targetAmount && goal.currentAmount < goal.targetAmount) {
+            if (control.allocatedPaise < amountPaise) {
+              const err = new Error('Invariant violation: allocated balance less than goal deposit amount');
+              err.status = 409;
+              throw err;
+            }
+            const newGoalPaise = goalPaise - amountPaise;
+            goal.currentAmount = fromPaise(newGoalPaise);
+            if (goal.targetAmount && newGoalPaise < toPaise(goal.targetAmount)) {
               goal.status = 'active';
             }
             await goal.save({ session });
-            control.allocatedPaise = Math.max(0, control.allocatedPaise - amountPaise);
+            control.allocatedPaise -= amountPaise;
           }
         } else {
-          // If unlinked deposit, ensure remaining total can cover allocated goals
           if (control.totalPaise - amountPaise < control.allocatedPaise) {
             const err = new Error(
               'Cannot delete deposit: remaining savings balance would be less than allocated goal commitments'
@@ -419,15 +505,15 @@ class SavingsService {
 
         control.totalPaise -= amountPaise;
       } else if (savings.type === 'withdrawal') {
-        // Reversing withdrawal adds back to totalPaise (and allocatedPaise if linked to goal)
         control.totalPaise += amountPaise;
 
         if (savings.goalId) {
           const goal = await SavingsGoal.findOne({ _id: savings.goalId, userId }).session(session);
           if (goal) {
-            const goalPaise = Math.round((goal.currentAmount || 0) * 100);
-            goal.currentAmount = (goalPaise + amountPaise) / 100;
-            if (goal.targetAmount && goal.currentAmount >= goal.targetAmount) {
+            const goalPaise = toPaise(goal.currentAmount || 0);
+            const newGoalPaise = goalPaise + amountPaise;
+            goal.currentAmount = fromPaise(newGoalPaise);
+            if (goal.targetAmount && newGoalPaise >= toPaise(goal.targetAmount)) {
               goal.status = 'completed';
             }
             await goal.save({ session });

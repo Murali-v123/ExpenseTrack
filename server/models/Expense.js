@@ -95,10 +95,17 @@ const expenseSchema = new mongoose.Schema(
 
 expenseSchema.index({ userId: 1, isDeleted: 1, date: -1 });
 expenseSchema.index({ userId: 1, isDeleted: 1, category: 1 });
-// Addendum 4: Unique index on (userId, recurringId, recurringCycleDay) prevents duplicate recurring charges
+// Partial unique index on (userId, recurringId, recurringCycleDay) prevents duplicate recurring charges
+// while allowing arbitrary ordinary expenses (where recurringId is null).
 expenseSchema.index(
   { userId: 1, recurringId: 1, recurringCycleDay: 1 },
-  { unique: true, sparse: true }
+  {
+    unique: true,
+    partialFilterExpression: {
+      recurringId: { $type: 'objectId' },
+      recurringCycleDay: { $type: 'string' },
+    },
+  }
 );
 
 module.exports = {

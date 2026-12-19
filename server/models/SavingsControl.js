@@ -9,27 +9,35 @@ const savingsControlSchema = new mongoose.Schema(
       unique: true,
       index: true,
     },
-    // Total savings accumulated in paise (1 INR = 100 paise)
+    // Total savings accumulated in integer paise (1 INR = 100 paise)
     totalPaise: {
       type: Number,
       required: true,
       default: 0,
-      min: [0, 'Total savings cannot be negative'],
       validate: {
         validator: Number.isInteger,
         message: 'totalPaise must be an integer',
       },
     },
-    // Portions of total savings currently allocated to goals in paise
+    // Portion of total savings currently allocated to goals in integer paise
     allocatedPaise: {
       type: Number,
       required: true,
       default: 0,
-      min: [0, 'Allocated savings cannot be negative'],
       validate: {
         validator: Number.isInteger,
         message: 'allocatedPaise must be an integer',
       },
+    },
+    // Flagged true only if legacy or external corruption created an invariant violation
+    // (never silently clamped to zero)
+    inconsistent: {
+      type: Boolean,
+      default: false,
+    },
+    inconsistentReason: {
+      type: String,
+      default: '',
     },
   },
   {
@@ -39,15 +47,24 @@ const savingsControlSchema = new mongoose.Schema(
   }
 );
 
-// Virtual for unallocated general savings in paise
 savingsControlSchema.virtual('generalPaise').get(function () {
   return this.totalPaise - this.allocatedPaise;
 });
 
-// Pre-save validation for invariants
 savingsControlSchema.pre('save', function (next) {
-  if (this.totalPaise < this.allocatedPaise) {
-    return next(new Error('Invariant violation: totalPaise cannot be less than allocatedPaise'));
+  const violated =
+    this.totalPaise < 0 ||
+    this.allocatedPaise < 0 ||
+    this.totalPaise < this.allocatedPaise;
+
+  // Normal state must strictly satisfy all invariants; only pre-flagged inconsistent
+  // diagnostic documents may preserve corrupted values for auditability.
+  if (violated && !this.inconsistent) {
+    return next(
+      new Error(
+        `Invariant violation on SavingsControl (totalPaise=${this.totalPaise}, allocatedPaise=${this.allocatedPaise})`
+      )
+    );
   }
   next();
 });

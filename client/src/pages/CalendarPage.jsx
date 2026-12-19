@@ -108,10 +108,10 @@ const CalendarPage = () => {
         </div>
 
         <div className="flex items-center gap-2.5">
-          <div className="flex items-center gap-1 bg-[var(--color-surface)] border border-[#2a2a2a] rounded-lg p-1 shadow-sm">
+          <div className="flex items-center gap-1 bg-[var(--color-surface)] border border-[var(--color-surface-hover)] rounded-lg p-1 shadow-sm">
             <button
               onClick={handlePrevMonth}
-              className="p-1 rounded text-[var(--color-text-muted)] hover:text-white hover:bg-[#262626] transition-colors"
+              className="p-1 rounded text-[var(--color-text-muted)] hover:text-white hover:bg-[var(--color-border-subtle)] transition-colors"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -120,7 +120,7 @@ const CalendarPage = () => {
             </span>
             <button
               onClick={handleNextMonth}
-              className="p-1 rounded text-[var(--color-text-muted)] hover:text-white hover:bg-[#262626] transition-colors"
+              className="p-1 rounded text-[var(--color-text-muted)] hover:text-white hover:bg-[var(--color-border-subtle)] transition-colors"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -138,7 +138,7 @@ const CalendarPage = () => {
 
       {/* Monthly Daily Spending Telemetry */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-4 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm">
+        <div className="p-4 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] shadow-sm">
           <span className="text-[11px] text-[var(--color-text-muted)] font-medium uppercase tracking-wider">Month Outflow</span>
           <p className="text-base sm:text-lg font-bold text-[var(--color-expense)] mt-1">
             {formatMoney(summary.totalMonthExpenses, currency)}
@@ -146,15 +146,15 @@ const CalendarPage = () => {
           <span className="text-[10px] text-[var(--color-text-muted)]">{summary.daysWithExpenses} active spending days</span>
         </div>
 
-        <div className="p-4 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm">
+        <div className="p-4 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] shadow-sm">
           <span className="text-[11px] text-[var(--color-text-muted)] font-medium uppercase tracking-wider">Month Inflow</span>
-          <p className="text-base sm:text-lg font-bold text-[#22c55e] mt-1">
+          <p className="text-base sm:text-lg font-bold text-[var(--color-success)] mt-1">
             {formatMoney(summary.totalMonthIncome, currency)}
           </p>
           <span className="text-[10px] text-[var(--color-text-muted)]">Recorded receipts</span>
         </div>
 
-        <div className="p-4 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm">
+        <div className="p-4 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] shadow-sm">
           <span className="text-[11px] text-[var(--color-text-muted)] font-medium uppercase tracking-wider">Avg Daily Outlay</span>
           <p className="text-base sm:text-lg font-bold text-white mt-1">
             {formatMoney(summary.avgDailyExpense, currency)}
@@ -162,7 +162,7 @@ const CalendarPage = () => {
           <span className="text-[10px] text-[var(--color-text-muted)]">Per active spending day</span>
         </div>
 
-        <div className="p-4 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm">
+        <div className="p-4 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] shadow-sm">
           <span className="text-[11px] text-[var(--color-text-muted)] font-medium uppercase tracking-wider">Selected Date Outflow</span>
           <p className="text-base sm:text-lg font-bold text-white mt-1">
             {formatMoney(selectedDay?.totalExpenses || 0, currency)}
@@ -174,9 +174,9 @@ const CalendarPage = () => {
       {/* Calendar Grid & Day Details Split */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Monthly Calendar Grid */}
-        <div className="lg:col-span-2 p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm">
+        <div className="lg:col-span-2 p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] shadow-sm">
           {/* Weekday Labels */}
-          <div className="grid grid-cols-7 gap-1 sm:gap-2 text-center text-[11px] font-semibold text-[var(--color-text-muted)] pb-2.5 border-b border-[#262626] mb-2.5">
+          <div className="grid grid-cols-7 gap-1 sm:gap-2 text-center text-[11px] font-semibold text-[var(--color-text-muted)] pb-2.5 border-b border-[var(--color-border-subtle)] mb-2.5">
             {WEEKDAYS.map((day) => (
               <span key={day} className="truncate">
                 {day}
@@ -205,10 +205,10 @@ const CalendarPage = () => {
                     onClick={() => setSelectedDay(day)}
                     className={`h-14 sm:h-18 rounded-lg p-1.5 text-left flex flex-col justify-between transition-colors relative cursor-pointer ${
                       isSelected
-                        ? 'bg-[#1c1c1c] border-2 border-[var(--color-primary)]'
+                        ? 'bg-[var(--color-surface-card)] border-2 border-[var(--color-primary)]'
                         : hasExpense
-                        ? 'bg-[var(--color-bg)] border border-[#2e2e2e] hover:border-[#3d3d3d]'
-                        : 'bg-[var(--color-bg)] border border-[var(--color-surface-2)] hover:border-[#333333]'
+                        ? 'bg-[var(--color-bg)] border border-[var(--color-border-muted)] hover:border-[var(--color-border)]'
+                        : 'bg-[var(--color-bg)] border border-[var(--color-surface-2)] hover:border-[var(--color-border-card)]'
                     }`}
                   >
                     <div className="flex items-center justify-between w-full">
@@ -231,7 +231,7 @@ const CalendarPage = () => {
                         </p>
                       )}
                       {hasIncome && !hasExpense && (
-                        <p className="text-[10px] sm:text-[11px] font-bold text-[#22c55e] truncate">
+                        <p className="text-[10px] sm:text-[11px] font-bold text-[var(--color-success)] truncate">
                           +{formatMoney(day.totalIncome, currency)}
                         </p>
                       )}
@@ -244,9 +244,9 @@ const CalendarPage = () => {
         </div>
 
         {/* Selected Date Details Sidebar */}
-        <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm flex flex-col justify-between space-y-4">
+        <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] shadow-sm flex flex-col justify-between space-y-4">
           <div>
-            <div className="flex items-center justify-between pb-3 border-b border-[#262626]">
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--color-border-subtle)]">
               <div>
                 <h3 className="text-sm font-bold text-white tracking-tight">
                   {selectedDay ? formatDate(selectedDay.date) : 'Day Details'}
@@ -258,7 +258,7 @@ const CalendarPage = () => {
 
               <button
                 onClick={() => setIsQuickAddOpen(true)}
-                className="p-1 rounded bg-[var(--color-bg)] text-[var(--color-primary)] hover:text-white hover:bg-[var(--color-surface-2)] border border-[#2e2e2e] transition-colors cursor-pointer"
+                className="p-1 rounded bg-[var(--color-bg)] text-[var(--color-primary)] hover:text-white hover:bg-[var(--color-surface-2)] border border-[var(--color-border-muted)] transition-colors cursor-pointer"
                 title="Add for this day"
               >
                 <Plus className="w-4 h-4" />
@@ -267,15 +267,15 @@ const CalendarPage = () => {
 
             {/* Daily Net Summary */}
             <div className="grid grid-cols-2 gap-2 my-3.5">
-              <div className="p-2.5 rounded-lg bg-[var(--color-bg)] border border-[#262626]">
+              <div className="p-2.5 rounded-lg bg-[var(--color-bg)] border border-[var(--color-border-subtle)]">
                 <span className="text-[10px] font-semibold text-[var(--color-text-muted)] uppercase">Expense</span>
                 <p className="text-xs sm:text-sm font-bold text-[var(--color-expense)] mt-0.5">
                   {formatMoney(selectedDay?.totalExpenses || 0, currency)}
                 </p>
               </div>
-              <div className="p-2.5 rounded-lg bg-[var(--color-bg)] border border-[#262626]">
+              <div className="p-2.5 rounded-lg bg-[var(--color-bg)] border border-[var(--color-border-subtle)]">
                 <span className="text-[10px] font-semibold text-[var(--color-text-muted)] uppercase">Income</span>
-                <p className="text-xs sm:text-sm font-bold text-[#22c55e] mt-0.5">
+                <p className="text-xs sm:text-sm font-bold text-[var(--color-success)] mt-0.5">
                   {formatMoney(selectedDay?.totalIncome || 0, currency)}
                 </p>
               </div>
@@ -295,16 +295,16 @@ const CalendarPage = () => {
                   return (
                     <div
                       key={item._id}
-                      className="p-2.5 rounded-lg bg-[var(--color-bg)] border border-[#262626] flex items-center justify-between"
+                      className="p-2.5 rounded-lg bg-[var(--color-bg)] border border-[var(--color-border-subtle)] flex items-center justify-between"
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <div
                           className={`w-6 h-6 rounded flex items-center justify-center shrink-0 ${
                             isInc
-                              ? 'bg-[#142318] text-[#22c55e]'
+                              ? 'bg-[var(--color-success-bg)] text-[var(--color-success)]'
                               : isExp
-                              ? 'bg-[#291414] text-[var(--color-expense)]'
-                              : 'bg-[#141d2e] text-[var(--color-savings)]'
+                              ? 'bg-[var(--color-danger-bg)] text-[var(--color-expense)]'
+                              : 'bg-[var(--color-savings-bg)] text-[var(--color-savings)]'
                           }`}
                         >
                           {isInc ? (
@@ -323,7 +323,7 @@ const CalendarPage = () => {
 
                       <span
                         className={`text-xs font-bold shrink-0 ${
-                          isInc ? 'text-[#22c55e]' : isExp ? 'text-[var(--color-expense)]' : 'text-[var(--color-savings)]'
+                          isInc ? 'text-[var(--color-success)]' : isExp ? 'text-[var(--color-expense)]' : 'text-[var(--color-savings)]'
                         }`}
                       >
                         {isInc ? '+' : isExp ? '-' : ''} {formatMoney(item.amount, currency)}

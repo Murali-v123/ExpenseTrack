@@ -76,13 +76,13 @@ const QuickAddModal = ({ isOpen, onClose, onSuccess }) => {
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Toggle Type: Expense or Income */}
-        <div className="grid grid-cols-2 p-1 rounded-lg bg-[var(--color-bg)] border border-[#2a2a2a]">
+        <div className="grid grid-cols-2 p-1 rounded-lg bg-[var(--color-bg)] border border-[var(--color-surface-hover)]">
           <button
             type="button"
             onClick={() => handleTypeChange('expense')}
             className={`py-2 rounded-md font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors ${
               type === 'expense'
-                ? 'bg-[#2a1717] text-[var(--color-expense)] border border-[var(--color-expense)]/30 shadow-sm'
+                ? 'bg-[var(--color-danger-bg)] text-[var(--color-expense)] border border-[var(--color-expense)]/30 shadow-sm'
                 : 'text-[var(--color-text-muted)] hover:text-white'
             }`}
           >
@@ -94,7 +94,7 @@ const QuickAddModal = ({ isOpen, onClose, onSuccess }) => {
             onClick={() => handleTypeChange('income')}
             className={`py-2 rounded-md font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors ${
               type === 'income'
-                ? 'bg-[#142318] text-[#22c55e] border border-[#22c55e]/30 shadow-sm'
+                ? 'bg-[var(--color-success-bg)] text-[var(--color-success)] border border-[var(--color-success)]/30 shadow-sm'
                 : 'text-[var(--color-text-muted)] hover:text-white'
             }`}
           >

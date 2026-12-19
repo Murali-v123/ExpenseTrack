@@ -1,10 +1,14 @@
+const crypto = require('crypto');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
-const morgan = require('morgan');
 const cookieParser = require('cookie-parser');
+const mongoose = require('mongoose');
+const logger = require('./utils/logger');
+const { getIndexDiagnostics, verifyCriticalIndexes } = require('./config/db');
 const errorHandler = require('./middleware/errorHandler');
 const csrfProtection = require('./middleware/csrf');
+const { sanitizeInputs } = require('./middleware/sanitize');
 const { generalLimiter } = require('./middleware/rateLimiter');
 
 // Create and configure Express Application
@@ -36,10 +40,23 @@ app.use(
   })
 );
 
-// Logging (development only, skipped in test)
-if (process.env.NODE_ENV === 'development') {
-  app.use(morgan('dev'));
-}
+// Structured Request ID & Access Logging (Phase 5.3)
+app.use((req, res, next) => {
+  req.id = req.headers['x-request-id'] || crypto.randomUUID();
+  res.setHeader('X-Request-Id', req.id);
+  const start = process.hrtime.bigint();
+  res.on('finish', () => {
+    const durationMs = Number(process.hrtime.bigint() - start) / 1e6;
+    logger.info({
+      requestId: req.id,
+      method: req.method,
+      route: req.originalUrl,
+      status: res.statusCode,
+      durationMs: Math.round(durationMs * 100) / 100,
+    });
+  });
+  next();
+});
 
 // Cookie parser
 app.use(cookieParser());
@@ -50,6 +67,9 @@ app.use('/api/export/restore', express.urlencoded({ extended: true, limit: '10mb
 
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
+
+// Global NoSQL operator & prototype pollution rejection
+app.use(sanitizeInputs);
 
 // Strict CORS allowlist
 const getAllowedOrigins = () => {
@@ -82,7 +102,7 @@ app.use(
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-CSRF-Token'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-CSRF-Token', 'X-XSRF-TOKEN'],
     optionsSuccessStatus: 204,
   })
 );
@@ -93,14 +113,11 @@ app.use('/api', generalLimiter);
 // CSRF Protection on all state-changing requests
 app.use('/api', csrfProtection);
 
-// Truthful Health check endpoint
-app.get('/api/health', (req, res) => {
-  const mongoose = require('mongoose');
+// Meaningful Health Check Endpoint (Phase 5.1)
+// Performs lightweight real DB ping + reports critical index diagnostics
+app.get('/api/health', async (req, res) => {
   const dbState = mongoose.connection.readyState;
-  // 1 = connected, 2 = connecting, 0 = disconnected, 3 = disconnecting
-  const isDbReady = dbState === 1;
-
-  if (!isDbReady) {
+  if (dbState !== 1 || !mongoose.connection.db) {
     return res.status(503).json({
       status: 'degraded',
       database: 'disconnected',
@@ -110,13 +127,46 @@ app.get('/api/health', (req, res) => {
     });
   }
 
+  try {
+    await mongoose.connection.db.admin().ping();
+  } catch {
+    return res.status(503).json({
+      status: 'degraded',
+      database: 'unreachable',
+      message: 'Database ping failed',
+      timestamp: new Date().toISOString(),
+      environment: process.env.NODE_ENV || 'development',
+    });
+  }
+
+  let idxDiag = getIndexDiagnostics();
+  if (!idxDiag.checked) {
+    idxDiag = await verifyCriticalIndexes();
+  }
+
   res.status(200).json({
-    status: 'ok',
+    status: idxDiag.healthy ? 'ok' : 'degraded',
     database: 'connected',
-    message: 'ExpenseTrack API is running smoothly',
+    indexes: idxDiag.details,
+    degradedFeatures: idxDiag.degradedFeatures,
+    message: idxDiag.healthy
+      ? 'ExpenseTrack API is healthy'
+      : 'API is operational with degraded index diagnostics',
     timestamp: new Date().toISOString(),
     environment: process.env.NODE_ENV || 'development',
   });
+});
+
+// Database outage guard for all operational API routes (Phase 5.5)
+app.use('/api', (req, res, next) => {
+  if (mongoose.connection.readyState !== 1) {
+    return res.status(503).json({
+      success: false,
+      message: 'Database temporarily unavailable. Please try again shortly.',
+      requestId: req.id,
+    });
+  }
+  next();
 });
 
 // Mount Routes

@@ -41,7 +41,7 @@ class ErrorBoundary extends React.Component {
               </button>
               <a
                 href="/"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--color-surface-2)] hover:bg-[#2a2a2a] text-[var(--color-text)] font-semibold text-xs transition-colors border border-[var(--color-border)]"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--color-surface-2)] hover:bg-[var(--color-surface-hover)] text-[var(--color-text)] font-semibold text-xs transition-colors border border-[var(--color-border)]"
               >
                 Go to Dashboard
               </a>

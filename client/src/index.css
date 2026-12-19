@@ -1,44 +1,55 @@
 @import "tailwindcss";
 
 @theme {
+  /* Core Backgrounds & Surfaces */
   --color-bg: #141414;
   --color-surface: #1a1a1a;
+  --color-surface-card: #1c1c1c;
   --color-surface-2: #222222;
+  --color-surface-hover: #2a2a2a;
+  --color-surface-nav: #111111;
+  --color-surface-footer: #0d0d0d;
+  --color-surface-subtle: #171717;
+  --color-surface-elevated: #1c1c1c;
+
+  /* Borders */
   --color-border: #2f2f2f;
+  --color-border-subtle: #262626;
+  --color-border-muted: #2e2e2e;
+  --color-border-card: #333333;
   --color-border-strong: #7a7a7a;
+
+  /* Typography */
   --color-text: #f5f5f5;
   --color-text-muted: #9ca3af;
+  --color-text-subtle: #6b7280;
+  --color-text-dim: #525252;
+
+  /* Brand & Focus */
   --color-primary: #10b981;
   --color-primary-hover: #34d399;
   --color-primary-text: #0b1f17;
+  --color-focus: #10b981;
+
+  /* Financial & Semantic Status */
+  --color-success: #22c55e;
+  --color-success-bg: #142318;
+  --color-success-surface: #141b16;
   --color-income: #4ade80;
   --color-expense: #ef4444;
+  --color-expense-hover: #dc2626;
   --color-expense-muted: #f87171;
+  --color-danger-bg: #291414;
+  --color-danger-surface: #241414;
+  --color-danger-border: #381a1a;
   --color-savings: #3b82f6;
   --color-savings-muted: #60a5fa;
+  --color-savings-bg: #141d2e;
   --color-warning: #f59e0b;
+  --color-warning-bg: #261f14;
 }
 
 @layer base {
-  :root {
-    --color-bg: #141414;
-    --color-surface: #1a1a1a;
-    --color-surface-2: #222222;
-    --color-border: #2f2f2f;
-    --color-border-strong: #7a7a7a;
-    --color-text: #f5f5f5;
-    --color-text-muted: #9ca3af;
-    --color-primary: #10b981;
-    --color-primary-hover: #34d399;
-    --color-primary-text: #0b1f17;
-    --color-income: #4ade80;
-    --color-expense: #ef4444;
-    --color-expense-muted: #f87171;
-    --color-savings: #3b82f6;
-    --color-savings-muted: #60a5fa;
-    --color-warning: #f59e0b;
-  }
-
   body {
     background-color: var(--color-bg);
     color: var(--color-text);
@@ -57,9 +68,9 @@
   input:not([type="checkbox"]):not([type="radio"]):focus,
   select:focus,
   textarea:focus {
-    border-color: var(--color-primary) !important;
+    border-color: var(--color-focus) !important;
     outline: none !important;
-    box-shadow: 0 0 0 1px var(--color-primary) !important;
+    box-shadow: 0 0 0 1px var(--color-focus) !important;
   }
 }
 
@@ -74,7 +85,7 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #2a2a2a;
+  background: var(--color-surface-hover);
   border-radius: 9999px;
 }
 

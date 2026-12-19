@@ -28,14 +28,14 @@ import StatCard from '../components/common/StatCard';
 
 const PIE_COLORS = [
   'var(--color-primary)', // emerald brand
-  '#22c55e', // green
+  'var(--color-success)', // green
   'var(--color-savings)', // blue
   'var(--color-warning)', // amber
   '#8b5cf6', // purple
   '#06b6d4', // cyan
   '#ec4899', // pink
   '#14b8a6', // teal
-  '#64748b', // slate
+  'var(--color-text-subtle)', // slate
 ];
 
 const AnalyticsPage = () => {
@@ -148,7 +148,7 @@ const AnalyticsPage = () => {
       </div>
 
       {/* 12-Month Inflow vs Outflow Trend (Bar Chart) */}
-      <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm">
+      <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
           <div>
             <h3 className="text-sm font-bold text-white tracking-tight">
@@ -158,7 +158,7 @@ const AnalyticsPage = () => {
           </div>
           <div className="flex items-center gap-3.5 text-xs">
             <div className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#22c55e]" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[var(--color-success)]" />
               <span className="text-[var(--color-text-muted)]">Income</span>
             </div>
             <div className="flex items-center gap-1.5">
@@ -175,9 +175,9 @@ const AnalyticsPage = () => {
         <div className="h-64 sm:h-72 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={monthlyTrends} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-              <XAxis dataKey="label" stroke="#525252" fontSize={10} tickLine={false} />
+              <XAxis dataKey="label" stroke="var(--color-text-dim)" fontSize={10} tickLine={false} />
               <YAxis
-                stroke="#525252"
+                stroke="var(--color-text-dim)"
                 fontSize={10}
                 tickLine={false}
                 tickFormatter={(val) => (val >= 1000 ? `${val / 1000}k` : val)}
@@ -186,9 +186,9 @@ const AnalyticsPage = () => {
                 content={({ active, payload }) => {
                   if (active && payload && payload.length) {
                     return (
-                      <div className="bg-[var(--color-bg)] border border-[#2e2e2e] p-2.5 rounded-lg shadow-lg text-xs space-y-1">
+                      <div className="bg-[var(--color-bg)] border border-[var(--color-border-muted)] p-2.5 rounded-lg shadow-lg text-xs space-y-1">
                         <p className="font-semibold text-white">{payload[0]?.payload?.label}</p>
-                        <p className="text-[#22c55e]">
+                        <p className="text-[var(--color-success)]">
                           Income: {formatMoney(payload.find((p) => p.dataKey === 'income')?.value, currency)}
                         </p>
                         <p className="text-[var(--color-expense)]">
@@ -203,7 +203,7 @@ const AnalyticsPage = () => {
                   return null;
                 }}
               />
-              <Bar dataKey="income" fill="#22c55e" radius={[2, 2, 0, 0]} />
+              <Bar dataKey="income" fill="var(--color-success)" radius={[2, 2, 0, 0]} />
               <Bar dataKey="expense" fill="var(--color-expense)" radius={[2, 2, 0, 0]} />
               <Bar dataKey="savings" fill="var(--color-savings)" radius={[2, 2, 0, 0]} />
             </BarChart>
@@ -214,7 +214,7 @@ const AnalyticsPage = () => {
       {/* Category Breakdown & Payment Methods Split */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Category Expense Distribution */}
-        <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm flex flex-col">
+        <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] shadow-sm flex flex-col">
           <div className="mb-4">
             <h3 className="text-sm font-bold text-white tracking-tight">Category Distribution</h3>
             <p className="text-xs text-[var(--color-text-muted)]">Where your money went this month</p>
@@ -222,7 +222,7 @@ const AnalyticsPage = () => {
 
           {categoryBreakdown.length === 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center p-6 text-[var(--color-text-muted)] text-xs">
-              <PieIcon className="w-8 h-8 text-[#525252] mb-2" />
+              <PieIcon className="w-8 h-8 text-[var(--color-text-dim)] mb-2" />
               No category data available for this month
             </div>
           ) : (
@@ -251,10 +251,10 @@ const AnalyticsPage = () => {
                       formatter={(val) => formatCurrency(val, currency)}
                       contentStyle={{
                         backgroundColor: 'var(--color-bg)',
-                        border: '1px solid #2e2e2e',
+                        border: '1px solid var(--color-border-muted)',
                         borderRadius: '0.5rem',
                         fontSize: '12px',
-                        color: '#fff',
+                        color: 'var(--color-text)',
                       }}
                     />
                   </PieChart>
@@ -282,7 +282,7 @@ const AnalyticsPage = () => {
         </div>
 
         {/* Payment Methods Breakdown */}
-        <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm flex flex-col">
+        <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] shadow-sm flex flex-col">
           <div className="mb-4">
             <h3 className="text-sm font-bold text-white tracking-tight">Payment Instruments</h3>
             <p className="text-xs text-[var(--color-text-muted)]">Share of UPI, Cards and Cash</p>
@@ -290,7 +290,7 @@ const AnalyticsPage = () => {
 
           {paymentBreakdown.length === 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center p-6 text-[var(--color-text-muted)] text-xs">
-              <CreditCard className="w-8 h-8 text-[#525252] mb-2" />
+              <CreditCard className="w-8 h-8 text-[var(--color-text-dim)] mb-2" />
               No payment transactions recorded for this month
             </div>
           ) : (
@@ -303,7 +303,7 @@ const AnalyticsPage = () => {
                       {formatMoney(pm.amount, currency)} ({pm.percentage}%)
                     </span>
                   </div>
-                  <div className="w-full h-1.5 rounded-full bg-[#262626] overflow-hidden">
+                  <div className="w-full h-1.5 rounded-full bg-[var(--color-border-subtle)] overflow-hidden">
                     <div
                       className="h-full rounded-full bg-[var(--color-primary)]"
                       style={{ width: `${Math.min(100, pm.percentage)}%` }}
@@ -318,7 +318,7 @@ const AnalyticsPage = () => {
 
       {/* SAVINGS GOAL CHARTS (ONLY IF USER HAS GOALS) */}
       {hasGoals && (
-        <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm">
+        <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="text-sm font-bold text-white tracking-tight">Savings Goal Attainment</h3>
@@ -328,13 +328,13 @@ const AnalyticsPage = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             {goals.map((g) => (
-              <div key={g._id} className="p-3.5 rounded-lg bg-[var(--color-bg)] border border-[#262626] space-y-2">
+              <div key={g._id} className="p-3.5 rounded-lg bg-[var(--color-bg)] border border-[var(--color-border-subtle)] space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-white truncate max-w-[150px]">{g.name}</span>
                   <span className="text-xs font-semibold text-[var(--color-savings)]">{g.progress}%</span>
                 </div>
 
-                <div className="w-full h-1.5 rounded-full bg-[#262626] overflow-hidden">
+                <div className="w-full h-1.5 rounded-full bg-[var(--color-border-subtle)] overflow-hidden">
                   <div
                     className="h-full rounded-full bg-[var(--color-savings)]"
                     style={{ width: `${Math.min(100, g.progress)}%` }}

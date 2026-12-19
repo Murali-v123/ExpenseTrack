@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import SettingsRemindersCard from '../components/settings/SettingsRemindersCard';
 import {
   User,
   Mail,
@@ -191,9 +192,9 @@ const SettingsPage = () => {
       </div>
 
       {/* Profile & Currency Settings Card */}
-      <div className="p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm">
-        <div className="flex items-center gap-3 pb-4 border-b border-[#262626] mb-4">
-          <div className="w-8 h-8 rounded-lg bg-[var(--color-bg)] border border-[#2e2e2e] flex items-center justify-center text-[var(--color-primary)]">
+      <div className="p-5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] shadow-sm">
+        <div className="flex items-center gap-3 pb-4 border-b border-[var(--color-border-subtle)] mb-4">
+          <div className="w-8 h-8 rounded-lg bg-[var(--color-bg)] border border-[var(--color-border-muted)] flex items-center justify-center text-[var(--color-primary)]">
             <User className="w-4 h-4" />
           </div>
           <div>
@@ -205,12 +206,13 @@ const SettingsPage = () => {
         <form onSubmit={handleUpdateProfile} className="space-y-3.5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
+              <label htmlFor="settings-profile-name" className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
                 Full Name
               </label>
               <div className="relative">
-                <User className="w-4 h-4 text-[#6b7280] absolute left-3 top-1/2 -translate-y-1/2" />
+                <User className="w-4 h-4 text-[var(--color-text-subtle)] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
+                  id="settings-profile-name"
                   type="text"
                   value={profileName}
                   onChange={(e) => setProfileName(e.target.value)}
@@ -221,12 +223,13 @@ const SettingsPage = () => {
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
+              <label htmlFor="settings-profile-email" className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
                 Email Address
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-[#6b7280] absolute left-3 top-1/2 -translate-y-1/2" />
+                <Mail className="w-4 h-4 text-[var(--color-text-subtle)] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
+                  id="settings-profile-email"
                   type="email"
                   value={profileEmail}
                   onChange={(e) => setProfileEmail(e.target.value)}
@@ -238,12 +241,13 @@ const SettingsPage = () => {
           </div>
 
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
+            <label htmlFor="settings-primary-currency" className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
               Primary Currency & Number Formatting
             </label>
             <div className="relative">
-              <DollarSign className="w-4 h-4 text-[#6b7280] absolute left-3 top-1/2 -translate-y-1/2" />
+              <DollarSign className="w-4 h-4 text-[var(--color-text-subtle)] absolute left-3 top-1/2 -translate-y-1/2" />
               <select
+                id="settings-primary-currency"
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value)}
                 className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)] cursor-pointer"
@@ -270,9 +274,9 @@ const SettingsPage = () => {
       </div>
 
       {/* Starting Balance (Baseline) Card */}
-      <div className="p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm">
-        <div className="flex items-center gap-3 pb-4 border-b border-[#262626] mb-4">
-          <div className="w-8 h-8 rounded-lg bg-[var(--color-bg)] border border-[#2e2e2e] flex items-center justify-center text-[var(--color-primary)]">
+      <div className="p-5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] shadow-sm">
+        <div className="flex items-center gap-3 pb-4 border-b border-[var(--color-border-subtle)] mb-4">
+          <div className="w-8 h-8 rounded-lg bg-[var(--color-bg)] border border-[var(--color-border-muted)] flex items-center justify-center text-[var(--color-primary)]">
             <Wallet className="w-4 h-4" />
           </div>
           <div>
@@ -283,10 +287,11 @@ const SettingsPage = () => {
 
         <form onSubmit={handleUpdateOpeningBalance} className="space-y-3.5">
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
+            <label htmlFor="settings-opening-balance" className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
               Starting Baseline Amount ({currency})
             </label>
             <input
+              id="settings-opening-balance"
               type="number"
               step="any"
               min="0"
@@ -314,97 +319,16 @@ const SettingsPage = () => {
       </div>
 
       {/* Reminders & Notifications */}
-      <div className="p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm">
-        <div className="flex items-center gap-3 pb-4 border-b border-[#262626] mb-4">
-          <div className="w-8 h-8 rounded-lg bg-[var(--color-bg)] border border-[#2e2e2e] flex items-center justify-center text-[var(--color-warning)]">
-            <Bell className="w-4 h-4" />
-          </div>
-          <div>
-            <h3 className="text-sm font-bold text-white tracking-tight">Routine Reminders</h3>
-            <p className="text-xs text-[var(--color-text-muted)]">Client-side browser notifications for routine financial habits</p>
-          </div>
-        </div>
-
-        <div className="space-y-3">
-          <div className="flex items-center justify-between p-3 rounded-lg bg-[var(--color-bg)] border border-[#262626]">
-            <div>
-              <p className="text-xs sm:text-sm font-semibold text-white">Daily Expense Logging Reminder</p>
-              <p className="text-[11px] text-[var(--color-text-muted)]">Prompt every evening to log out-of-pocket spending</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => handleReminderToggle('dailyExpense')}
-              className={`w-10 h-5 flex items-center rounded-full p-0.5 transition-colors ${
-                reminders.dailyExpense ? 'bg-[var(--color-primary)]' : 'bg-[#2a2a2a]'
-              }`}
-            >
-              <div
-                className={`bg-white w-4 h-4 rounded-full shadow transform transition-transform ${
-                  reminders.dailyExpense ? 'translate-x-5' : 'translate-x-0'
-                }`}
-              />
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between p-3 rounded-lg bg-[var(--color-bg)] border border-[#262626]">
-            <div>
-              <p className="text-xs sm:text-sm font-semibold text-white">Weekly Financial Review</p>
-              <p className="text-[11px] text-[var(--color-text-muted)]">Sunday alert to inspect week-to-date spending</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => handleReminderToggle('weeklyReview')}
-              className={`w-10 h-5 flex items-center rounded-full p-0.5 transition-colors ${
-                reminders.weeklyReview ? 'bg-[var(--color-primary)]' : 'bg-[#2a2a2a]'
-              }`}
-            >
-              <div
-                className={`bg-white w-4 h-4 rounded-full shadow transform transition-transform ${
-                  reminders.weeklyReview ? 'translate-x-5' : 'translate-x-0'
-                }`}
-              />
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between p-3 rounded-lg bg-[var(--color-bg)] border border-[#262626]">
-            <div>
-              <p className="text-xs sm:text-sm font-semibold text-white">Upcoming Recurring Payment Alert</p>
-              <p className="text-[11px] text-[var(--color-text-muted)]">Check for scheduled bills or subscriptions due in next 3 days</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => handleReminderToggle('recurringPayments')}
-              className={`w-10 h-5 flex items-center rounded-full p-0.5 transition-colors ${
-                reminders.recurringPayments ? 'bg-[var(--color-primary)]' : 'bg-[#2a2a2a]'
-              }`}
-            >
-              <div
-                className={`bg-white w-4 h-4 rounded-full shadow transform transition-transform ${
-                  reminders.recurringPayments ? 'translate-x-5' : 'translate-x-0'
-                }`}
-              />
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between p-3 rounded-lg bg-[var(--color-bg)] border border-[#262626]">
-            <div>
-              <p className="text-xs sm:text-sm font-semibold text-white">Preferred Reminder Time</p>
-              <p className="text-[11px] text-[var(--color-text-muted)]">Target time for daily prompts</p>
-            </div>
-            <input
-              type="time"
-              value={reminders.reminderTime || '20:00'}
-              onChange={(e) => handleReminderTimeChange(e.target.value)}
-              className="bg-[var(--color-surface)] border border-[#2e2e2e] rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none focus:border-[var(--color-primary)] cursor-pointer"
-            />
-          </div>
-        </div>
-      </div>
+      <SettingsRemindersCard
+        reminders={reminders}
+        onToggle={handleReminderToggle}
+        onTimeChange={handleReminderTimeChange}
+      />
 
       {/* Password & Security Card */}
-      <div className="p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm">
-        <div className="flex items-center gap-3 pb-4 border-b border-[#262626] mb-4">
-          <div className="w-8 h-8 rounded-lg bg-[var(--color-bg)] border border-[#2e2e2e] flex items-center justify-center text-[var(--color-savings)]">
+      <div className="p-5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] shadow-sm">
+        <div className="flex items-center gap-3 pb-4 border-b border-[var(--color-border-subtle)] mb-4">
+          <div className="w-8 h-8 rounded-lg bg-[var(--color-bg)] border border-[var(--color-border-muted)] flex items-center justify-center text-[var(--color-savings)]">
             <Shield className="w-4 h-4" />
           </div>
           <div>
@@ -417,53 +341,56 @@ const SettingsPage = () => {
 
         <form onSubmit={handleChangePassword} className="space-y-3.5">
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
+            <label htmlFor="settings-current-password" className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
               Current Password
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-[#6b7280] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Lock className="w-4 h-4 text-[var(--color-text-subtle)] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
+                id="settings-current-password"
                 type="password"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 placeholder="••••••••"
                 required
-                className="w-full bg-[var(--color-bg)] border border-[#2e2e2e] rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)]"
+                className="w-full bg-[var(--color-bg)] border border-[var(--color-border-muted)] rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)]"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
+              <label htmlFor="settings-new-password" className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
                 New Password
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-[#6b7280] absolute left-3 top-1/2 -translate-y-1/2" />
+                <Lock className="w-4 h-4 text-[var(--color-text-subtle)] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
+                  id="settings-new-password"
                   type="password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="Min 6 characters"
                   required
-                  className="w-full bg-[var(--color-bg)] border border-[#2e2e2e] rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)]"
+                  className="w-full bg-[var(--color-bg)] border border-[var(--color-border-muted)] rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
+              <label htmlFor="settings-confirm-password" className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
                 Confirm New Password
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-[#6b7280] absolute left-3 top-1/2 -translate-y-1/2" />
+                <Lock className="w-4 h-4 text-[var(--color-text-subtle)] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
+                  id="settings-confirm-password"
                   type="password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Repeat new password"
                   required
-                  className="w-full bg-[var(--color-bg)] border border-[#2e2e2e] rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)]"
+                  className="w-full bg-[var(--color-bg)] border border-[var(--color-border-muted)] rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-[var(--color-primary)]"
                 />
               </div>
             </div>
@@ -473,7 +400,7 @@ const SettingsPage = () => {
             <button
               type="submit"
               disabled={isChangingPassword}
-              className="px-4 py-2 rounded-lg bg-[var(--color-surface-2)] hover:bg-[#2e2e2e] text-white font-semibold text-xs tracking-wide transition-colors disabled:opacity-50 border border-[#333333]"
+              className="px-4 py-2 rounded-lg bg-[var(--color-surface-2)] hover:bg-[var(--color-border-muted)] text-white font-semibold text-xs tracking-wide transition-colors disabled:opacity-50 border border-[var(--color-border-card)]"
             >
               {isChangingPassword ? 'Updating...' : 'Change Password'}
             </button>
@@ -485,10 +412,10 @@ const SettingsPage = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Link
           to="/export"
-          className="p-4 rounded-xl bg-[var(--color-surface)] border border-[#262626] hover:border-[#383838] transition-colors flex items-center justify-between group"
+          className="p-4 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] hover:border-[var(--color-border)] transition-colors flex items-center justify-between group"
         >
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-[var(--color-bg)] border border-[#2e2e2e] flex items-center justify-center text-[var(--color-primary)]">`n              <Download className="w-4 h-4" />
+            <div className="w-8 h-8 rounded-lg bg-[var(--color-bg)] border border-[var(--color-border-muted)] flex items-center justify-center text-[var(--color-primary)]">`n              <Download className="w-4 h-4" />
             </div>
             <div>
               <p className="text-xs sm:text-sm font-bold text-white group-hover:text-[var(--color-primary)] transition-colors">`n                Export & Full Backup
@@ -501,10 +428,10 @@ const SettingsPage = () => {
 
         <Link
           to="/categories"
-          className="p-4 rounded-xl bg-[var(--color-surface)] border border-[#262626] hover:border-[#383838] transition-colors flex items-center justify-between group"
+          className="p-4 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] hover:border-[var(--color-border)] transition-colors flex items-center justify-between group"
         >
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-[var(--color-bg)] border border-[#2e2e2e] flex items-center justify-center text-[var(--color-primary)]">
+            <div className="w-8 h-8 rounded-lg bg-[var(--color-bg)] border border-[var(--color-border-muted)] flex items-center justify-center text-[var(--color-primary)]">
               <Tag className="w-4 h-4" />
             </div>
             <div>
@@ -519,14 +446,14 @@ const SettingsPage = () => {
       </div>
 
       {/* Account Session Logout */}
-      <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm flex items-center justify-between">
+      <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] shadow-sm flex items-center justify-between">
         <div>
           <h4 className="text-xs sm:text-sm font-bold text-white">Sign Out of Session</h4>
           <p className="text-[11px] text-[var(--color-text-muted)]">Terminates authenticated HTTP-only cookie session</p>
         </div>
         <button
           onClick={logout}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--color-bg)] hover:bg-[var(--color-surface-2)] text-[var(--color-text-muted)] hover:text-white font-semibold text-xs transition-colors border border-[#2e2e2e]"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--color-bg)] hover:bg-[var(--color-surface-2)] text-[var(--color-text-muted)] hover:text-white font-semibold text-xs transition-colors border border-[var(--color-border-muted)]"
         >
           <LogOut className="w-3.5 h-3.5" />
           <span>Sign Out</span>
@@ -535,8 +462,8 @@ const SettingsPage = () => {
 
       {/* Danger Zone: Account Deletion */}
       <div className="p-5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-expense)]/30 shadow-sm space-y-3.5">
-        <div className="flex items-center gap-3 pb-3 border-b border-[#262626]">
-          <div className="w-8 h-8 rounded-lg bg-[#291414] flex items-center justify-center text-[var(--color-expense)]">
+        <div className="flex items-center gap-3 pb-3 border-b border-[var(--color-border-subtle)]">
+          <div className="w-8 h-8 rounded-lg bg-[var(--color-danger-bg)] flex items-center justify-center text-[var(--color-expense)]">
             <AlertTriangle className="w-4 h-4" />
           </div>
           <div>
@@ -555,7 +482,7 @@ const SettingsPage = () => {
         <button
           type="button"
           onClick={() => setShowDeleteModal(true)}
-          className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#291414] hover:bg-[#381a1a] text-[var(--color-expense)] border border-[var(--color-expense)]/30 text-xs font-semibold transition-colors"
+          className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[var(--color-danger-bg)] hover:bg-[var(--color-danger-border)] text-[var(--color-expense)] border border-[var(--color-expense)]/30 text-xs font-semibold transition-colors"
         >
           <Trash2 className="w-3.5 h-3.5" />
           <span>Delete Account Permanently</span>
@@ -566,7 +493,7 @@ const SettingsPage = () => {
       {showDeleteModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75">
           <div className="bg-[var(--color-surface)] border border-[var(--color-expense)]/40 rounded-xl w-full max-w-sm p-5 space-y-4">
-            <div className="w-10 h-10 rounded-lg bg-[#291414] flex items-center justify-center mx-auto text-[var(--color-expense)]">
+            <div className="w-10 h-10 rounded-lg bg-[var(--color-danger-bg)] flex items-center justify-center mx-auto text-[var(--color-expense)]">
               <AlertTriangle className="w-5 h-5" />
             </div>
 
@@ -579,10 +506,11 @@ const SettingsPage = () => {
 
             <form onSubmit={handleDeleteAccountSubmit} className="space-y-3.5">
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
+                <label htmlFor="settings-delete-confirmation" className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
                   Type <span className="text-[var(--color-expense)] font-bold">DELETE</span> to confirm
                 </label>
                 <input
+                  id="settings-delete-confirmation"
                   type="text"
                   value={deleteConfirmationInput}
                   onChange={(e) => setDeleteConfirmationInput(e.target.value)}
@@ -606,7 +534,7 @@ const SettingsPage = () => {
                 <button
                   type="submit"
                   disabled={deleteConfirmationInput !== 'DELETE' || isDeletingAccount}
-                  className="flex-1 py-2 rounded-lg bg-[var(--color-expense)] hover:bg-[#dc2626] text-white text-xs font-semibold transition-colors disabled:opacity-40 flex items-center justify-center gap-1.5"
+                  className="flex-1 py-2 rounded-lg bg-[var(--color-expense)] hover:bg-[var(--color-expense-hover)] text-white text-xs font-semibold transition-colors disabled:opacity-40 flex items-center justify-center gap-1.5"
                 >
                   {isDeletingAccount && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   Confirm Delete

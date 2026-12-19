@@ -4,12 +4,13 @@ const {
   getDetailedAnalytics,
 } = require('../controllers/analyticsController');
 const { protect } = require('../middleware/auth');
+const { monthYearValidation, detailedAnalyticsValidation } = require('../middleware/validation');
 
 const router = express.Router();
 
 router.use(protect);
 
-router.get('/dashboard', getDashboardData);
-router.get('/detailed', getDetailedAnalytics);
+router.get('/dashboard', monthYearValidation, getDashboardData);
+router.get('/detailed', detailedAnalyticsValidation, getDetailedAnalytics);
 
 module.exports = router;

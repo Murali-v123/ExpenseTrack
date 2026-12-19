@@ -1,56 +1,105 @@
-# ExpenseTrack Initial Defect Audit & Verification Results (P0 Baseline)
+# ExpenseTrack — Security & Engineering Audit Results
 
-Date: 2026-11-29
-Branch: `hardening`
-Auditor: Antigravity Autonomous Agent
-
-## Executive Summary
-This audit inspects the 15 categories of defects catalogued in Appendix A of the master prompt against the current state of the repository. Every defect has been verified and classified with concrete evidence.
+This document records the defects identified during the Phase 0 baseline inspection, their root causes, the implemented fixes, modified files, regression tests, and observed verification results.
 
 ---
 
-## Defect Verification Matrix
+## 1. Authentication, Validation & Security
 
-| # | Defect Description | Classification | Concrete Evidence & Details | Planned Phase Remediation |
-|---|---|---|---|---|
-| **1** | Production server exits when `MONGODB_URI` contains `mongodb.net` due to guard in `validateEnv` | **CONFIRMED** | `server/config/env.js:46-60` checks `mongoURI.includes('mongodb.net')` and exits with code 1 if `--i-know-this-is-production` is missing. This prevents normal production deployment with `node server.js` on Render. | **P2**: Move Atlas guard into `server/scripts/_guard.js` for CLI scripts only; allow normal server startup without extra flags. |
-| **2** | `client/vercel.json` hard-codes an unverified Render URL; README recommends `COOKIE_SAMESITE=none` while also describing the proxy | **CONFIRMED** | `client/vercel.json:6` contains `"destination": "https://expensetrack-api.onrender.com/api/:path*"`. README had conflicting advice on SameSite. | **P17**: Replace with literal placeholder `https://REPLACE_WITH_RENDER_BACKEND_URL/api/:path*` and add `check-vercel.js` build gate; standardize on `COOKIE_SAMESITE=lax`. |
-| **3** | General savings withdrawal can spend goal-allocated money; concurrent withdrawals can overdraw; savings record deletion can push balances negative, hidden by `Math.max(0, ...)` | **CONFIRMED** | Controllers perform direct Mongoose writes without a centralized integer-paise control document and transactional state machine. | **P6**: Implement single `savingsService.js` with integer-paise control document, `session.withTransaction()`, and strict invariants. |
-| **4** | Non-transactional fallbacks in savings and restore | **CONFIRMED** | `server/services/restoreService.js:105-180` and `savingsController.js` contain non-transactional code paths when sessions are not supplied. | **P6, P8**: Eliminate non-transactional fallbacks completely. Fail closed if transactions are unsupported. |
-| **5** | Restore deletes data before inserting, strips `_id` values causing dangling `goalId`/`recurringId`, has 1 MB limit, and uses truthy confirmation | **CONFIRMED** | `server/services/restoreService.js` deletes prior to full insertion, lacks strict atomic transaction wrapping with rollback, and body parsing was not properly isolated. | **P8**: Full transactional restore with pre-validation, strict `confirmOverwrite === true`, ObjectId remapping, and isolated 10 MB body limit. |
-| **6** | Registration with `email: {}` returns 500 and leaks `email.toLowerCase is not a function` | **CONFIRMED** | `server/controllers/authController.js:90` calls `email.toLowerCase().trim()` without validating that `typeof email === 'string'`. | **P4**: Add express-validator schemas on all auth endpoints and type check before string operations. |
-| **7** | CORS rejection and untrusted preflight return 500 instead of 403 | **CONFIRMED** | `server/server.js:80` executes `callback(new Error('Not allowed by CORS policy...'))`, which triggers Express 500 error handler instead of emitting controlled HTTP 403. | **P4**: Handle CORS rejection with explicit HTTP 403 and no leaked `Access-Control-*` headers. |
-| **8** | Login limiter keyed only by IP+email allows rotating email bypass and lacks IP/email-only layers | **CONFIRMED** | `server/middleware/rateLimiter.js:17-32` has a single `authLimiter` keyed on `${req.ip}_${email}`. Rotating emails allows brute-force attacks from a single IP. | **P5**: Implement 3 independent tiered rate limiters (IP limiter, IP+email limiter, and email-only limiter with `skipSuccessfulRequests: true`). |
-| **9** | `express-validator` and `middleware/validation.js` exist but are used by no route | **CONFIRMED** | `server/routes/` files do not import or apply any validation middleware from `express-validator`. | **P4**: Build and apply comprehensive express-validator rules for body, query, and params across all routes. |
-| **10** | Existing tests reimplement logic inline. Auth breakage, withdrawal limit removal and goal deletion defect went undetected. Root `audit-tests.js` aliases test suite. No `app.js`, Supertest or MongoMemoryReplSet | **CONFIRMED** | Backend logic is bundled in `server.js` with direct `listen()`; tests in `test-suite.js` test mocked objects rather than real Express routes via Supertest against a MongoMemoryReplSet. | **P1**: Split `server/app.js` and `server/server.js`; install and configure Jest, Supertest, and `mongodb-memory-server` replica set. |
-| **11** | Approximately 1,401 raw hex classes. `#808080` text (138 uses), `#2e2e2e` borders (46 uses), unused tokens, `!important` border hack | **CONFIRMED** | 1,518 raw hex color references remain in `client/src`. `#808080` text and `#2e2e2e` borders fail WCAG 2.1 contrast against dark surfaces. | **P13, P14**: Create `@theme` tokens in `index.css`, `client/src/theme.js`, run mapping-driven codemod, and enforce via CI scanner. |
-| **12** | Only 4 of 12 screenshots (login/register); no frontend tests | **CONFIRMED** | `docs/screenshots` has only 4 files; `client` has 0 Vitest unit/component tests. | **P14, P16**: Install Vitest + React Testing Library; capture and visually verify all 12 screenshots across 6 core pages. |
-| **13** | Production `autoIndex` disabled, new indexes never created | **CONFIRMED** | `server/config/db.js:8` sets `autoIndex: false` in production; missing database indexes are never created on live Atlas deployments. | **P10**: Idempotent `migrate-v2.js --apply` creating all critical and performance compound indexes; server startup fails closed on critical indexes. |
-| **14** | Logout increments `tokenVersion` (signs out all devices); JWT returned in body and stored in localStorage | **CONFIRMED** | `client/src/context/AuthContext.jsx:42,54` still stores tokens in `localStorage.setItem('expensetrack_token', ...)`. | **P3**: Remove localStorage token persistence; deliver tokens only via HttpOnly cookies; standard logout clears cookie, logout-all increments `tokenVersion`. |
-| **15** | Original defects: CSV injection, unescaped regex, local time month boundaries, recurrence drift, leaked stack traces | **ALREADY FIXED / PARTIALLY VERIFIED** | CSV formula injection neutralized in `server/utils/money.js`; regex escaped; date calculations standardized on `Asia/Kolkata` in `server/utils/dateUtils.js`; stack traces hidden when `NODE_ENV !== 'development'`. | **P4, P7**: Add Jest/Supertest regressions to ensure these remain 100% guarded against regression. |
+### 1.1 Unvalidated Auth Inputs & NoSQL Injection Surface
+- **Description:** Calling `.toLowerCase()` / `.trim()` on unvalidated request fields could throw 500 errors, and routes lacked uniform `express-validator` schemas and NoSQL operator sanitization.
+- **Root Cause:** Missing input type validation and object-key sanitization before controller execution.
+- **Fix Implemented:** Created `server/middleware/sanitize.js` to reject `$`-prefixed, dotted, and prototype-pollution keys with HTTP 400; expanded `server/middleware/validation.js` with `express-validator` schemas across all 12 route files in `server/routes/*.js`; added explicit type checks and safe, non-disclosing registration conflict handling plus 5-attempt account lockout (HTTP 429) in `server/controllers/authController.js`.
+- **Files Changed:** `server/middleware/sanitize.js`, `server/middleware/validation.js`, `server/routes/*.js`, `server/controllers/authController.js`, `server/models/User.js`, `server/app.js`.
+- **Regression Test:** `server/tests/p1-validation-security.test.js`, `server/tests/p3-auth-csrf.test.js`.
+- **Verification Result:** `PASS`
+
+### 1.2 CSRF Bypass When Cookie Missing
+- **Description:** The CSRF middleware previously accepted any `X-XSRF-TOKEN` header of sufficient length when the CSRF cookie was absent.
+- **Root Cause:** Insecure fallback branch (`!xsrfCookie`) in `server/middleware/csrf.js`.
+- **Fix Implemented:** Removed the bypass branch and enforced constant-time double-submit cookie/header verification (`issueCsrfCookie` + `csrfProtection`), wired with `GET /api/auth/csrf-token` and `client/src/services/api.js`.
+- **Files Changed:** `server/middleware/csrf.js`, `server/controllers/authController.js`, `server/routes/authRoutes.js`, `client/src/services/api.js`.
+- **Regression Test:** `server/tests/p3-auth-csrf.test.js` (missing, mismatched, invalid, and valid tokens).
+- **Verification Result:** `PASS`
+
+### 1.3 Session Revocation on Logout
+- **Description:** Logout only cleared the browser cookie without invalidating the issued JWT session server-side.
+- **Root Cause:** Stateless JWT verification without per-device session tracking.
+- **Fix Implemented:** Added `server/models/Session.js` keyed by `jti` with TTL expiry; `protect` in `server/middleware/auth.js` verifies both `tokenVersion` and active non-revoked `Session`; `logout` revokes the specific `jti`, while `logoutAll` and `changePassword` revoke all sessions and increment `tokenVersion`.
+- **Files Changed:** `server/models/Session.js`, `server/middleware/auth.js`, `server/controllers/authController.js`.
+- **Regression Test:** `server/tests/p3-auth-csrf.test.js`.
+- **Verification Result:** `PASS`
+
+### 1.4 Hardcoded Backend URL in `client/vercel.json` & CI Secret/Dependency Checks
+- **Description:** `client/vercel.json` contained a hardcoded production Render URL, and CI lacked secret scanning and runtime dependency auditing.
+- **Root Cause:** Static rewrite URL committed directly and missing CI gates.
+- **Fix Implemented:** Replaced hardcoded URL in `client/vercel.json` with `https://REPLACE_WITH_RENDER_BACKEND_URL/api/:path*`, added `client/scripts/check-vercel.cjs` (`prebuild` guard), and added Gitleaks + `npm audit --omit=dev` to `.github/workflows/ci.yml`.
+- **Files Changed:** `client/vercel.json`, `client/scripts/check-vercel.cjs`, `client/package.json`, `.github/workflows/ci.yml`.
+- **Regression Test:** `node client/scripts/check-vercel.cjs` (via `npm run build`), `npm audit --omit=dev`.
+- **Verification Result:** `PASS` (0 runtime vulnerabilities in `server/` and `client/`).
 
 ---
 
-## Baseline Test & Build Evidence
+## 2. Financial Correctness & Data Integrity
 
-1. **Client Production Build**:
-   - Command: `cd client; npm run build`
-   - Output: Vite 8.4.0 built in 11.16s
-   - Initial chunk: `dist/assets/index-Iogd-MWt.js` (347.30 kB / 112.58 kB gzip)
-   - Status: **PASS**
+### 2.1 Silent Financial Clamps (`Math.max(0, ...)`)
+- **Description:** Financial services and controllers silently clamped negative/inconsistent balances to zero, hiding invariant violations.
+- **Root Cause:** Defensive `Math.max(0, ...)` / `Math.min` clamps in `savingsService.js`, `restoreService.js`, `reconcile-savings.js`, and multiple controllers.
+- **Fix Implemented:** Removed inappropriate clamps, added `inconsistent` and `inconsistentReason` flags on `SavingsControl`, and preserved/reported actual calculated values when invariants break.
+- **Files Changed:** `server/models/SavingsControl.js`, `server/services/savingsService.js`, `server/services/restoreService.js`, `server/scripts/reconcile-savings.js`, `server/controllers/analyticsController.js`, `expenseController.js`, `incomeController.js`, `calendarController.js`, `exportController.js`, `recurringController.js`, `savingsGoalController.js`, `searchController.js`.
+- **Regression Test:** `server/tests/p7-financial-rules.test.js`, `server/tests/p2-financial-concurrency.test.js`.
+- **Verification Result:** `PASS`
 
-2. **Backend Automated Test Suite**:
-   - Command: `npm test` (`node server/test-suite.js`)
-   - Output: 46 Passed, 0 Failed
-   - Status: **PASS** (Legacy unit suite; to be migrated to Jest + Supertest in P1)
+### 2.2 Floating-Point Money Arithmetic
+- **Description:** Monetary totals and conversions relied on IEEE-754 floating-point math.
+- **Root Cause:** Lack of standardized integer paise arithmetic across services and controllers.
+- **Fix Implemented:** Standardized `toPaise`, `fromPaise`, and `sumPaise` in `server/utils/money.js` and applied across financial calculations, CSV exports, analytics, and backup/restore validation.
+- **Files Changed:** `server/utils/money.js` and financial services/controllers.
+- **Regression Test:** `server/tests/p7-financial-rules.test.js`, `server/tests/p2-financial-concurrency.test.js`.
+- **Verification Result:** `PASS`
 
-3. **Dependency Security Audit**:
-   - `client`: 0 vulnerabilities
-   - `server`: 2 moderate vulnerabilities in `nodemon` devDependency (`minimatch` transitive)
-   - Root: N/A (workspace root)
+### 2.3 `getOrCreateControl` First-Write Race Condition
+- **Description:** Concurrent first-time requests to create a user's `SavingsControl` document could fail with duplicate-key (`11000`) errors surfaced as 400s.
+- **Root Cause:** Unhandled `11000` race between `findOne` and `create`.
+- **Fix Implemented:** Caught `11000` in `getOrCreateControl` and re-read the existing document inside/outside session.
+- **Files Changed:** `server/services/savingsService.js`.
+- **Regression Test:** `server/tests/p2-financial-concurrency.test.js` (`MongoMemoryReplSet` parallel `getOrCreateControl`).
+- **Verification Result:** `PASS`
 
-4. **Protected File Metadata (`server/.env`)**:
-   - Exists: `True`
-   - Size: `285` bytes
-   - Last Modified (UTC): `2026-11-28 07:15:48`
-   - Verification: Unopened, unhashed, untouched.
+### 2.4 Recurring Expense Index & Worker Concurrency
+- **Description:** Sparse unique index on `{ userId, recurringId, recurringCycleDay }` did not behave reliably across ordinary expenses, and `recurringJob.js` separated duplicate lookup from insertion.
+- **Root Cause:** Sparse index on compound key containing `userId` and non-atomic worker claim.
+- **Fix Implemented:** Replaced with partial unique index (`partialFilterExpression: { recurringId: { $type: 'objectId' }, recurringCycleDay: { $type: 'string' } }`) in `Expense.js`, timezone-safe `calculateNextRecurringDate` (handling Jan 31 -> Feb 28/29 -> Mar 31) in `server/utils/dateUtils.js`, and transactional `findOneAndUpdate` atomic claim + `11000` handling in `recurringJob.js` + `migrate-v2.js`.
+- **Files Changed:** `server/models/Expense.js`, `server/utils/dateUtils.js`, `server/services/recurringJob.js`, `server/scripts/migrate-v2.js`.
+- **Regression Test:** `server/tests/p2-financial-concurrency.test.js`, `server/tests/p7-financial-rules.test.js`.
+- **Verification Result:** `PASS`
+
+### 2.5 Non-Transactional Restore Fallback & Unvalidated Backups
+- **Description:** `restoreService.js` could fall back to non-transactional deletes/inserts if transactions failed, risking partial data loss.
+- **Root Cause:** Fallback path outside MongoDB transaction session and insufficient pre-write invariant checks.
+- **Fix Implemented:** Removed non-transactional fallback (fails closed with HTTP 503 if replica-set transactions are unavailable); added `validateBackupPayload` rejecting withdrawals exceeding deposits, over-allocated goals, negative amounts, duplicate IDs, broken references, and cross-user ownership.
+- **Files Changed:** `server/services/restoreService.js`.
+- **Regression Test:** `server/tests/p8-restore.test.js`.
+- **Verification Result:** `PASS`
+
+---
+
+## 3. Reliability, Testing & Frontend UX
+
+### 3.1 Simulated Tests Replaced with Real `MongoMemoryReplSet` & `app.js` Integration Tests
+- **Description:** `test-suite.js` and `p7-financial-rules.test.js` previously verified synthetic calculations instead of production services, and `app-health.test.js` was excluded.
+- **Root Cause:** Lack of isolated replica-set and Supertest wiring against `server/app.js`.
+- **Fix Implemented:** Rewrote `test-suite.js` and `p7-financial-rules.test.js` to invoke real modules; added `p2-financial-concurrency.test.js`, `p3-routes-integration.test.js`, `p3-controllers-services-coverage.test.js`, `p5-health-logging-outage.test.js`, and enabled `app-health.test.js` in CI.
+- **Verification Result:** `PASS` (13/13 Jest suites, 61/61 tests; `test-suite.js` 7/7).
+
+### 3.2 `/api/health`, Outage Handling & Structured Logging
+- **Description:** Health endpoint lacked real DB ping and index diagnostics, and logging used unstructured `console`/`morgan`.
+- **Fix Implemented:** Added `server/utils/logger.js` (Pino with secret redaction), `server/utils/errorTracker.js` (optional `SENTRY_DSN`), `verifyCriticalIndexes`/`getIndexDiagnostics` in `server/config/db.js`, real `admin().ping()` + 503 outage guard in `server/app.js` and `server/middleware/errorHandler.js`.
+- **Regression Test:** `server/tests/p5-health-logging-outage.test.js`, `server/tests/app-health.test.js`.
+- **Verification Result:** `PASS`
+
+### 3.3 Cold-Start Login UX, Design Tokens & Accessibility
+- **Description:** Login page exposed Render free-tier technical messaging, codebase contained hardcoded hex colors, and Settings inputs lacked accessible labels.
+- **Fix Implemented:** Updated `useServerHealth.js`, `ServerHealthBanner.jsx`, `api.js`, and `LoginPage.jsx` with clean non-technical status messages, bounded exponential backoff, and mutation blocking; centralized CSS `@theme` tokens with `client/scripts/check-hex.cjs` (0 unauthorized hex colors); refactored `SavingsPage.jsx`, `ExpensesPage.jsx`, and `SettingsPage.jsx`; added `htmlFor`/`id` labels across Settings form controls.
+- **Regression Test:** Vitest (8/8 files, 35/35 tests) + Playwright E2E + `axe-core` (`client/e2e/expensetrack.spec.js`).
+- **Verification Result:** `PASS` (Vitest 35/35; Playwright E2E 1/1; `axe-core` 0 critical violations; 12 screenshots generated in `docs/screenshots/`).

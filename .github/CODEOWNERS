@@ -1,0 +1,6 @@
+# Code Owners
+* @expensetrack-maintainer
+/server/services/savingsService.js @expensetrack-maintainer
+/server/services/restoreService.js @expensetrack-maintainer
+/server/middleware/ @expensetrack-maintainer
+/.github/workflows/ @expensetrack-maintainer

@@ -19,7 +19,7 @@ export const SpendingTrendsChart = ({
     <div
       className={`${
         isColSpan2 ? 'lg:col-span-2' : 'lg:col-span-3'
-      } p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm`}
+      } p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] shadow-sm`}
     >
       <div className="flex items-center justify-between mb-4">
         <div>
@@ -28,7 +28,7 @@ export const SpendingTrendsChart = ({
         </div>
         <div className="flex items-center gap-3.5 text-xs">
           <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#22c55e]" />
+            <span className="w-2.5 h-2.5 rounded-full bg-[var(--color-success)]" />
             <span className="text-[var(--color-text-muted)]">Income</span>
           </div>
           <div className="flex items-center gap-1.5">
@@ -43,17 +43,17 @@ export const SpendingTrendsChart = ({
           <AreaChart data={trends} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
             <defs>
               <linearGradient id="incomeGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#22c55e" stopOpacity={0.25} />
-                <stop offset="95%" stopColor="#22c55e" stopOpacity={0} />
+                <stop offset="5%" stopColor="var(--color-success)" stopOpacity={0.25} />
+                <stop offset="95%" stopColor="var(--color-success)" stopOpacity={0} />
               </linearGradient>
               <linearGradient id="expenseGrad" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="5%" stopColor="var(--color-expense)" stopOpacity={0.2} />
                 <stop offset="95%" stopColor="var(--color-expense)" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <XAxis dataKey="monthName" stroke="#525252" fontSize={11} tickLine={false} />
+            <XAxis dataKey="monthName" stroke="var(--color-text-dim)" fontSize={11} tickLine={false} />
             <YAxis
-              stroke="#525252"
+              stroke="var(--color-text-dim)"
               fontSize={11}
               tickLine={false}
               tickFormatter={(val) => (privacyMode ? '•••' : val >= 1000 ? `${val / 1000}k` : val)}
@@ -62,9 +62,9 @@ export const SpendingTrendsChart = ({
               content={({ active, payload }) => {
                 if (active && payload && payload.length) {
                   return (
-                    <div className="bg-[var(--color-bg)] border border-[#2e2e2e] p-2.5 rounded-lg shadow-lg text-xs space-y-1">
+                    <div className="bg-[var(--color-bg)] border border-[var(--color-border-muted)] p-2.5 rounded-lg shadow-lg text-xs space-y-1">
                       <p className="font-semibold text-white">{payload[0]?.payload?.monthName}</p>
-                      <p className="text-[#22c55e]">
+                      <p className="text-[var(--color-success)]">
                         Income: {formatMoney(payload[0]?.value, currency)}
                       </p>
                       <p className="text-[var(--color-expense)]">
@@ -79,7 +79,7 @@ export const SpendingTrendsChart = ({
             <Area
               type="monotone"
               dataKey="income"
-              stroke="#22c55e"
+              stroke="var(--color-success)"
               strokeWidth={1.5}
               fillOpacity={1}
               fill="url(#incomeGrad)"

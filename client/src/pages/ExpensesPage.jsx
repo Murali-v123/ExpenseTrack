@@ -27,6 +27,7 @@ import EmptyState from '../components/common/EmptyState';
 import AlertBanner from '../components/common/AlertBanner';
 import ExpenseFilterBar from '../components/expenses/ExpenseFilterBar';
 import ExpenseTable from '../components/expenses/ExpenseTable';
+import { useExpensesData } from '../hooks/useExpensesData';
 
 const PAYMENT_METHODS = [
   'Cash',
@@ -49,21 +50,28 @@ const ExpensesPage = () => {
     year: now.getFullYear(),
   });
 
-  const [loading, setLoading] = useState(true);
-  const [expenses, setExpenses] = useState([]);
-  const [summary, setSummary] = useState(null);
-  const [categoriesBreakdown, setCategoriesBreakdown] = useState([]);
-  const [expenseCategories, setExpenseCategories] = useState([
-    'Food','Groceries','Transport','Shopping','Bills',
-    'Education','Entertainment','Healthcare','Subscriptions','Other',
-  ]);
-
   // Search & Filters
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState('All');
   const [sortBy, setSortBy] = useState('date');
   const [sortOrder, setSortOrder] = useState('desc');
+
+  const {
+    loading,
+    expenses,
+    summary,
+    categoriesBreakdown,
+    expenseCategories,
+    fetchData,
+  } = useExpensesData({
+    selectedDate,
+    selectedCategory,
+    selectedPaymentMethod,
+    search,
+    sortBy,
+    sortOrder,
+  });
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -83,62 +91,6 @@ const ExpensesPage = () => {
   const [budgetInput, setBudgetInput] = useState('');
   const [formSubmitting, setFormSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
-
-  // Fetch dynamic categories from API
-  useEffect(() => {
-    api.get('/categories', { params: { type: 'expense' } })
-      .then(({ data }) => {
-        const names = (data.categories || []).map(c => c.name);
-        if (names.length > 0) setExpenseCategories(names);
-      })
-      .catch(() => {});
-  }, []);
-
-  // Fetch summary and expenses
-  const fetchData = async () => {
-    try {
-      setLoading(true);
-      const [expRes, sumRes] = await Promise.all([
-        api.get('/expenses', {
-          params: {
-            month: selectedDate.month,
-            year: selectedDate.year,
-            category: selectedCategory !== 'All' ? selectedCategory : undefined,
-            paymentMethod: selectedPaymentMethod !== 'All' ? selectedPaymentMethod : undefined,
-            search: search.trim() || undefined,
-            sortBy,
-            order: sortOrder,
-          },
-        }),
-        api.get('/expenses/summary', {
-          params: {
-            month: selectedDate.month,
-            year: selectedDate.year,
-          },
-        }),
-      ]);
-
-      setExpenses(expRes.data.expenses || []);
-      setSummary(sumRes.data);
-      setCategoriesBreakdown(sumRes.data.categories || []);
-    } catch (err) {
-      console.error('Failed to fetch expenses data:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchData();
-  }, [selectedDate, selectedCategory, selectedPaymentMethod, sortBy, sortOrder]);
-
-  // Debounced search
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      fetchData();
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [search]);
 
   // Open modal for add
   const handleOpenAddModal = () => {
@@ -292,7 +244,7 @@ const ExpensesPage = () => {
       )}
 
       {/* Budget Progress Card */}
-      <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm">
+      <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
           <div>
             <span className="text-[11px] font-semibold text-[var(--color-text-muted)] uppercase tracking-wider">
@@ -312,17 +264,17 @@ const ExpensesPage = () => {
             <span
               className={`text-xs font-bold px-2 py-0.5 rounded ${
                 summary?.isOverBudget
-                  ? 'bg-[#291414] text-[var(--color-expense)] border border-[var(--color-expense)]/30'
+                  ? 'bg-[var(--color-danger-bg)] text-[var(--color-expense)] border border-[var(--color-expense)]/30'
                   : summary?.isNearBudget
-                  ? 'bg-[#261f14] text-[var(--color-warning)] border border-[var(--color-warning)]/30'
-                  : 'bg-[#142318] text-[#22c55e] border border-[#22c55e]/30'
+                  ? 'bg-[var(--color-warning-bg)] text-[var(--color-warning)] border border-[var(--color-warning)]/30'
+                  : 'bg-[var(--color-success-bg)] text-[var(--color-success)] border border-[var(--color-success)]/30'
               }`}
             >
               {summary?.budget > 0 ? `${summary.budgetUsagePercent}% Spent` : 'Unbudgeted'}
             </span>
             <button
               onClick={() => setIsBudgetModalOpen(true)}
-              className="text-xs font-semibold text-[var(--color-text-muted)] hover:text-white px-2.5 py-1 rounded-lg bg-[var(--color-bg)] hover:bg-[var(--color-surface-2)] transition-colors border border-[#2e2e2e]"
+              className="text-xs font-semibold text-[var(--color-text-muted)] hover:text-white px-2.5 py-1 rounded-lg bg-[var(--color-bg)] hover:bg-[var(--color-surface-2)] transition-colors border border-[var(--color-border-muted)]"
             >
               {summary?.budget > 0 ? 'Edit Limit' : 'Set Limit'}
             </button>
@@ -330,14 +282,14 @@ const ExpensesPage = () => {
         </div>
 
         {summary?.budget > 0 && (
-          <div className="w-full h-2 rounded-full bg-[#262626] overflow-hidden">
+          <div className="w-full h-2 rounded-full bg-[var(--color-border-subtle)] overflow-hidden">
             <div
               className={`h-full rounded-full transition-all duration-300 ${
                 summary.isOverBudget
                   ? 'bg-[var(--color-expense)]'
                   : summary.isNearBudget
                   ? 'bg-[var(--color-warning)]'
-                  : 'bg-[#22c55e]'
+                  : 'bg-[var(--color-success)]'
               }`}
               style={{ width: `${Math.min(100, summary.budgetUsagePercent)}%` }}
             />
@@ -389,7 +341,7 @@ const ExpensesPage = () => {
       />
 
       {/* Expenses Table (Desktop) / Cards (Mobile) */}
-      <div className="rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm overflow-hidden">
+      <div className="rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] shadow-sm overflow-hidden">
         {loading && expenses.length === 0 ? (
           <div className="p-10 flex justify-center text-[var(--color-text-muted)]">
             <Loader2 className="w-6 h-6 text-[var(--color-primary)] animate-spin" />
@@ -426,7 +378,7 @@ const ExpensesPage = () => {
         subtitle="Record your spending details"
       >
         {formError && (
-          <div className="mb-4 p-2.5 rounded-lg bg-[#241414] border border-[var(--color-expense)]/30 text-[var(--color-expense)] text-xs">
+          <div className="mb-4 p-2.5 rounded-lg bg-[var(--color-danger-surface)] border border-[var(--color-expense)]/30 text-[var(--color-expense)] text-xs">
             {formError}
           </div>
         )}

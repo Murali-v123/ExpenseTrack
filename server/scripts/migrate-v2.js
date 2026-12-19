@@ -20,6 +20,7 @@ const mongoose = require('mongoose');
 const dotenv = require('dotenv');
 const path = require('path');
 const { assertSafeDatabase } = require('./_guard');
+const { toPaise } = require('../utils/money');
 
 // Explicit env loading (Addendum 7)
 dotenv.config({ path: path.resolve(__dirname, '../.env.example') });
@@ -153,19 +154,22 @@ async function runMigration() {
         const savingsRecords = await Savings.find({ userId: u._id });
         const totalDeposits = savingsRecords
           .filter((s) => s.type === 'deposit')
-          .reduce((sum, s) => sum + Math.round(s.amount * 100), 0);
+          .reduce((sum, s) => sum + toPaise(s.amount), 0);
         const totalWithdrawals = savingsRecords
           .filter((s) => s.type === 'withdrawal')
-          .reduce((sum, s) => sum + Math.round(s.amount * 100), 0);
-        const totalPaise = Math.max(0, totalDeposits - totalWithdrawals);
+          .reduce((sum, s) => sum + toPaise(s.amount), 0);
+        const totalPaise = totalDeposits - totalWithdrawals;
 
         const goals = await SavingsGoal.find({ userId: u._id });
-        const allocatedPaise = goals.reduce((sum, g) => sum + Math.round((g.currentAmount || 0) * 100), 0);
+        const allocatedPaise = goals.reduce((sum, g) => sum + toPaise(g.currentAmount || 0), 0);
+        const inconsistent = totalPaise < 0 || allocatedPaise < 0 || totalPaise < allocatedPaise;
 
         await SavingsControl.create({
           userId: u._id,
           totalPaise,
-          allocatedPaise: Math.min(totalPaise, allocatedPaise),
+          allocatedPaise,
+          inconsistent,
+          inconsistentReason: inconsistent ? 'Detected during migrate-v2 backfill' : '',
         });
       }
     }
@@ -174,6 +178,36 @@ async function runMigration() {
   console.log(`Found ${missingControlCount} user(s) needing SavingsControl document.`);
   if (isApply && missingControlCount > 0) {
     console.log(`  -> [APPLIED] Created ${missingControlCount} SavingsControl document(s).`);
+  }
+
+  // --- 6. Expense Partial Unique Index Upgrade & Critical Index Sync ---
+  console.log('\n--- 6. Verifying Critical Production Indexes ---');
+  if (isApply) {
+    try {
+      const existingIndexes = await Expense.collection.indexes();
+      const legacySparseRecurringIdx = existingIndexes.find(
+        (idx) =>
+          idx.name === 'userId_1_recurringId_1_recurringCycleDay_1' &&
+          !idx.partialFilterExpression
+      );
+      if (legacySparseRecurringIdx) {
+        await Expense.collection.dropIndex('userId_1_recurringId_1_recurringCycleDay_1');
+        console.log('  -> [APPLIED] Dropped legacy sparse recurring index on Expense.');
+      }
+      await Promise.all([
+        User.createIndexes(),
+        Expense.createIndexes(),
+        Income.createIndexes(),
+        Savings.createIndexes(),
+        SavingsGoal.createIndexes(),
+        SavingsControl.createIndexes(),
+        Category.createIndexes(),
+        Recurring.createIndexes(),
+      ]);
+      console.log('  -> [APPLIED] All critical schema indexes created/verified.');
+    } catch (idxErr) {
+      console.warn(`  [WARNING] Index verification warning: ${idxErr.message}`);
+    }
   }
 
   console.log('\n================================================================');

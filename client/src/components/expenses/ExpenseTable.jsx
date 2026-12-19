@@ -15,7 +15,7 @@ export const ExpenseTable = ({
       {/* Desktop Table View */}
       <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="bg-[var(--color-bg)] text-[var(--color-text-muted)] font-semibold border-b border-[#262626]">
+          <thead className="bg-[var(--color-bg)] text-[var(--color-text-muted)] font-semibold border-b border-[var(--color-border-subtle)]">
             <tr>
               <th className="py-3 px-5">Title & Notes</th>
               <th className="py-3 px-4">Category</th>
@@ -25,7 +25,7 @@ export const ExpenseTable = ({
               <th className="py-3 px-5 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#262626]">
+          <tbody className="divide-y divide-[var(--color-border-subtle)]">
             {expenses.map((exp) => (
               <tr key={exp._id} className="hover:bg-[var(--color-bg)] transition-colors">
                 <td className="py-3 px-5">
@@ -37,7 +37,7 @@ export const ExpenseTable = ({
                   )}
                 </td>
                 <td className="py-3 px-4">
-                  <span className="inline-block px-2 py-0.5 rounded text-[10px] font-medium bg-[var(--color-bg)] text-[var(--color-text-muted)] border border-[#2e2e2e]">
+                  <span className="inline-block px-2 py-0.5 rounded text-[10px] font-medium bg-[var(--color-bg)] text-[var(--color-text-muted)] border border-[var(--color-border-muted)]">
                     {exp.category}
                   </span>
                 </td>
@@ -76,7 +76,7 @@ export const ExpenseTable = ({
       </div>
 
       {/* Mobile Card View */}
-      <div className="md:hidden divide-y divide-[#262626] p-2">
+      <div className="md:hidden divide-y divide-[var(--color-border-subtle)] p-2">
         {expenses.map((exp) => (
           <div key={exp._id} className="p-3 space-y-1.5">
             <div className="flex items-start justify-between">
@@ -92,7 +92,7 @@ export const ExpenseTable = ({
             </div>
 
             <div className="flex items-center justify-between pt-1">
-              <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-medium bg-[var(--color-bg)] text-[var(--color-text-muted)] border border-[#2e2e2e]">
+              <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-medium bg-[var(--color-bg)] text-[var(--color-text-muted)] border border-[var(--color-border-muted)]">
                 {exp.category}
               </span>
 

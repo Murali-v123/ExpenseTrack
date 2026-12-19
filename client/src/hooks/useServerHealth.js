@@ -1,41 +1,91 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+
+const MAX_RETRIES = 4;
+const BASE_DELAY_MS = 1000;
 
 /**
- * P12 — useServerHealth
- *
- * Polls /api/health on mount.  Returns:
- *   { status: 'up' | 'waking' | 'down', retry }
- *
- * Also listens to the 'server-waking-up' CustomEvent dispatched by api.js
- * so the banner reflects Render cold-start retries in real time.
+ * Backend Health & Cold-Start Hook (Phase 6.6)
+ * - Never claims 'up' optimistically before receiving a successful /api/health response.
+ * - Uses bounded exponential backoff (1s -> 2s -> 4s -> 8s) on 502/503/504 or network errors.
+ * - Exposes status: 'checking' | 'up' | 'reconnecting' | 'unavailable'
  */
 export function useServerHealth() {
-  const [status, setStatus] = useState('up'); // optimistic default
+  const [status, setStatus] = useState('checking');
+  const retryTimerRef = useRef(null);
+  const mountedRef = useRef(true);
 
-  const check = useCallback(async () => {
+  const clearRetryTimer = () => {
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+  };
+
+  const probe = useCallback(async (attempt = 0) => {
+    clearRetryTimer();
     try {
       const res = await fetch('/api/health', {
         credentials: 'same-origin',
         headers: { 'X-Requested-With': 'XMLHttpRequest' },
         signal: AbortSignal.timeout(8000),
       });
-      setStatus(res.ok ? 'up' : 'down');
+
+      if (!mountedRef.current) return;
+
+      if (res.ok) {
+        setStatus('up');
+        window.dispatchEvent(new CustomEvent('server-health-change', { detail: { status: 'up' } }));
+        return;
+      }
+
+      const isTransient = res.status === 502 || res.status === 503 || res.status === 504;
+      if (isTransient && attempt < MAX_RETRIES) {
+        setStatus('reconnecting');
+        const delay = BASE_DELAY_MS * Math.pow(2, attempt);
+        retryTimerRef.current = setTimeout(() => probe(attempt + 1), delay);
+        return;
+      }
+
+      setStatus('unavailable');
+      window.dispatchEvent(new CustomEvent('server-health-change', { detail: { status: 'unavailable' } }));
     } catch {
-      setStatus('down');
+      if (!mountedRef.current) return;
+      if (attempt < MAX_RETRIES) {
+        setStatus('reconnecting');
+        const delay = BASE_DELAY_MS * Math.pow(2, attempt);
+        retryTimerRef.current = setTimeout(() => probe(attempt + 1), delay);
+      } else {
+        setStatus('unavailable');
+        window.dispatchEvent(new CustomEvent('server-health-change', { detail: { status: 'unavailable' } }));
+      }
     }
   }, []);
 
   useEffect(() => {
-    // Initial probe
-    check();
+    mountedRef.current = true;
+    probe(0);
 
-    // Listen to Render cold-start events from api.js retry logic
-    const onWaking = (e) => {
-      setStatus(e.detail?.waking ? 'waking' : 'up');
+    const onHealthChange = (e) => {
+      if (e.detail?.status) {
+        setStatus(e.detail.status);
+      }
     };
-    window.addEventListener('server-waking-up', onWaking);
-    return () => window.removeEventListener('server-waking-up', onWaking);
-  }, [check]);
+    window.addEventListener('server-health-change', onHealthChange);
 
-  return { status, retry: check };
+    return () => {
+      mountedRef.current = false;
+      clearRetryTimer();
+      window.removeEventListener('server-health-change', onHealthChange);
+    };
+  }, [probe]);
+
+  return {
+    status,
+    isUp: status === 'up',
+    isUnavailable: status === 'unavailable',
+    retry: () => {
+      setStatus('reconnecting');
+      probe(0);
+    },
+  };
 }

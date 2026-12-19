@@ -1,14 +1,10 @@
 /**
- * P16 — Component Tests: ServerHealthBanner (P12)
- *
- * Tests that the banner is hidden when the server is 'up',
- * and visible with the correct message when 'waking' or 'down'.
+ * Component Tests: ServerHealthBanner (Phase 6.6)
  */
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 
-// Mock the hook before importing the component
 vi.mock('../hooks/useServerHealth', () => ({
   useServerHealth: vi.fn(),
 }));
@@ -21,38 +17,37 @@ describe('ServerHealthBanner', () => {
     vi.clearAllMocks();
   });
 
-  it('renders nothing when server status is "up"', () => {
+  it('renders nothing when server status is "up" or "checking"', () => {
     useServerHealth.mockReturnValue({ status: 'up', retry: vi.fn() });
-    const { container } = render(<ServerHealthBanner />);
-    expect(container.firstChild).toBeNull();
+    const { container: c1 } = render(<ServerHealthBanner />);
+    expect(c1.firstChild).toBeNull();
+
+    useServerHealth.mockReturnValue({ status: 'checking', retry: vi.fn() });
+    const { container: c2 } = render(<ServerHealthBanner />);
+    expect(c2.firstChild).toBeNull();
   });
 
-  it('shows waking message when status is "waking"', () => {
-    useServerHealth.mockReturnValue({ status: 'waking', retry: vi.fn() });
+  it('shows clean non-technical connecting message when status is "reconnecting"', () => {
+    useServerHealth.mockReturnValue({ status: 'reconnecting', retry: vi.fn() });
     render(<ServerHealthBanner />);
-    expect(screen.getByText(/server is waking up/i)).toBeInTheDocument();
-  });
-
-  it('shows unreachable message when status is "down"', () => {
-    useServerHealth.mockReturnValue({ status: 'down', retry: vi.fn() });
-    render(<ServerHealthBanner />);
-    expect(screen.getByText(/server is unreachable/i)).toBeInTheDocument();
-  });
-
-  it('shows Retry button only when status is "down"', () => {
-    useServerHealth.mockReturnValue({ status: 'down', retry: vi.fn() });
-    render(<ServerHealthBanner />);
-    expect(screen.getByRole('button', { name: /retry/i })).toBeInTheDocument();
-  });
-
-  it('does not show Retry button when status is "waking"', () => {
-    useServerHealth.mockReturnValue({ status: 'waking', retry: vi.fn() });
-    render(<ServerHealthBanner />);
+    expect(screen.getByText(/connecting to service/i)).toBeInTheDocument();
+    expect(screen.queryByText(/render/i)).toBeNull();
     expect(screen.queryByRole('button', { name: /retry/i })).toBeNull();
   });
 
+  it('shows unavailable message and Retry button when status is "unavailable"', () => {
+    const retry = vi.fn();
+    useServerHealth.mockReturnValue({ status: 'unavailable', retry });
+    render(<ServerHealthBanner />);
+    expect(screen.getByText(/service is temporarily unavailable/i)).toBeInTheDocument();
+    const btn = screen.getByRole('button', { name: /retry/i });
+    expect(btn).toBeInTheDocument();
+    fireEvent.click(btn);
+    expect(retry).toHaveBeenCalledOnce();
+  });
+
   it('has role=status and aria-live=polite for screen reader support', () => {
-    useServerHealth.mockReturnValue({ status: 'down', retry: vi.fn() });
+    useServerHealth.mockReturnValue({ status: 'unavailable', retry: vi.fn() });
     render(<ServerHealthBanner />);
     const banner = screen.getByRole('status');
     expect(banner).toHaveAttribute('aria-live', 'polite');

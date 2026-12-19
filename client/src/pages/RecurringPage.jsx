@@ -200,7 +200,7 @@ const RecurringPage = () => {
       </div>
 
       {/* Explanatory Banner */}
-      <div className="p-3.5 sm:p-4 rounded-xl bg-[var(--color-surface)] border border-[#262626] text-xs text-[var(--color-text-muted)] flex items-start gap-3">
+      <div className="p-3.5 sm:p-4 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] text-xs text-[var(--color-text-muted)] flex items-start gap-3">
         <Clock className="w-4 h-4 text-[var(--color-primary)] shrink-0 mt-0.5" />
         <p className="leading-relaxed">
           Recurring schedules track your expected upcoming dues without generating unexpected duplicate entries. You can record a due payment directly with one click to log it as an active expense and advance the schedule.
@@ -231,10 +231,10 @@ const RecurringPage = () => {
                 key={item._id}
                 className={`p-4 rounded-xl border transition-colors flex flex-col justify-between ${
                   isPaused
-                    ? 'bg-[var(--color-bg)] border-[#262626] opacity-75'
+                    ? 'bg-[var(--color-bg)] border-[var(--color-border-subtle)] opacity-75'
                     : isDue
-                    ? 'bg-[#1a1515] border-[var(--color-expense)]/30'
-                    : 'bg-[var(--color-surface)] border-[#262626] hover:border-[#383838]'
+                    ? 'bg-[var(--color-danger-surface)] border-[var(--color-expense)]/30'
+                    : 'bg-[var(--color-surface)] border-[var(--color-border-subtle)] hover:border-[var(--color-border)]'
                 }`}
               >
                 <div>
@@ -247,8 +247,8 @@ const RecurringPage = () => {
                             isPaused
                               ? 'bg-[var(--color-surface-2)] text-[var(--color-text-muted)]'
                               : isDue
-                              ? 'bg-[#291414] text-[var(--color-expense)] border border-[var(--color-expense)]/30'
-                              : 'bg-[#142318] text-[#22c55e] border border-[#22c55e]/30'
+                              ? 'bg-[var(--color-danger-bg)] text-[var(--color-expense)] border border-[var(--color-expense)]/30'
+                              : 'bg-[var(--color-success-bg)] text-[var(--color-success)] border border-[var(--color-success)]/30'
                           }`}
                         >
                           {isPaused ? 'Paused' : isDue ? 'Due Now' : item.frequency}
@@ -290,7 +290,7 @@ const RecurringPage = () => {
                       <Calendar className="w-3.5 h-3.5 text-[var(--color-primary)]" />
                       <span>Next Due: {formatDate(item.nextDueDate)}</span>
                       {item.daysUntilDue > 0 && (
-                        <span className="text-[#6b7280]">({item.daysUntilDue} days away)</span>
+                        <span className="text-[var(--color-text-subtle)]">({item.daysUntilDue} days away)</span>
                       )}
                     </div>
                   </div>
@@ -300,17 +300,17 @@ const RecurringPage = () => {
                   )}
                 </div>
 
-                <div className="pt-2.5 border-t border-[#262626] flex items-center justify-between">
+                <div className="pt-2.5 border-t border-[var(--color-border-subtle)] flex items-center justify-between">
                   <span className="text-[11px] text-[var(--color-text-muted)] capitalize">Repeats {item.frequency}</span>
                   <button
                     onClick={() => handleRecordNow(item)}
                     disabled={isPaused || processingId === item._id}
-                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--color-bg)] hover:bg-[var(--color-surface-2)] text-[var(--color-text)] border border-[#2e2e2e] text-xs font-semibold transition-colors disabled:opacity-40"
+                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--color-bg)] hover:bg-[var(--color-surface-2)] text-[var(--color-text)] border border-[var(--color-border-muted)] text-xs font-semibold transition-colors disabled:opacity-40"
                   >
                     {processingId === item._id ? (
                       <Loader2 className="w-3 h-3 animate-spin" />
                     ) : (
-                      <CheckCircle className="w-3 h-3 text-[#22c55e]" />
+                      <CheckCircle className="w-3 h-3 text-[var(--color-success)]" />
                     )}
                     <span>Record Payment</span>
                   </button>

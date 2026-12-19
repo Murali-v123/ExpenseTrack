@@ -50,12 +50,12 @@ const Sidebar = () => {
   const { user, logout } = useAuth();
 
   return (
-    <aside className="hidden md:flex flex-col w-64 bg-[#111111] border-r border-[#262626] select-none h-screen sticky top-0 z-20">
+    <aside className="hidden md:flex flex-col w-64 bg-[var(--color-surface-nav)] border-r border-[var(--color-border-subtle)] select-none h-screen sticky top-0 z-20">
       {/* Brand Header */}
-      <div className="h-16 flex items-center px-5 border-b border-[#262626] flex-shrink-0">
+      <div className="h-16 flex items-center px-5 border-b border-[var(--color-border-subtle)] flex-shrink-0">
         <div className="flex items-center gap-3">
           {/* Geometric Custom Brand Glyph */}
-          <div className="w-8 h-8 rounded-lg bg-[#1c1c1c] border border-[#333333] flex items-center justify-center p-1.5 shadow-sm">
+          <div className="w-8 h-8 rounded-lg bg-[var(--color-surface-card)] border border-[var(--color-border-card)] flex items-center justify-center p-1.5 shadow-sm">
             <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5">
               <path d="M4 17L11 6H15L8 17H4Z" fill="var(--color-primary)" />
               <path d="M10 18L17 7H21L14 18H10Z" fill="var(--color-primary)" fillOpacity="0.7" />
@@ -77,7 +77,7 @@ const Sidebar = () => {
       <nav className="flex-1 px-3 py-4 overflow-y-auto space-y-5">
         {navGroups.map((group) => (
           <div key={group.label}>
-            <p className="px-3 pb-2 text-[10px] font-semibold text-[#666666] uppercase tracking-wider">
+            <p className="px-3 pb-2 text-[10px] font-semibold text-[var(--color-text-subtle)] uppercase tracking-wider">
               {group.label}
             </p>
             <div className="space-y-0.5">
@@ -91,8 +91,8 @@ const Sidebar = () => {
                     className={({ isActive }) =>
                       `flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
                         isActive
-                          ? 'bg-[#1c1c1c] text-white border-l-2 border-[var(--color-primary)]'
-                          : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[#181818]'
+                          ? 'bg-[var(--color-surface-card)] text-white border-l-2 border-[var(--color-primary)]'
+                          : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-card)]'
                       }`
                     }
                   >
@@ -100,7 +100,7 @@ const Sidebar = () => {
                       <>
                         <Icon
                           className={`w-4 h-4 flex-shrink-0 ${
-                            isActive ? 'text-[var(--color-primary)]' : 'text-[#6b7280]'
+                            isActive ? 'text-[var(--color-primary)]' : 'text-[var(--color-text-subtle)]'
                           }`}
                         />
                         <span>{item.name}</span>
@@ -115,8 +115,8 @@ const Sidebar = () => {
       </nav>
 
       {/* User Info & Logout Footer */}
-      <div className="p-3 border-t border-[#262626] flex-shrink-0 bg-[#0d0d0d]">
-        <div className="flex items-center gap-2.5 p-2 rounded-lg bg-[#171717] border border-[#262626] mb-2">
+      <div className="p-3 border-t border-[var(--color-border-subtle)] flex-shrink-0 bg-[var(--color-surface-footer)]">
+        <div className="flex items-center gap-2.5 p-2 rounded-lg bg-[var(--color-surface-subtle)] border border-[var(--color-border-subtle)] mb-2">
           <div className="w-7 h-7 rounded-md bg-[var(--color-primary)]/20 border border-[var(--color-primary)]/40 flex items-center justify-center text-[var(--color-primary)] font-bold text-xs flex-shrink-0">
             {user?.name ? user.name.charAt(0).toUpperCase() : <User className="w-3.5 h-3.5" />}
           </div>

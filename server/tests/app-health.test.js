@@ -28,6 +28,17 @@ describe('App & Replica Set Infrastructure Test (P1)', () => {
     await connectTestReplSet();
     expect(mongoose.connection.readyState).toBe(1);
 
+    const { Expense } = require('../models/Expense');
+    const { SavingsControl } = require('../models/SavingsControl');
+    const { Category } = require('../models/Category');
+    const Session = require('../models/Session');
+    await Promise.all([
+      Expense.syncIndexes(),
+      SavingsControl.syncIndexes(),
+      Category.syncIndexes(),
+      Session.syncIndexes(),
+    ]);
+
     // Health check returns 200 when connected
     const res = await request(app).get('/api/health');
     expect(res.status).toBe(200);

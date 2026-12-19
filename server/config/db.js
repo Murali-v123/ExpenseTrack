@@ -1,4 +1,90 @@
 const mongoose = require('mongoose');
+const logger = require('../utils/logger');
+
+const indexDiagnostics = {
+  checked: false,
+  healthy: true,
+  degradedFeatures: [],
+  details: {},
+  lastCheckedAt: null,
+};
+
+/**
+ * Non-destructive verification of critical production indexes.
+ * Respects autoIndex: false in production (never runs syncIndexes() blindly in prod).
+ */
+async function verifyCriticalIndexes() {
+  try {
+    if (mongoose.connection.readyState !== 1) {
+      indexDiagnostics.checked = false;
+      indexDiagnostics.healthy = false;
+      indexDiagnostics.degradedFeatures = ['database'];
+      return indexDiagnostics;
+    }
+
+    const { Expense } = require('../models/Expense');
+    const { SavingsControl } = require('../models/SavingsControl');
+    const { Category } = require('../models/Category');
+    const Session = require('../models/Session');
+
+    const [expenseIdx, controlIdx, categoryIdx, sessionIdx] = await Promise.all([
+      Expense.collection.indexes().catch(() => []),
+      SavingsControl.collection.indexes().catch(() => []),
+      Category.collection.indexes().catch(() => []),
+      Session.collection.indexes().catch(() => []),
+    ]);
+
+    const hasRecurringPartialIdx = expenseIdx.some(
+      (idx) =>
+        idx.unique === true &&
+        idx.partialFilterExpression &&
+        idx.partialFilterExpression.recurringId
+    );
+    const hasControlUniqueIdx = controlIdx.some(
+      (idx) => idx.unique === true && idx.key && idx.key.userId === 1
+    );
+    const hasCategoryUniqueIdx = categoryIdx.some(
+      (idx) => idx.unique === true && idx.key && idx.key.nameLower === 1
+    );
+    const hasSessionUniqueIdx = sessionIdx.some(
+      (idx) => idx.unique === true && idx.key && idx.key.jti === 1
+    );
+
+    const degraded = [];
+    if (!hasRecurringPartialIdx) degraded.push('recurring_idempotency_index');
+    if (!hasControlUniqueIdx) degraded.push('savings_control_unique_index');
+    if (!hasCategoryUniqueIdx) degraded.push('category_unique_index');
+    if (!hasSessionUniqueIdx) degraded.push('session_jti_unique_index');
+
+    indexDiagnostics.checked = true;
+    indexDiagnostics.healthy = degraded.length === 0;
+    indexDiagnostics.degradedFeatures = degraded;
+    indexDiagnostics.details = {
+      recurringPartialUniqueIndex: hasRecurringPartialIdx,
+      savingsControlUniqueIndex: hasControlUniqueIdx,
+      categoryUniqueIndex: hasCategoryUniqueIdx,
+      sessionJtiUniqueIndex: hasSessionUniqueIdx,
+    };
+    indexDiagnostics.lastCheckedAt = new Date().toISOString();
+
+    if (degraded.length > 0) {
+      logger.warn({ degraded }, 'Critical database indexes missing — run migrate-v2.js --apply');
+    } else {
+      logger.info('Critical database indexes verified.');
+    }
+  } catch (err) {
+    indexDiagnostics.checked = true;
+    indexDiagnostics.healthy = false;
+    indexDiagnostics.degradedFeatures = ['index_verification_failed'];
+    logger.warn({ err: err.message }, 'Warning verifying database indexes');
+  }
+
+  return indexDiagnostics;
+}
+
+function getIndexDiagnostics() {
+  return { ...indexDiagnostics };
+}
 
 const connectDB = async () => {
   try {
@@ -11,67 +97,25 @@ const connectDB = async () => {
       socketTimeoutMS: 45000,
     });
 
-    console.log(`[MongoDB] Connected successfully: ${conn.connection.host}`);
-    await verifyIndexes();
+    logger.info({ host: conn.connection.host }, 'MongoDB connected');
+    await verifyCriticalIndexes();
   } catch (error) {
-    console.error(`[MongoDB] Connection error: ${error.message}`);
+    logger.error({ err: error.message }, 'MongoDB connection error');
     if (process.env.NODE_ENV === 'production') {
       process.exit(1);
     }
   }
 };
 
-// Verify critical schema indexes on database connection (Phase 10)
-const verifyIndexes = async () => {
-  try {
-    const User = require('../models/User');
-    const { Expense } = require('../models/Expense');
-    const { Income } = require('../models/Income');
-    const { Savings } = require('../models/Savings');
-    const { SavingsGoal } = require('../models/SavingsGoal');
-    const { SavingsControl } = require('../models/SavingsControl');
-    const { Category } = require('../models/Category');
-    const { Recurring } = require('../models/Recurring');
-
-    await Promise.all([
-      User.syncIndexes().catch(() => {}),
-      Expense.syncIndexes().catch(() => {}),
-      Income.syncIndexes().catch(() => {}),
-      Savings.syncIndexes().catch(() => {}),
-      SavingsGoal.syncIndexes().catch(() => {}),
-      SavingsControl.syncIndexes().catch(() => {}),
-      Category.syncIndexes().catch(() => {}),
-      Recurring.syncIndexes().catch(() => {}),
-    ]);
-    console.log('[MongoDB] Critical database indexes verified.');
-  } catch (err) {
-    console.warn(`[MongoDB] Warning checking indexes: ${err.message}`);
-  }
-};
-
-// Monitor connection events
 mongoose.connection.on('disconnected', () => {
-  console.warn('[MongoDB] Connection lost. Attempting reconnect...');
+  logger.warn('MongoDB connection lost. Attempting reconnect...');
 });
 
 mongoose.connection.on('reconnected', () => {
-  console.log('[MongoDB] Connection restored.');
+  logger.info('MongoDB connection restored.');
+  verifyCriticalIndexes().catch(() => {});
 });
 
-// Graceful process shutdown
-const gracefulShutdown = async (signal) => {
-  console.log(`\n[Process] Received ${signal}. Closing MongoDB connection gracefully...`);
-  try {
-    await mongoose.connection.close(false);
-    console.log('[MongoDB] Connection closed.');
-    process.exit(0);
-  } catch (err) {
-    console.error('[MongoDB] Error during graceful close:', err);
-    process.exit(1);
-  }
-};
-
-process.on('SIGINT', () => gracefulShutdown('SIGINT'));
-process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
-
 module.exports = connectDB;
+module.exports.verifyCriticalIndexes = verifyCriticalIndexes;
+module.exports.getIndexDiagnostics = getIndexDiagnostics;

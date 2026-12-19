@@ -6,7 +6,8 @@ const { SavingsGoal } = require('../models/SavingsGoal');
 const { Budget } = require('../models/Budget');
 const User = require('../models/User');
 const { calculateUserSavingsBalance } = require('./savingsController');
-const { getMonthBoundaries } = require('../utils/dateUtils');
+const { getMonthBoundaries, getZonedDateParts } = require('../utils/dateUtils');
+const { toPaise, fromPaise } = require('../utils/money');
 
 // Helper to get month name
 const MONTH_NAMES = [
@@ -203,21 +204,30 @@ const getDashboardData = async (req, res, next) => {
       }),
     ]);
 
-    const monthExpenses = monthlyExpenseAgg.length > 0 ? monthlyExpenseAgg[0].total : 0;
-    const priorMonthExpenses = priorMonthlyExpenseAgg.length > 0 ? priorMonthlyExpenseAgg[0].total : 0;
+    const monthExpensesPaise = monthlyExpenseAgg.length > 0 ? toPaise(monthlyExpenseAgg[0].total) : 0;
+    const priorMonthExpensesPaise = priorMonthlyExpenseAgg.length > 0 ? toPaise(priorMonthlyExpenseAgg[0].total) : 0;
     const monthExpensesCount = monthlyExpenseAgg.length > 0 ? monthlyExpenseAgg[0].count : 0;
-    const monthIncome = monthlyIncomeAgg.length > 0 ? monthlyIncomeAgg[0].total : 0;
-    const monthSavingsDeposits = monthlySavingsAgg.length > 0 ? monthlySavingsAgg[0].deposits : 0;
-    const monthSavingsWithdrawals = monthlySavingsAgg.length > 0 ? monthlySavingsAgg[0].withdrawals : 0;
-    const monthNetSavings = Math.max(0, monthSavingsDeposits - monthSavingsWithdrawals);
+    const monthIncomePaise = monthlyIncomeAgg.length > 0 ? toPaise(monthlyIncomeAgg[0].total) : 0;
+    const monthSavingsDepositsPaise = monthlySavingsAgg.length > 0 ? toPaise(monthlySavingsAgg[0].deposits) : 0;
+    const monthSavingsWithdrawalsPaise = monthlySavingsAgg.length > 0 ? toPaise(monthlySavingsAgg[0].withdrawals) : 0;
+
+    const monthExpenses = fromPaise(monthExpensesPaise);
+    const priorMonthExpenses = fromPaise(priorMonthExpensesPaise);
+    const monthIncome = fromPaise(monthIncomePaise);
+    const monthSavingsDeposits = fromPaise(monthSavingsDepositsPaise);
+    const monthSavingsWithdrawals = fromPaise(monthSavingsWithdrawalsPaise);
+    // Preserve authentic signed net savings (negative if monthly withdrawals exceed deposits)
+    const monthNetSavings = fromPaise(monthSavingsDepositsPaise - monthSavingsWithdrawalsPaise);
 
     // Available Balance for the selected month: Monthly Income − Monthly Expenses
-    // Savings has absolutely no impact on Available Balance.
-    const availableBalance = Math.round((monthIncome - monthExpenses) * 100) / 100;
+    // Savings has absolutely no impact on Available Balance. Never clamped to 0.
+    const availableBalance = fromPaise(monthIncomePaise - monthExpensesPaise);
 
-    const budgetAmount = budgetDoc ? budgetDoc.amount : 0;
-    const remainingBudget = Math.max(0, budgetAmount - monthExpenses);
-    const budgetUsagePercent = budgetAmount > 0 ? Math.round((monthExpenses / budgetAmount) * 1000) / 10 : 0;
+    const budgetAmountPaise = budgetDoc ? toPaise(budgetDoc.amount) : 0;
+    const budgetAmount = fromPaise(budgetAmountPaise);
+    // Preserve signed remainingBudget (negative when spending exceeds budget)
+    const remainingBudget = fromPaise(budgetAmountPaise - monthExpensesPaise);
+    const budgetUsagePercent = budgetAmountPaise > 0 ? Math.round((monthExpensesPaise / budgetAmountPaise) * 1000) / 10 : 0;
 
     // 3. Category Breakdown for the Selected Month & Prior Month
     const [categoryBreakdown, priorCategoryBreakdown] = await Promise.all([
@@ -402,17 +412,21 @@ const getDashboardData = async (req, res, next) => {
 const getDetailedAnalytics = async (req, res, next) => {
   try {
     const userId = req.user._id;
+    const userTimezone = req.user?.timezone || 'Asia/Kolkata';
     const now = new Date();
-    const month = parseInt(req.query.month, 10) || now.getMonth() + 1;
-    const year = parseInt(req.query.year, 10) || now.getFullYear();
+    const zonedNow = getZonedDateParts(now, userTimezone);
+    const month = parseInt(req.query.month, 10) || zonedNow.month;
+    const year = parseInt(req.query.year, 10) || zonedNow.year;
 
-    const startOfMonth = new Date(year, month - 1, 1);
-    const endOfMonth = new Date(year, month, 0, 23, 59, 59, 999);
+    const { startOfMonth, endOfMonth } = getMonthBoundaries(year, month, userTimezone);
 
     const priorMonth = month === 1 ? 12 : month - 1;
     const priorYear = month === 1 ? year - 1 : year;
-    const startOfPriorMonth = new Date(priorYear, priorMonth - 1, 1);
-    const endOfPriorMonth = new Date(priorYear, priorMonth, 0, 23, 59, 59, 999);
+    const { startOfMonth: startOfPriorMonth, endOfMonth: endOfPriorMonth } = getMonthBoundaries(
+      priorYear,
+      priorMonth,
+      userTimezone
+    );
 
     const [
       currentMonthExp,
@@ -458,12 +472,12 @@ const getDetailedAnalytics = async (req, res, next) => {
       ]),
     ]);
 
-    const curExp = currentMonthExp.length > 0 ? currentMonthExp[0].total : 0;
-    const prvExp = priorMonthExp.length > 0 ? priorMonthExp[0].total : 0;
-    const curInc = currentMonthInc.length > 0 ? currentMonthInc[0].total : 0;
-    const prvInc = priorMonthInc.length > 0 ? priorMonthInc[0].total : 0;
-    const curSav = currentMonthSav.length > 0 ? currentMonthSav[0].deposits : 0;
-    const prvSav = priorMonthSav.length > 0 ? priorMonthSav[0].deposits : 0;
+    const curExp = currentMonthExp.length > 0 ? fromPaise(toPaise(currentMonthExp[0].total)) : 0;
+    const prvExp = priorMonthExp.length > 0 ? fromPaise(toPaise(priorMonthExp[0].total)) : 0;
+    const curInc = currentMonthInc.length > 0 ? fromPaise(toPaise(currentMonthInc[0].total)) : 0;
+    const prvInc = priorMonthInc.length > 0 ? fromPaise(toPaise(priorMonthInc[0].total)) : 0;
+    const curSav = currentMonthSav.length > 0 ? fromPaise(toPaise(currentMonthSav[0].deposits)) : 0;
+    const prvSav = priorMonthSav.length > 0 ? fromPaise(toPaise(priorMonthSav[0].deposits)) : 0;
 
     const expChange = prvExp > 0 ? Math.round(((curExp - prvExp) / prvExp) * 1000) / 10 : 0;
     const incChange = prvInc > 0 ? Math.round(((curInc - prvInc) / prvInc) * 1000) / 10 : 0;

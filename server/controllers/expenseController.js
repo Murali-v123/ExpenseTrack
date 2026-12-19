@@ -1,6 +1,7 @@
 const { Expense, EXPENSE_CATEGORIES, PAYMENT_METHODS } = require('../models/Expense');
 const { Budget } = require('../models/Budget');
-const { validateAmount, escapeRegex, isValidObjectId, parseValidDate } = require('../utils/money');
+const { validateAmount, escapeRegex, isValidObjectId, parseValidDate, toPaise, fromPaise } = require('../utils/money');
+const { getMonthBoundaries, getZonedDateParts } = require('../utils/dateUtils');
 
 // @desc    Create new expense
 // @route   POST /api/expenses
@@ -117,8 +118,8 @@ const getExpenses = async (req, res, next) => {
       const m = parseInt(month, 10);
       const y = parseInt(year, 10);
       if (m >= 1 && m <= 12 && y >= 1900 && y <= 2100) {
-        const startOfMonth = new Date(y, m - 1, 1);
-        const endOfMonth = new Date(y, m, 0, 23, 59, 59, 999);
+        const userTimezone = req.user?.timezone || 'Asia/Kolkata';
+        const { startOfMonth, endOfMonth } = getMonthBoundaries(y, m, userTimezone);
         query.date = { $gte: startOfMonth, $lte: endOfMonth };
       }
     }
@@ -352,15 +353,15 @@ const permanentDeleteExpense = async (req, res, next) => {
 // @access  Private
 const getExpenseSummary = async (req, res, next) => {
   try {
-    const now = new Date();
+    const userTimezone = req.user?.timezone || 'Asia/Kolkata';
+    const zonedNow = getZonedDateParts(new Date(), userTimezone);
     const rawMonth = parseInt(req.query.month, 10);
     const rawYear = parseInt(req.query.year, 10);
 
-    const month = !isNaN(rawMonth) && rawMonth >= 1 && rawMonth <= 12 ? rawMonth : now.getMonth() + 1;
-    const year = !isNaN(rawYear) && rawYear >= 1900 && rawYear <= 2100 ? rawYear : now.getFullYear();
+    const month = !isNaN(rawMonth) && rawMonth >= 1 && rawMonth <= 12 ? rawMonth : zonedNow.month;
+    const year = !isNaN(rawYear) && rawYear >= 1900 && rawYear <= 2100 ? rawYear : zonedNow.year;
 
-    const startOfMonth = new Date(year, month - 1, 1);
-    const endOfMonth = new Date(year, month, 0, 23, 59, 59, 999);
+    const { startOfMonth, endOfMonth } = getMonthBoundaries(year, month, userTimezone);
 
     const matchUserMonth = {
       userId: req.user._id,
@@ -402,28 +403,31 @@ const getExpenseSummary = async (req, res, next) => {
       year,
     });
 
-    const totalSpent = stats.length > 0 ? stats[0].totalSpent : 0;
+    const totalSpentPaise = stats.length > 0 ? toPaise(stats[0].totalSpent) : 0;
+    const totalSpent = fromPaise(totalSpentPaise);
     const count = stats.length > 0 ? stats[0].count : 0;
-    const avgExpense = stats.length > 0 ? stats[0].avgExpense : 0;
-    const maxExpense = stats.length > 0 ? stats[0].maxExpense : 0;
-    const budgetAmount = budgetDoc ? budgetDoc.amount : 0;
-    const remainingBudget = Math.max(0, budgetAmount - totalSpent);
-    const budgetUsagePercent = budgetAmount > 0 ? (totalSpent / budgetAmount) * 100 : 0;
+    const avgExpense = stats.length > 0 ? fromPaise(toPaise(stats[0].avgExpense)) : 0;
+    const maxExpense = stats.length > 0 ? fromPaise(toPaise(stats[0].maxExpense)) : 0;
+    const budgetAmountPaise = budgetDoc ? toPaise(budgetDoc.amount) : 0;
+    const budgetAmount = fromPaise(budgetAmountPaise);
+    // Preserve signed remainingBudget (negative indicates overspend deficit)
+    const remainingBudget = fromPaise(budgetAmountPaise - totalSpentPaise);
+    const budgetUsagePercent = budgetAmountPaise > 0 ? (totalSpentPaise / budgetAmountPaise) * 100 : 0;
 
     res.status(200).json({
       success: true,
       month,
       year,
       summary: {
-        totalSpent: Math.round(totalSpent * 100) / 100,
+        totalSpent,
         count,
-        avgExpense: Math.round(avgExpense * 100) / 100,
-        maxExpense: Math.round(maxExpense * 100) / 100,
+        avgExpense,
+        maxExpense,
         budget: budgetAmount,
-        remainingBudget: Math.round(remainingBudget * 100) / 100,
+        remainingBudget,
         budgetUsagePercent: Math.round(budgetUsagePercent * 10) / 10,
         isNearBudget: budgetAmount > 0 && budgetUsagePercent >= 80 && budgetUsagePercent < 100,
-        isOverBudget: budgetAmount > 0 && totalSpent > budgetAmount,
+        isOverBudget: budgetAmount > 0 && totalSpentPaise > budgetAmountPaise,
       },
       categories: categoryStats.map((c) => ({
         category: c._id,

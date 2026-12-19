@@ -28,7 +28,7 @@ describe('StatCard', () => {
     );
     const trend = screen.getByText('+12%');
     expect(trend).toBeInTheDocument();
-    expect(trend.className).toMatch(/text-\[#22c55e\]|green/);
+    expect(trend.className).toMatch(/text-\[var\(--color-success\)\]|green/);
   });
 
   it('renders trend indicator with negative style', () => {
@@ -51,7 +51,7 @@ describe('StatCard', () => {
     const { container } = render(
       <StatCard title="Income" value="₹50,000" variant="emerald" />
     );
-    // emerald variant has specific background class
-    expect(container.firstChild.className).toMatch(/bg-\[#141b16\]/);
+    // emerald variant has semantic surface token class
+    expect(container.firstChild.className).toMatch(/bg-\[var\(--color-success-surface\)\]/);
   });
 });

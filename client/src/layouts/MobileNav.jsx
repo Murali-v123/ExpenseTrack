@@ -40,9 +40,9 @@ export const MobileHeader = () => {
   const { user } = useAuth();
 
   return (
-    <header className="md:hidden flex items-center justify-between px-4 h-14 bg-[#111111] border-b border-[#262626] sticky top-0 z-30">
+    <header className="md:hidden flex items-center justify-between px-4 h-14 bg-[var(--color-surface-nav)] border-b border-[var(--color-border-subtle)] sticky top-0 z-30">
       <div className="flex items-center gap-2.5">
-        <div className="w-7 h-7 rounded-md bg-[#1c1c1c] border border-[#333333] flex items-center justify-center p-1">
+        <div className="w-7 h-7 rounded-md bg-[var(--color-surface-card)] border border-[var(--color-border-card)] flex items-center justify-center p-1">
           <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4">
             <path d="M4 17L11 6H15L8 17H4Z" fill="var(--color-primary)" />
             <path d="M10 18L17 7H21L14 18H10Z" fill="var(--color-primary)" fillOpacity="0.7" />
@@ -89,11 +89,11 @@ export const MobileBottomNav = () => {
       {/* More Sheet */}
       <div
         ref={sheetRef}
-        className={`md:hidden fixed bottom-14 left-0 right-0 z-40 bg-[#111111] border-t border-[#262626] transition-transform duration-200 ease-out ${
+        className={`md:hidden fixed bottom-14 left-0 right-0 z-40 bg-[var(--color-surface-nav)] border-t border-[var(--color-border-subtle)] transition-transform duration-200 ease-out ${
           moreOpen ? 'translate-y-0' : 'translate-y-full'
         }`}
       >
-        <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#262626]">
+        <div className="flex items-center justify-between px-4 py-2.5 border-b border-[var(--color-border-subtle)]">
           <span className="text-[11px] font-semibold text-[var(--color-text-muted)] uppercase tracking-wider">Extended Tools</span>
           <button
             onClick={() => setMoreOpen(false)}
@@ -113,8 +113,8 @@ export const MobileBottomNav = () => {
                 to={item.path}
                 className={`flex flex-col items-center justify-center p-3 rounded-lg text-xs font-medium transition-colors ${
                   active
-                    ? 'bg-[#1c1c1c] text-white border border-[var(--color-primary)]/40'
-                    : 'text-[var(--color-text-muted)] hover:text-white bg-[#171717] border border-[#262626]'
+                    ? 'bg-[var(--color-surface-card)] text-white border border-[var(--color-primary)]/40'
+                    : 'text-[var(--color-text-muted)] hover:text-white bg-[var(--color-surface-subtle)] border border-[var(--color-border-subtle)]'
                 }`}
               >
                 <Icon className={`w-4 h-4 mb-1.5 ${active ? 'text-[var(--color-primary)]' : 'text-[var(--color-text-muted)]'}`} />
@@ -126,7 +126,7 @@ export const MobileBottomNav = () => {
       </div>
 
       {/* Bottom Bar */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 h-14 bg-[#111111] border-t border-[#262626] z-30 flex items-center justify-around px-1">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 h-14 bg-[var(--color-surface-nav)] border-t border-[var(--color-border-subtle)] z-30 flex items-center justify-around px-1">
         {PRIMARY_NAV.map((item) => {
           const Icon = item.icon;
           return (
@@ -144,7 +144,7 @@ export const MobileBottomNav = () => {
                 <>
                   <Icon
                     className={`w-4 h-4 mb-0.5 ${
-                      isActive ? 'text-[var(--color-primary)]' : 'text-[#6b7280]'
+                      isActive ? 'text-[var(--color-primary)]' : 'text-[var(--color-text-subtle)]'
                     }`}
                   />
                   <span>{item.name}</span>
@@ -164,7 +164,7 @@ export const MobileBottomNav = () => {
         >
           <MoreHorizontal
             className={`w-4 h-4 mb-0.5 ${
-              isMoreActive || moreOpen ? 'text-[var(--color-primary)]' : 'text-[#6b7280]'
+              isMoreActive || moreOpen ? 'text-[var(--color-primary)]' : 'text-[var(--color-text-subtle)]'
             }`}
           />
           <span>More</span>

@@ -271,14 +271,46 @@ Access the application at `http://localhost:5173`.
    - **Build Command**: `npm run build`
    - **Output Directory**: `dist`
 3. Configure `vercel.json`:
-   - The included `client/vercel.json` already contains SPA rewrites and proxy rules.
+   - Update `client/vercel.json` to replace `REPLACE_WITH_RENDER_BACKEND_URL` with your deployed Render backend hostname (`prebuild` via `client/scripts/check-vercel.cjs` blocks placeholder URLs in production builds).
 4. Set Environment Variable:
-   - `VITE_API_URL`: `/api` (or `https://expensetrack-api.onrender.com/api`)
+   - `VITE_API_URL`: `/api` (proxied through `vercel.json` in production or `vite.config.js` in development).
 5. Deploy and add the assigned Vercel URL back to your Render `CLIENT_URL` configuration.
 
 ---
 
-## 10. Folder Structure
+## 10. Testing, Verification & Operations
+
+### Backend Tests
+```bash
+cd server
+node test-suite.js
+npx jest --runInBand --forceExit --coverage
+node scripts/verify-contrast.js
+```
+
+### Frontend Tests, Design Token Scan & E2E
+```bash
+cd client
+node scripts/check-hex.cjs
+npm run lint
+npm test
+npm run build
+npx playwright test
+```
+
+### Architecture Decision Records & Operational Docs
+- [Financial Money Model ADR](docs/adr/001-financial-money-model.md)
+- [Authentication & Session Model ADR](docs/adr/002-auth-and-session-model.md)
+- [Savings Architecture ADR](docs/adr/003-savings-architecture.md)
+- [Backup & Restore Strategy ADR](docs/adr/004-backup-and-restore-strategy.md)
+- [Recurring Transaction Architecture ADR](docs/adr/005-recurring-transaction-architecture.md)
+- [Backup & Restore Runbook](docs/BACKUP-STRATEGY.md)
+- [Release Process](docs/RELEASE-PROCESS.md)
+- [Changelog](CHANGELOG.md)
+
+---
+
+## 11. Folder Structure
 
 ```
 ExpenseTrack/

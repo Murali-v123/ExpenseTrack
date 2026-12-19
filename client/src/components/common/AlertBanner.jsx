@@ -4,24 +4,24 @@ import { AlertTriangle, AlertCircle, Info } from 'lucide-react';
 const AlertBanner = ({ type = 'warning', title, message, action, onAction, onDismiss }) => {
   const styles = {
     warning: {
-      bg: 'bg-[#1e1b14] border-[#383020] text-[var(--color-warning)]',
+      bg: 'bg-[var(--color-warning-bg)] border-[var(--color-warning-bg)] text-[var(--color-warning)]',
       icon: AlertTriangle,
       iconColor: 'text-[var(--color-warning)]',
     },
     danger: {
-      bg: 'bg-[#201515] border-[#3d2020] text-[var(--color-expense)]',
+      bg: 'bg-[var(--color-danger-bg)] border-[var(--color-danger-border)] text-[var(--color-expense)]',
       icon: AlertCircle,
       iconColor: 'text-[var(--color-expense)]',
     },
     info: {
-      bg: 'bg-[#141822] border-[#20293d] text-[#38bdf8]',
+      bg: 'bg-[var(--color-savings-bg)] border-[var(--color-savings-bg)] text-[var(--color-savings-muted)]',
       icon: Info,
-      iconColor: 'text-[#38bdf8]',
+      iconColor: 'text-[var(--color-savings-muted)]',
     },
     emerald: {
-      bg: 'bg-[#131d17] border-[#203828] text-[#22c55e]',
+      bg: 'bg-[var(--color-success-bg)] border-[var(--color-success-bg)] text-[var(--color-success)]',
       icon: Info,
-      iconColor: 'text-[#22c55e]',
+      iconColor: 'text-[var(--color-success)]',
     },
   };
 
@@ -33,7 +33,7 @@ const AlertBanner = ({ type = 'warning', title, message, action, onAction, onDis
       <Icon className={`w-4 h-4 shrink-0 mt-0.5 ${current.iconColor}`} />
       <div className="flex-1 min-w-0">
         {title && <h5 className="text-xs sm:text-sm font-semibold text-white tracking-tight">{title}</h5>}
-        {message && <p className="text-xs text-[#d1d5db] mt-0.5 leading-relaxed">{message}</p>}
+        {message && <p className="text-xs text-[var(--color-text-muted)] mt-0.5 leading-relaxed">{message}</p>}
       </div>
       {action && onAction && (
         <button

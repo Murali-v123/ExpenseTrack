@@ -20,9 +20,9 @@ const EMOJI_OPTIONS = [
 ];
 
 const COLOR_OPTIONS = [
-  'var(--color-primary)','#22c55e','var(--color-savings)','var(--color-warning)','#ec4899',
+  'var(--color-primary)','var(--color-success)','var(--color-savings)','var(--color-warning)','#ec4899',
   '#8b5cf6','var(--color-expense)','#06b6d4','#84cc16','#f97316',
-  '#14b8a6','#64748b','#eab308','#0ea5e9','#a855f7',
+  '#14b8a6','var(--color-text-subtle)','#eab308','#0ea5e9','#a855f7',
 ];
 
 const DEFAULT_FORM = {
@@ -173,7 +173,7 @@ const CategoryPage = () => {
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex items-center gap-1.5 border-b border-[#262626] pb-3">
+      <div className="flex items-center gap-1.5 border-b border-[var(--color-border-subtle)] pb-3">
         {[
           { id: 'all', label: 'All Categories' },
           { id: 'expense', label: 'Expenses' },
@@ -185,7 +185,7 @@ const CategoryPage = () => {
             className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
               filterType === tab.id
                 ? 'bg-[var(--color-primary)] text-[var(--color-primary-text)]'
-                : 'text-[var(--color-text-muted)] hover:text-white bg-[var(--color-bg)] border border-[#262626]'
+                : 'text-[var(--color-text-muted)] hover:text-white bg-[var(--color-bg)] border border-[var(--color-border-subtle)]'
             }`}
           >
             {tab.label}
@@ -209,8 +209,8 @@ const CategoryPage = () => {
             </div>
 
             {customCategories.length === 0 ? (
-              <div className="bg-[var(--color-surface)] border border-[#262626] rounded-xl p-8 text-center">
-                <div className="w-10 h-10 rounded-lg bg-[var(--color-bg)] border border-[#2e2e2e] flex items-center justify-center mx-auto mb-3">
+              <div className="bg-[var(--color-surface)] border border-[var(--color-border-subtle)] rounded-xl p-8 text-center">
+                <div className="w-10 h-10 rounded-lg bg-[var(--color-bg)] border border-[var(--color-border-muted)] flex items-center justify-center mx-auto mb-3">
                   <Tag className="w-5 h-5 text-[var(--color-primary)]" />
                 </div>
                 <p className="text-[var(--color-text)] font-medium text-xs sm:text-sm">No custom categories yet</p>
@@ -227,7 +227,7 @@ const CategoryPage = () => {
                 {customCategories.map((cat) => (
                   <div
                     key={cat._id}
-                    className="bg-[var(--color-surface)] border border-[#262626] rounded-xl p-3.5 flex items-center gap-3 hover:border-[#383838] transition-colors"
+                    className="bg-[var(--color-surface)] border border-[var(--color-border-subtle)] rounded-xl p-3.5 flex items-center gap-3 hover:border-[var(--color-border)] transition-colors"
                   >
                     <div
                       className="w-9 h-9 rounded-lg flex items-center justify-center text-lg flex-shrink-0"
@@ -284,7 +284,7 @@ const CategoryPage = () => {
                 {predefinedCategories.map((cat) => (
                   <div
                     key={cat._id || cat.name}
-                    className="bg-[var(--color-bg)] border border-[#262626] rounded-lg p-2.5 flex items-center gap-2 opacity-80"
+                    className="bg-[var(--color-bg)] border border-[var(--color-border-subtle)] rounded-lg p-2.5 flex items-center gap-2 opacity-80"
                   >
                     <div
                       className="w-7 h-7 rounded flex items-center justify-center text-sm flex-shrink-0"
@@ -299,7 +299,7 @@ const CategoryPage = () => {
                   </div>
                 ))}
               </div>
-              <p className="text-[11px] text-[#6b7280] mt-2">Standard categories cannot be altered or removed.</p>
+              <p className="text-[11px] text-[var(--color-text-subtle)] mt-2">Standard categories cannot be altered or removed.</p>
             </div>
           )}
         </div>
@@ -308,8 +308,8 @@ const CategoryPage = () => {
       {/* Create / Edit Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70">
-          <div className="bg-[var(--color-surface)] border border-[#2e2e2e] rounded-xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl">
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#262626] bg-[var(--color-bg)]">
+          <div className="bg-[var(--color-surface)] border border-[var(--color-border-muted)] rounded-xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--color-border-subtle)] bg-[var(--color-bg)]">
               <h2 className="text-sm font-semibold text-white">
                 {editingCategory ? 'Edit Category' : 'New Category'}
               </h2>
@@ -347,7 +347,7 @@ const CategoryPage = () => {
                       className={`flex-1 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors border cursor-pointer ${
                         formData.type === t
                           ? 'bg-[var(--color-primary)] text-[var(--color-primary-text)] border-[var(--color-primary)]'
-                          : 'bg-[var(--color-bg)] text-[var(--color-text-muted)] border-[#262626] hover:text-white'
+                          : 'bg-[var(--color-bg)] text-[var(--color-text-muted)] border-[var(--color-border-subtle)] hover:text-white'
                       }`}
                     >
                       {t}
@@ -447,7 +447,7 @@ const CategoryPage = () => {
       {deleteTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70">
           <div className="bg-[var(--color-surface)] border border-[var(--color-expense)]/30 rounded-xl w-full max-w-sm p-5 shadow-2xl">
-            <div className="w-10 h-10 rounded-lg bg-[#291414] flex items-center justify-center mx-auto mb-3">
+            <div className="w-10 h-10 rounded-lg bg-[var(--color-danger-bg)] flex items-center justify-center mx-auto mb-3">
               <AlertCircle className="w-5 h-5 text-[var(--color-expense)]" />
             </div>
             <h3 className="text-white font-semibold text-center text-sm mb-1.5">Category In Use</h3>
@@ -466,7 +466,7 @@ const CategoryPage = () => {
               <button
                 onClick={handleForceDelete}
                 disabled={isDeletingId === deleteTarget?.category._id}
-                className="flex-1 py-2 rounded-lg bg-[var(--color-expense)] hover:bg-[#dc2626] text-white text-xs font-semibold transition-colors disabled:opacity-60 flex items-center justify-center gap-1.5"
+                className="flex-1 py-2 rounded-lg bg-[var(--color-expense)] hover:bg-[var(--color-expense-hover)] text-white text-xs font-semibold transition-colors disabled:opacity-60 flex items-center justify-center gap-1.5"
               >
                 {isDeletingId === deleteTarget?.category._id && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 Delete Anyway

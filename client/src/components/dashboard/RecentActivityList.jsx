@@ -5,7 +5,7 @@ import { formatDate } from '../../utils/currency';
 
 export const RecentActivityList = ({ recent = [], currency = 'INR', formatMoney }) => {
   return (
-    <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[#262626] shadow-sm">
+    <div className="p-4 sm:p-5 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] shadow-sm">
       <div className="flex items-center justify-between mb-4">
         <div>
           <h3 className="text-sm font-bold text-white tracking-tight">Recent Activity</h3>
@@ -13,7 +13,7 @@ export const RecentActivityList = ({ recent = [], currency = 'INR', formatMoney 
         </div>
         <Link
           to="/search"
-          className="text-xs font-medium px-2.5 py-1 rounded-lg bg-[var(--color-bg)] hover:bg-[var(--color-surface-2)] border border-[#2a2a2a] text-[var(--color-text-muted)] transition-colors"
+          className="text-xs font-medium px-2.5 py-1 rounded-lg bg-[var(--color-bg)] hover:bg-[var(--color-surface-2)] border border-[var(--color-surface-hover)] text-[var(--color-text-muted)] transition-colors"
         >
           Search All
         </Link>
@@ -24,7 +24,7 @@ export const RecentActivityList = ({ recent = [], currency = 'INR', formatMoney 
           No transactions recorded yet. Record your income, expenses, or savings above.
         </div>
       ) : (
-        <div className="divide-y divide-[#262626]">
+        <div className="divide-y divide-[var(--color-border-subtle)]">
           {recent.map((item) => {
             const isIncome = item.type === 'income';
             const isExpense = item.type === 'expense';
@@ -39,12 +39,12 @@ export const RecentActivityList = ({ recent = [], currency = 'INR', formatMoney 
                   <div
                     className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                       isIncome
-                        ? 'bg-[#142318] text-[#22c55e] border border-[#22c55e]/20'
+                        ? 'bg-[var(--color-success-bg)] text-[var(--color-success)] border border-[var(--color-success)]/20'
                         : isExpense
-                        ? 'bg-[#291414] text-[var(--color-expense)] border border-[var(--color-expense)]/20'
+                        ? 'bg-[var(--color-danger-bg)] text-[var(--color-expense)] border border-[var(--color-expense)]/20'
                         : isSavingsDeposit
-                        ? 'bg-[#141d2e] text-[var(--color-savings)] border border-[var(--color-savings)]/20'
-                        : 'bg-[#261f14] text-[var(--color-warning)] border border-[var(--color-warning)]/20'
+                        ? 'bg-[var(--color-savings-bg)] text-[var(--color-savings)] border border-[var(--color-savings)]/20'
+                        : 'bg-[var(--color-warning-bg)] text-[var(--color-warning)] border border-[var(--color-warning)]/20'
                     }`}
                   >
                     {isIncome ? (
@@ -67,7 +67,7 @@ export const RecentActivityList = ({ recent = [], currency = 'INR', formatMoney 
                   <span
                     className={`text-xs sm:text-sm font-bold ${
                       isIncome
-                        ? 'text-[#22c55e]'
+                        ? 'text-[var(--color-success)]'
                         : isExpense
                         ? 'text-[var(--color-expense)]'
                         : isSavingsDeposit

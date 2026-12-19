@@ -1,5 +1,6 @@
 const { Income, INCOME_CATEGORIES } = require('../models/Income');
-const { validateAmount, escapeRegex, isValidObjectId, parseValidDate } = require('../utils/money');
+const { validateAmount, escapeRegex, isValidObjectId, parseValidDate, toPaise, fromPaise } = require('../utils/money');
+const { getMonthBoundaries, getZonedDateParts } = require('../utils/dateUtils');
 
 // @desc    Create new income
 // @route   POST /api/income
@@ -98,8 +99,8 @@ const getIncomes = async (req, res, next) => {
       const m = parseInt(month, 10);
       const y = parseInt(year, 10);
       if (m >= 1 && m <= 12 && y >= 1900 && y <= 2100) {
-        const startOfMonth = new Date(y, m - 1, 1);
-        const endOfMonth = new Date(y, m, 0, 23, 59, 59, 999);
+        const userTimezone = req.user?.timezone || 'Asia/Kolkata';
+        const { startOfMonth, endOfMonth } = getMonthBoundaries(y, m, userTimezone);
         query.date = { $gte: startOfMonth, $lte: endOfMonth };
       }
     }
@@ -331,15 +332,15 @@ const permanentDeleteIncome = async (req, res, next) => {
 // @access  Private
 const getIncomeSummary = async (req, res, next) => {
   try {
-    const now = new Date();
+    const userTimezone = req.user?.timezone || 'Asia/Kolkata';
+    const zonedNow = getZonedDateParts(new Date(), userTimezone);
     const rawMonth = parseInt(req.query.month, 10);
     const rawYear = parseInt(req.query.year, 10);
 
-    const month = !isNaN(rawMonth) && rawMonth >= 1 && rawMonth <= 12 ? rawMonth : now.getMonth() + 1;
-    const year = !isNaN(rawYear) && rawYear >= 1900 && rawYear <= 2100 ? rawYear : now.getFullYear();
+    const month = !isNaN(rawMonth) && rawMonth >= 1 && rawMonth <= 12 ? rawMonth : zonedNow.month;
+    const year = !isNaN(rawYear) && rawYear >= 1900 && rawYear <= 2100 ? rawYear : zonedNow.year;
 
-    const startOfMonth = new Date(year, month - 1, 1);
-    const endOfMonth = new Date(year, month, 0, 23, 59, 59, 999);
+    const { startOfMonth, endOfMonth } = getMonthBoundaries(year, month, userTimezone);
 
     const matchUserMonth = {
       userId: req.user._id,
@@ -372,24 +373,24 @@ const getIncomeSummary = async (req, res, next) => {
       { $sort: { total: -1 } },
     ]);
 
-    const totalIncome = stats.length > 0 ? stats[0].totalIncome : 0;
+    const totalIncome = stats.length > 0 ? fromPaise(toPaise(stats[0].totalIncome)) : 0;
     const count = stats.length > 0 ? stats[0].count : 0;
-    const avgIncome = stats.length > 0 ? stats[0].avgIncome : 0;
-    const maxIncome = stats.length > 0 ? stats[0].maxIncome : 0;
+    const avgIncome = stats.length > 0 ? fromPaise(toPaise(stats[0].avgIncome)) : 0;
+    const maxIncome = stats.length > 0 ? fromPaise(toPaise(stats[0].maxIncome)) : 0;
 
     res.status(200).json({
       success: true,
       month,
       year,
       summary: {
-        totalIncome: Math.round(totalIncome * 100) / 100,
+        totalIncome,
         count,
-        avgIncome: Math.round(avgIncome * 100) / 100,
-        maxIncome: Math.round(maxIncome * 100) / 100,
+        avgIncome,
+        maxIncome,
       },
       categories: categoryStats.map((c) => ({
         category: c._id,
-        amount: Math.round(c.total * 100) / 100,
+        amount: fromPaise(toPaise(c.total)),
         count: c.count,
         percentage: totalIncome > 0 ? Math.round((c.total / totalIncome) * 1000) / 10 : 0,
       })),

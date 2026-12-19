@@ -1,17 +1,30 @@
+const logger = require('../utils/logger');
+const { captureException } = require('../utils/errorTracker');
+
 const errorHandler = (err, req, res, next) => {
   let statusCode = err.status || err.statusCode || (res.statusCode === 200 ? 500 : res.statusCode);
   let message = err.message || 'Internal Server Error';
 
-  // Malformed JSON (Addendum 3)
+  // Malformed JSON
   if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
     statusCode = 400;
     message = 'Malformed JSON in request body';
   }
 
-  // Payload too large (Addendum 3)
+  // Payload too large
   if (err.type === 'entity.too.large' || err.status === 413) {
     statusCode = 413;
     message = 'Payload too large. Maximum request size exceeded.';
+  }
+
+  // Database connectivity / outage errors -> clean 503
+  if (
+    err.name === 'MongoNetworkError' ||
+    err.name === 'MongoServerSelectionError' ||
+    err.name === 'MongooseServerSelectionError'
+  ) {
+    statusCode = 503;
+    message = 'Database temporarily unavailable. Please try again shortly.';
   }
 
   // Mongoose bad ObjectId
@@ -45,17 +58,31 @@ const errorHandler = (err, req, res, next) => {
     message = 'Authentication token expired';
   }
 
-  // Only log detailed stack in development
-  if (process.env.NODE_ENV === 'development') {
-    console.error(`[Error] ${statusCode} - ${message}`, err.stack);
+  if (statusCode >= 500) {
+    logger.error(
+      {
+        requestId: req?.id,
+        method: req?.method,
+        route: req?.originalUrl,
+        statusCode,
+        errName: err.name,
+        message,
+      },
+      'Unhandled server error'
+    );
+    captureException(err, {
+      requestId: req?.id,
+      route: req?.originalUrl,
+      method: req?.method,
+    });
   }
 
-  // Stack only exposed when NODE_ENV === 'development' (unset = production behavior)
   const isDev = process.env.NODE_ENV === 'development';
 
   res.status(statusCode).json({
     success: false,
     message,
+    ...(req?.id && { requestId: req.id }),
     ...(isDev && { stack: err.stack }),
   });
 };

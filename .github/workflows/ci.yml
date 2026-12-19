@@ -7,6 +7,30 @@ on:
     branches: [ main, hardening ]
 
 jobs:
+  secret-and-dependency-audit:
+    name: Secret Scan & Dependency Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks secret scanner
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+
+      - name: Audit production dependencies (server & client)
+        run: |
+          cd server && npm ci --omit=dev && npm audit --omit=dev
+          cd ../client && npm ci --omit=dev && npm audit --omit=dev
+
   backend-audit-and-tests:
     name: Backend Security, Audit & Logic Tests
     runs-on: ubuntu-latest
@@ -32,12 +56,12 @@ jobs:
         working-directory: server
         run: npm ci
 
-      - name: Run legacy logic, security & financial integrity tests
+      - name: Run real-module sanity verification
         run: node server/test-suite.js
 
-      - name: Run Jest unit & integration tests (P1-P10)
+      - name: Run complete Jest backend integration & concurrency suite with coverage
         working-directory: server
-        run: npx jest --testPathIgnorePatterns="app-health" --runInBand --forceExit
+        run: npx jest --runInBand --forceExit --coverage
 
       - name: Verify WCAG contrast compliance
         run: node server/scripts/verify-contrast.js
@@ -66,6 +90,10 @@ jobs:
       - name: Run Vitest component tests (P16)
         working-directory: client
         run: npm test
+
+      - name: Run frontend hardcoded-hex guard
+        working-directory: client
+        run: node scripts/check-hex.cjs
 
       - name: Run frontend linter
         working-directory: client

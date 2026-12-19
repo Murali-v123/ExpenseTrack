@@ -66,19 +66,19 @@ export const ToastProvider = ({ children }) => {
               key={toast.id}
               className={`pointer-events-auto p-3.5 rounded-xl border shadow-xl flex items-center justify-between gap-3 text-xs animate-in slide-in-from-bottom-5 duration-200 ${
                 isError
-                  ? 'bg-[#241414] border-[var(--color-expense)]/30 text-[#fca5a5]'
+                  ? 'bg-[var(--color-danger-surface)] border-[var(--color-expense)]/30 text-[var(--color-expense-muted)]'
                   : isSuccess
-                  ? 'bg-[#142318] border-[#22c55e]/30 text-[#86efac]'
-                  : 'bg-[#1c1c1c] border-[#2e2e2e] text-[var(--color-text)]'
+                  ? 'bg-[var(--color-success-bg)] border-[var(--color-success)]/30 text-[var(--color-income)]'
+                  : 'bg-[var(--color-surface-card)] border-[var(--color-border-muted)] text-[var(--color-text)]'
               }`}
             >
               <div className="flex items-center gap-2 min-w-0">
                 {isSuccess ? (
-                  <CheckCircle2 className="w-4 h-4 text-[#22c55e] shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 text-[var(--color-success)] shrink-0" />
                 ) : isError ? (
                   <AlertCircle className="w-4 h-4 text-[var(--color-expense)] shrink-0" />
                 ) : (
-                  <Info className="w-4 h-4 text-[#38bdf8] shrink-0" />
+                  <Info className="w-4 h-4 text-[var(--color-savings-muted)] shrink-0" />
                 )}
                 <span className="truncate">{toast.message}</span>
               </div>

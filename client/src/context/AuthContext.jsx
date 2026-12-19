@@ -34,6 +34,13 @@ export const AuthProvider = ({ children }) => {
     };
 
     verifyUser();
+
+    const onSessionExpired = () => {
+      setUser(null);
+      localStorage.removeItem('expensetrack_user');
+    };
+    window.addEventListener('auth:session-expired', onSessionExpired);
+    return () => window.removeEventListener('auth:session-expired', onSessionExpired);
   }, []);
 
   const login = async (email, password) => {
@@ -89,7 +96,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const deleteAccount = async () => {
-    await api.delete('/auth/account');
+    await api.delete('/auth/account', { data: { confirmation: 'DELETE' } });
     setUser(null);
     localStorage.removeItem('expensetrack_token');
     localStorage.removeItem('expensetrack_user');

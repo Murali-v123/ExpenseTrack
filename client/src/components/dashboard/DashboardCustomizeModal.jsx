@@ -30,7 +30,7 @@ export const DashboardCustomizeModal = ({
             ].map((card) => (
               <label
                 key={card.id}
-                className="flex items-center justify-between p-2.5 rounded-lg bg-[var(--color-bg)] border border-[#262626] cursor-pointer"
+                className="flex items-center justify-between p-2.5 rounded-lg bg-[var(--color-bg)] border border-[var(--color-border-subtle)] cursor-pointer"
               >
                 <span className="text-xs font-medium text-white">{card.label}</span>
                 <input
@@ -58,7 +58,7 @@ export const DashboardCustomizeModal = ({
             ].map((sec) => (
               <label
                 key={sec.id}
-                className="flex items-center justify-between p-2.5 rounded-lg bg-[var(--color-bg)] border border-[#262626] cursor-pointer"
+                className="flex items-center justify-between p-2.5 rounded-lg bg-[var(--color-bg)] border border-[var(--color-border-subtle)] cursor-pointer"
               >
                 <span className="text-xs font-medium text-white">{sec.label}</span>
                 <input

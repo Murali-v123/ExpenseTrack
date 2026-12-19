@@ -6,7 +6,8 @@ const { Budget } = require('../models/Budget');
 const { Recurring } = require('../models/Recurring');
 const { Category } = require('../models/Category');
 const User = require('../models/User');
-const { sanitizeCsvCell, parseValidDate } = require('../utils/money');
+const { sanitizeCsvCell, parseValidDate, toPaise, fromPaise } = require('../utils/money');
+const { getMonthBoundaries, getZonedDateParts } = require('../utils/dateUtils');
 
 // @desc    Export financial records as CSV (Expenses, Income, Savings, Goals, or Monthly Report)
 // @route   GET /api/export/csv
@@ -33,8 +34,8 @@ const exportCSV = async (req, res, next) => {
       const m = parseInt(month, 10);
       const y = parseInt(year, 10);
       if (m >= 1 && m <= 12 && y >= 1900 && y <= 2100) {
-        const startOfMonth = new Date(y, m - 1, 1);
-        const endOfMonth = new Date(y, m, 0, 23, 59, 59, 999);
+        const userTimezone = req.user?.timezone || 'Asia/Kolkata';
+        const { startOfMonth, endOfMonth } = getMonthBoundaries(y, m, userTimezone);
         dateFilter.date = { $gte: startOfMonth, $lte: endOfMonth };
       }
     }
@@ -104,7 +105,7 @@ const exportCSV = async (req, res, next) => {
           sanitizeCsvCell(g.category),
           sanitizeCsvCell(g.targetAmount),
           sanitizeCsvCell(g.currentAmount),
-          sanitizeCsvCell(Math.max(0, g.targetAmount - g.currentAmount)),
+          sanitizeCsvCell(fromPaise(toPaise(g.targetAmount) - toPaise(g.currentAmount))),
           sanitizeCsvCell(g.status),
           sanitizeCsvCell(g.targetDate ? new Date(g.targetDate).toISOString().split('T')[0] : 'None'),
           sanitizeCsvCell(g.description || ''),
@@ -116,11 +117,11 @@ const exportCSV = async (req, res, next) => {
 
       case 'monthly':
       default: {
-        const now = new Date();
-        const m = parseInt(month, 10) || now.getMonth() + 1;
-        const y = parseInt(year, 10) || now.getFullYear();
-        const startOfMonth = new Date(y, m - 1, 1);
-        const endOfMonth = new Date(y, m, 0, 23, 59, 59, 999);
+        const userTimezone = req.user?.timezone || 'Asia/Kolkata';
+        const zonedNow = getZonedDateParts(new Date(), userTimezone);
+        const m = parseInt(month, 10) || zonedNow.month;
+        const y = parseInt(year, 10) || zonedNow.year;
+        const { startOfMonth, endOfMonth } = getMonthBoundaries(y, m, userTimezone);
 
         const [monthExpenses, monthIncomes, monthSavings] = await Promise.all([
           Expense.find({ userId, isDeleted: { $ne: true }, date: { $gte: startOfMonth, $lte: endOfMonth } }).sort({ date: 1 }),

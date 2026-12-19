@@ -2,14 +2,14 @@ const mongoose = require('mongoose');
 const { SavingsGoal, GOAL_CATEGORIES } = require('../models/SavingsGoal');
 const { Savings } = require('../models/Savings');
 const savingsService = require('../services/savingsService');
-const { validateAmount, isValidObjectId, parseValidDate } = require('../utils/money');
+const { validateAmount, isValidObjectId, parseValidDate, toPaise, fromPaise, sumPaise } = require('../utils/money');
 
-// Helper to format goal with calculated metrics
+// Helper to format goal with calculated metrics using integer paise
 const formatGoal = (goal) => {
-  const target = goal.targetAmount || 1;
-  const current = goal.currentAmount || 0;
-  const progress = Math.min(100, Math.round((current / target) * 1000) / 10);
-  const remaining = Math.max(0, Math.round((target - current) * 100) / 100);
+  const targetPaise = toPaise(goal.targetAmount || 1);
+  const currentPaise = toPaise(goal.currentAmount || 0);
+  const progress = targetPaise > 0 ? Math.min(100, Math.round((currentPaise / targetPaise) * 1000) / 10) : 0;
+  const remaining = fromPaise(Math.max(0, targetPaise - currentPaise));
 
   return {
     _id: goal._id,
@@ -109,15 +109,15 @@ const getGoals = async (req, res, next) => {
 
     const goals = await SavingsGoal.find(query).sort({ status: 1, targetDate: 1, createdAt: -1 });
 
-    const totalTarget = goals.reduce((sum, g) => sum + (g.targetAmount || 0), 0);
-    const totalSaved = goals.reduce((sum, g) => sum + (g.currentAmount || 0), 0);
-    const overallProgress = totalTarget > 0 ? Math.min(100, Math.round((totalSaved / totalTarget) * 1000) / 10) : 0;
+    const totalTargetPaise = sumPaise(goals.map((g) => g.targetAmount || 0));
+    const totalSavedPaise = sumPaise(goals.map((g) => g.currentAmount || 0));
+    const overallProgress = totalTargetPaise > 0 ? Math.min(100, Math.round((totalSavedPaise / totalTargetPaise) * 1000) / 10) : 0;
 
     res.status(200).json({
       success: true,
       count: goals.length,
-      totalTargetAmount: Math.round(totalTarget * 100) / 100,
-      totalCurrentAmount: Math.round(totalSaved * 100) / 100,
+      totalTargetAmount: fromPaise(totalTargetPaise),
+      totalCurrentAmount: fromPaise(totalSavedPaise),
       overallProgressPercentage: overallProgress,
       goals: goals.map(formatGoal),
     });

@@ -16,17 +16,17 @@ export const ExpenseFilterBar = ({
   setSortOrder,
 }) => {
   return (
-    <div className="p-3.5 sm:p-4 rounded-xl bg-[var(--color-surface)] border border-[#262626] space-y-3">
+    <div className="p-3.5 sm:p-4 rounded-xl bg-[var(--color-surface)] border border-[var(--color-border-subtle)] space-y-3">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
         {/* Search */}
         <div className="relative">
-          <Search className="w-3.5 h-3.5 text-[#6b7280] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-3.5 h-3.5 text-[var(--color-text-subtle)] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             placeholder="Search expenses..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder-[#6b7280] focus:outline-none focus:border-[var(--color-primary)] transition-colors"
+            className="w-full bg-[var(--color-bg)] border border-[var(--color-border-strong)] rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder-[var(--color-text-subtle)] focus:outline-none focus:border-[var(--color-primary)] transition-colors"
           />
         </div>
 
@@ -76,7 +76,7 @@ export const ExpenseFilterBar = ({
 
           <button
             onClick={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}
-            className="p-1.5 rounded-lg bg-[var(--color-bg)] border border-[#2e2e2e] text-[var(--color-text-muted)] hover:text-white"
+            className="p-1.5 rounded-lg bg-[var(--color-bg)] border border-[var(--color-border-muted)] text-[var(--color-text-muted)] hover:text-white"
             title="Toggle sort direction"
           >
             <ArrowUpDown className="w-3.5 h-3.5" />

@@ -1,7 +1,7 @@
 const { Expense } = require('../models/Expense');
 const { Income } = require('../models/Income');
 const { Savings } = require('../models/Savings');
-const { escapeRegex, parseValidDate, validateAmount } = require('../utils/money');
+const { escapeRegex, parseValidDate, validateAmount, toPaise, fromPaise } = require('../utils/money');
 
 // @desc    Unified advanced search and filter across all transactions
 // @route   GET /api/search
@@ -164,9 +164,9 @@ const searchTransactions = async (req, res, next) => {
     const skip = (pageNum - 1) * limitNum;
     const paginated = allTransactions.slice(skip, skip + limitNum);
 
-    const totalFilteredAmount = allTransactions.reduce((sum, item) => {
-      if (item.type === 'income') return sum + item.amount;
-      if (item.type === 'expense') return sum - item.amount;
+    const totalFilteredPaise = allTransactions.reduce((sum, item) => {
+      if (item.type === 'income') return sum + toPaise(item.amount);
+      if (item.type === 'expense') return sum - toPaise(item.amount);
       return sum;
     }, 0);
 
@@ -175,7 +175,7 @@ const searchTransactions = async (req, res, next) => {
       totalCount,
       totalPages: Math.ceil(totalCount / limitNum),
       currentPage: pageNum,
-      netCashFlow: Math.round(totalFilteredAmount * 100) / 100,
+      netCashFlow: fromPaise(totalFilteredPaise),
       transactions: paginated,
     });
   } catch (error) {

@@ -10,22 +10,28 @@ const {
   toggleGoalStatus,
 } = require('../controllers/savingsGoalController');
 const { protect } = require('../middleware/auth');
+const {
+  createGoalValidation,
+  updateGoalValidation,
+  goalTransferValidation,
+  idParamValidation,
+} = require('../middleware/validation');
 
 const router = express.Router();
 
 router.use(protect);
 
 router.route('/')
-  .post(createGoal)
+  .post(createGoalValidation, createGoal)
   .get(getGoals);
 
 router.route('/:id')
-  .get(getGoalById)
-  .put(updateGoal)
-  .delete(deleteGoal);
+  .get(idParamValidation, getGoalById)
+  .put(updateGoalValidation, updateGoal)
+  .delete(idParamValidation, deleteGoal);
 
-router.post('/:id/contribute', contributeToGoal);
-router.post('/:id/withdraw', withdrawFromGoal);
-router.patch('/:id/toggle-status', toggleGoalStatus);
+router.post('/:id/contribute', goalTransferValidation, contributeToGoal);
+router.post('/:id/withdraw', goalTransferValidation, withdrawFromGoal);
+router.patch('/:id/toggle-status', idParamValidation, toggleGoalStatus);
 
 module.exports = router;

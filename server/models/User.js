@@ -38,6 +38,15 @@ const userSchema = new mongoose.Schema(
       default: 0,
       required: true,
     },
+    failedLoginAttempts: {
+      type: Number,
+      default: 0,
+      required: true,
+    },
+    lockUntil: {
+      type: Date,
+      default: null,
+    },
     openingBalance: {
       type: Number,
       default: 0,

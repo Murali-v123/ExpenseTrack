@@ -35,10 +35,10 @@ const MonthSelector = ({ month, year, onChange }) => {
   const years = Array.from({ length: 7 }, (_, i) => currentYear - 3 + i);
 
   return (
-    <div className="flex items-center gap-1 bg-[var(--color-surface)] border border-[#2a2a2a] rounded-lg p-1 shadow-sm">
+    <div className="flex items-center gap-1 bg-[var(--color-surface)] border border-[var(--color-surface-hover)] rounded-lg p-1 shadow-sm">
       <button
         onClick={handlePrev}
-        className="p-1 rounded text-[var(--color-text-muted)] hover:text-white hover:bg-[#262626] transition-colors"
+        className="p-1 rounded text-[var(--color-text-muted)] hover:text-white hover:bg-[var(--color-border-subtle)] transition-colors"
         title="Previous Month"
         aria-label="Previous Month"
       >
@@ -74,7 +74,7 @@ const MonthSelector = ({ month, year, onChange }) => {
 
       <button
         onClick={handleNext}
-        className="p-1 rounded text-[var(--color-text-muted)] hover:text-white hover:bg-[#262626] transition-colors"
+        className="p-1 rounded text-[var(--color-text-muted)] hover:text-white hover:bg-[var(--color-border-subtle)] transition-colors"
         title="Next Month"
         aria-label="Next Month"
       >

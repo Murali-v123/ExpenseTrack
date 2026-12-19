@@ -8,20 +8,26 @@ const {
   recordRecurringPayment,
 } = require('../controllers/recurringController');
 const { protect } = require('../middleware/auth');
+const {
+  createRecurringValidation,
+  updateRecurringValidation,
+  recordRecurringValidation,
+  idParamValidation,
+} = require('../middleware/validation');
 
 const router = express.Router();
 
 router.use(protect);
 
 router.route('/')
-  .post(createRecurring)
+  .post(createRecurringValidation, createRecurring)
   .get(getRecurring);
 
 router.route('/:id')
-  .put(updateRecurring)
-  .delete(deleteRecurring);
+  .put(updateRecurringValidation, updateRecurring)
+  .delete(idParamValidation, deleteRecurring);
 
-router.patch('/:id/toggle', toggleRecurringStatus);
-router.post('/:id/record', recordRecurringPayment);
+router.patch('/:id/toggle', idParamValidation, toggleRecurringStatus);
+router.post('/:id/record', recordRecurringValidation, recordRecurringPayment);
 
 module.exports = router;

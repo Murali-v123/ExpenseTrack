@@ -10,10 +10,10 @@ const EmptyState = ({
 }) => {
   return (
     <div
-      className={`flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-xl border border-dashed border-[#2e2e2e] bg-[var(--color-bg)] ${className}`}
+      className={`flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-xl border border-dashed border-[var(--color-border-muted)] bg-[var(--color-bg)] ${className}`}
     >
       {Icon && (
-        <div className="w-12 h-12 rounded-xl bg-[#1c1c1c] border border-[#2a2a2a] flex items-center justify-center text-[var(--color-text-muted)] mb-3">
+        <div className="w-12 h-12 rounded-xl bg-[var(--color-surface-card)] border border-[var(--color-surface-hover)] flex items-center justify-center text-[var(--color-text-muted)] mb-3">
           <Icon className="w-6 h-6 text-[var(--color-primary)]" />
         </div>
       )}
